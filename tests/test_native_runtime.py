@@ -1,5 +1,6 @@
 from pathlib import Path
 from argparse import Namespace
+import os
 import sys
 from types import SimpleNamespace
 import unittest
@@ -7,6 +8,7 @@ from unittest.mock import AsyncMock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "build/client-runtime"))
+os.environ["SKIP_REQUIREMENTS_UPDATE"] = "1"
 
 from worlds.sfa import foxhollow_backend as backend
 from worlds.sfa import player_hooks

@@ -1,5 +1,8 @@
 #define SFA_AP_LISTEN_PORT 38283
 #include "../src/mod.c"
+#ifndef _WIN32
+#include <time.h>
+#endif
 
 #define CHECK(condition)                                                                           \
     do {                                                                                           \
@@ -2845,6 +2848,15 @@ static void test_intro_speedups(void) {
     g_getCurSeqNo = 0;
 }
 
+static void socket_test_tick(void) {
+    ipc_update();
+#ifdef _WIN32
+    Sleep(1);
+#else
+    struct timespec delay = {0, 1000000};
+    nanosleep(&delay, NULL);
+#endif
+}
 static void test_socket(void) {
     save_data[0x20] = 0;
     SOCKET peer = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
@@ -2857,14 +2869,17 @@ static void test_socket(void) {
     addr.sin_port = htons(SFA_AP_LISTEN_PORT);
     CHECK(connect(peer, (struct sockaddr *)&addr, sizeof(addr)) == 0);
     CHECK(socket_nonblocking(peer));
-    ipc_update();
+    for (int i = 0; i < 2000 && g_client == INVALID_SOCKET; ++i)
+        socket_test_tick();
+    CHECK(g_client != INVALID_SOCKET);
     CHECK(send(peer, "pi", 2, 0) == 2);
-    ipc_update();
+    for (int i = 0; i < 2000 && g_rx_len != 2 && g_client != INVALID_SOCKET; ++i)
+        socket_test_tick();
     CHECK(g_rx_len == 2);
     CHECK(send(peer, "ng\nstate\r\n", 10, 0) == 10);
-    for (int i = 0; i < 10000 && !strstr(response, "\"type\":\"state\""); i++) {
+    for (int i = 0; i < 2000 && !strstr(response, "\"type\":\"state\""); i++) {
         int n;
-        ipc_update();
+        socket_test_tick();
         n = recv(peer, response + bytes, (int)sizeof(response) - 1 - bytes, 0);
         if (n > 0) {
             bytes += n;
@@ -2882,8 +2897,8 @@ static void test_socket(void) {
     response[0] = 0;
     load_flag = 1;
     CHECK(send(peer, "set_player_stat max_magic 100\n", 30, 0) == 30);
-    for (int i = 0; i < 10000 && !strstr(response, "\"deferred\":true"); ++i) {
-        ipc_update();
+    for (int i = 0; i < 2000 && !strstr(response, "\"deferred\":true"); ++i) {
+        socket_test_tick();
         int n = recv(peer, response + bytes, (int)sizeof(response) - 1 - bytes, 0);
         if (n > 0) {
             bytes += n;
@@ -2894,8 +2909,8 @@ static void test_socket(void) {
     CHECK(g_client != INVALID_SOCKET);
     load_flag = 0;
     CHECK(send(peer, "set_bit 1 1\0\n", 13, 0) == 13);
-    for (int i = 0; i < 10000 && g_client != INVALID_SOCKET; i++)
-        ipc_update();
+    for (int i = 0; i < 2000 && g_client != INVALID_SOCKET; i++)
+        socket_test_tick();
     CHECK(g_client == INVALID_SOCKET);
     closesocket(peer);
     save_data[0x20] = 1;

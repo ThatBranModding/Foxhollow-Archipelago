@@ -14,6 +14,37 @@ from package import build_apworld, validate_package_members
 
 
 class DistributionTests(unittest.TestCase):
+    def test_native_tests_run_without_interactive_dependency_updates(self):
+        environment = dict(os.environ)
+        environment.pop("SKIP_REQUIREMENTS_UPDATE", None)
+        code = """
+import builtins
+import sys
+import unittest
+
+original_import = builtins.__import__
+
+def guarded_import(name, *args, **kwargs):
+    if name == "pkg_resources":
+        raise ModuleNotFoundError(name)
+    return original_import(name, *args, **kwargs)
+
+builtins.__import__ = guarded_import
+suite = unittest.TestLoader().discover("tests", pattern="test_native_runtime.py")
+result = unittest.TextTestRunner().run(suite)
+sys.exit(not result.wasSuccessful())
+"""
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            cwd=ROOT,
+            env=environment,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_macos_python_libraries_are_allowed_but_mod_dylib_is_rejected(self):
         validate_package_members(
             [

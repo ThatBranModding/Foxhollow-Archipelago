@@ -9,7 +9,7 @@ import zipfile
 from check_foxhollow_release import check_manifests, read_json
 
 ROOT = Path(__file__).resolve().parents[1]
-PLATFORMS = ("windows-amd64", "linux-amd64", "linux-arm64", "macos-arm64")
+PLATFORMS = ("windows-amd64", "linux-amd64", "macos-arm64")
 
 
 def validate_package_members(names):

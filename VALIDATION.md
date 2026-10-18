@@ -5,13 +5,17 @@ Prepared on 18 October 2026 from native 0.0.101 and APWorld 0.2.14-dev290.
 Windows x64 checks completed locally:
 
 - Native mod and bridge/chat tests: 2/2 passed, including optional multiplayer chat integration and fallback.
-- Distribution, world registration, native save-field and inventory reconciliation checks: 13/13 passed.
+- Distribution, world registration, native save-field and inventory reconciliation checks: 14/14 passed.
 - Native backend and retained runtime hook regression checks: 31/31 passed.
 - Frozen companion startup and an isolated AP server/native bridge session passed, covering connection, chat, inventory policy, checks, reconnect, progression conditions and shutdown.
 - Public minimum-version check confirmed Foxhollow 1.0.22 against its official latest-stable endpoint.
 - APWorld and Windows package integrity passed. Provider implementations and emulator clients are excluded.
 
-Linux x64, Linux ARM64 and macOS ARM64 are configured in GitHub Actions. Those runners have not been executed from this local preparation. Their compilation and gameplay compatibility are not represented as locally verified.
+The public release matrix matches Foxhollow's published targets: Windows x64, Linux x64 and macOS ARM64. The extra Linux ARM64 target has been removed.
+
+The first Actions run reached Python tests on Windows and Linux but failed when test imports activated Archipelago's interactive dependency updater. The tests now disable the updater before importing CommonClient, and CI also sets SKIP_REQUIREMENTS_UPDATE. A subprocess regression passed with pkg_resources blocked, no inherited skip setting and closed stdin.
+
+The macOS native bridge test failed because it expected a partial TCP message to arrive in one immediate nonblocking poll. Socket tests now use bounded polling with a short scheduling delay. Both native tests passed twenty consecutive runs on Windows after this change. A fresh Actions run is still needed to verify the fixes on Mac and Linux; gameplay on those platforms is not represented as locally verified.
 
 The overlay provider is maintained separately. Its Windows x64 build and five tests passed during this source update. Archipelago retains matching overlay API headers and the optional multiplayer chat API headers, without either provider implementation.
 

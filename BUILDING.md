@@ -26,7 +26,7 @@ cmake --build build/native --config Release
 ctest --test-dir build/native -C Release --output-on-failure
 ```
 
-## Linux x64 or ARM64
+## Linux x64
 
 ```sh
 cmake -S native -B build/native -DCMAKE_BUILD_TYPE=Release
@@ -54,7 +54,7 @@ python tools/test_client_bundle.py
 python tools/package.py --platform windows-amd64
 ```
 
-Use `linux-amd64`, `linux-arm64` or `macos-arm64` on those hosts. PyInstaller builds a native executable, so each package must be compiled on its target platform. Output goes to `dist`. Packages contain the AP mod, its companion, the APWorld and licenses. Install the overlay and optional multiplayer mod separately.
+Use `linux-amd64` or `macos-arm64` on those hosts. PyInstaller builds a native executable, so each package must be compiled on its target platform. Output goes to `dist`. Packages contain the AP mod, its companion, the APWorld and licenses. Install the overlay and optional multiplayer mod separately.
 
 To build only the APWorld:
 
