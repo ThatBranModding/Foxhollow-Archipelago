@@ -2,7 +2,7 @@
 
 Play Star Fox Adventures in an Archipelago multiworld through Foxhollow. Connect from the mod's in-game overlay.
 
-The APWorld registers the game for generation and Universal Tracker. It does not add a standalone SFA client to Archipelago Launcher.
+The APWorld registers the game for generation and Universal Tracker support. It does not add a standalone SFA client to Archipelago Launcher.
 
 ## Install
 
@@ -11,8 +11,6 @@ The APWorld registers the game for generation and Universal Tracker. It does not
 3. Download and install the most recent release of the [Foxhollow Overlay API](https://github.com/ThatBranModding/Foxhollow-Overlay-API) in the foxhollow mod directory
 4. Put `Archipelago/sfa.apworld` in Archipelago's `custom_worlds` directory and restart Archipelago Launcher or Universal Tracker.
 5. Generate and host a seed using the SFA world, then connect from the in-game Archipelago overlay.
-
-## Compatability
 
 
 
