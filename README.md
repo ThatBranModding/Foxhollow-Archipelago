@@ -12,8 +12,6 @@ The APWorld registers the game for generation and Universal Tracker support. It 
 4. Put `Archipelago/sfa.apworld` in Archipelago's `custom_worlds` directory and restart Archipelago Launcher or Universal Tracker.
 5. Generate and host a seed using the SFA world, then connect from the in-game Archipelago overlay.
 
-## Compatability
-
 
 
 ## License
