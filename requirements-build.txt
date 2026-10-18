@@ -1,0 +1,9 @@
+PyInstaller==6.22.3
+websockets==13.1
+PyYAML==6.0.3
+schema==0.7.8
+colorama==0.4.6
+jellyfish==1.2.1
+Jinja2==3.1.6
+pathspec==1.1.1
+typing_extensions==4.16.0

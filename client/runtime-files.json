@@ -1,0 +1,23 @@
+[
+  "BaseClasses.py",
+  "CommonClient.py",
+  "Fill.py",
+  "LttPAdjuster.py",
+  "ModuleUpdate.py",
+  "MultiServer.py",
+  "NetUtils.py",
+  "Options.py",
+  "Patch.py",
+  "Utils.py",
+  "entrance_rando.py",
+  "kvui.py",
+  "rule_builder/__init__.py",
+  "rule_builder/field_resolvers.py",
+  "rule_builder/options.py",
+  "rule_builder/rules.py",
+  "settings.py",
+  "worlds/AutoWorld.py",
+  "worlds/LauncherComponents.py",
+  "worlds/generic/Rules.py",
+  "worlds/generic/__init__.py"
+]

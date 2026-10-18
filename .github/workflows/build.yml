@@ -1,0 +1,70 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/check_foxhollow_release.py --check-latest
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: python tools/validate_source.py
+
+  build:
+    needs: compatibility
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-amd64
+            runner: windows-2022
+          - platform: linux-amd64
+            runner: ubuntu-24.04
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
+          - platform: macos-arm64
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements-build.txt
+      - run: python tools/fetch_dependencies.py
+      - name: Configure
+        run: |
+          args=()
+          if [ "$RUNNER_OS" = Windows ]; then args+=(-A x64); fi
+          if [ "$RUNNER_OS" = macOS ]; then args+=(-DCMAKE_OSX_ARCHITECTURES=arm64); fi
+          cmake -S native -B build/native -DCMAKE_BUILD_TYPE=Release "${args[@]}"
+      - name: Build native mods
+        run: |
+          cmake --build build/native --config Release --parallel 2
+      - run: ctest --test-dir build/native -C Release --output-on-failure
+      - run: python -m unittest discover -s tests -v
+      - run: python tools/build_client.py
+      - name: Smoke-test bundled companion
+        run: |
+          python tools/test_client_bundle.py
+      - run: python tools/package.py --platform '${{ matrix.platform }}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foxhollow-archipelago-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error

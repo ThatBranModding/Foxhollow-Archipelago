@@ -1,0 +1,13 @@
+{
+  "overlay": {
+    "repository": "https://github.com/ThatBranModding/Foxhollow-Overlay-API",
+    "provider_version": "0.1.10",
+    "interface_abi": 1,
+    "bundled": false
+  },
+  "multiplayer_chat": {
+    "interface_abi": 1,
+    "optional": true,
+    "bundled": false
+  }
+}

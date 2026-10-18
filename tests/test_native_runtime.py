@@ -1,0 +1,124 @@
+from pathlib import Path
+from argparse import Namespace
+import sys
+from types import SimpleNamespace
+import unittest
+from unittest.mock import AsyncMock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "build/client-runtime"))
+
+from worlds.sfa import foxhollow_backend as backend
+from worlds.sfa import player_hooks
+from worlds.sfa import SFAClient as client
+from worlds.sfa.addresses import MAGIC_CAVE_ID, THORNTAIL_HOLLOW_ID
+from worlds.sfa.bit_helper import GameBit
+from worlds.sfa.items import ITEM_STAFF
+from worlds.sfa.world import SFAWorld
+from BaseClasses import CollectionState, MultiWorld
+
+
+class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        backend.enable(True)
+        backend.reset_connection()
+        backend.writes.clear()
+        for data in backend.banks.values():
+            data[:] = bytes(len(data))
+
+    def test_adjacent_fields_and_coalesced_native_writes(self):
+        field = GameBit(0x30, bit_size=3, max_value=7)
+        neighbor = GameBit(0x33, bit_size=3, max_value=7)
+        field.set_value(3)
+        neighbor.set_value(5)
+        field.set_value(7)
+        self.assertEqual(field.get_value(), 7)
+        self.assertEqual(neighbor.get_value(), 5)
+        self.assertEqual(list(backend.writes), [(2, 0x33, 3, 5), (2, 0x30, 3, 7)])
+
+    async def test_cave_exit_removes_unowned_vanilla_staff_reward(self):
+        portal = ITEM_STAFF["Portal Device"]
+        portal.set_value(True)
+        context = SimpleNamespace(received_items_id=[])
+        await player_hooks._handle_magic_cave_transition(
+            context, THORNTAIL_HOLLOW_ID, MAGIC_CAVE_ID
+        )
+        self.assertFalse(portal.get_value())
+
+    async def test_cave_exit_preserves_received_staff_ability(self):
+        portal = ITEM_STAFF["Portal Device"]
+        context = SimpleNamespace(received_items_id=[portal.id])
+        await player_hooks._handle_magic_cave_transition(
+            context, THORNTAIL_HOLLOW_ID, MAGIC_CAVE_ID
+        )
+        self.assertTrue(portal.get_value())
+
+    async def test_native_map_report_uses_server_storage(self):
+        context = SimpleNamespace(team=0, slot=3, send_msgs=AsyncMock())
+        await player_hooks._sync_current_map(context, MAGIC_CAVE_ID, THORNTAIL_HOLLOW_ID)
+        packet = context.send_msgs.call_args.args[0][0]
+        self.assertEqual(packet["key"], "SFA_current_map_0_3")
+        self.assertEqual(packet["operations"], [{"operation": "replace", "value": MAGIC_CAVE_ID}])
+
+    def test_gold_bar_inventory_tracks_every_remaining_bar(self):
+        item = client.ITEM_INVENTORY["Gold Bars"]
+        for owned in range(1, 7):
+            for used in range(6):
+                with self.subTest(owned=owned, used=used):
+                    client.CC_GOLD_BARS_USED.set_value(used)
+                    context = SimpleNamespace(received_items_id=[item.id] * owned)
+                    client._sync_cape_claw_gold_bars(context)
+                    self.assertEqual(
+                        client.CC_GOLD_BARS_HELD.get_value(), max(0, min(owned, 4) - used)
+                    )
+                    self.assertEqual(client.CC_GOLD_BARS_USED.get_value(), used)
+
+    async def test_portal_cave_exit_preserves_locally_selected_act(self):
+        portal = ITEM_STAFF["Portal Device"]
+        context = SimpleNamespace(
+            received_items_id=[portal.id], checked_locations=set(), locations_checked=set()
+        )
+        for act in (2, 4, 5, 6):
+            client.set_value_bytes(
+                client.T2_ADDRESS, client.THORNTAIL_HOLLOW_ACT_OFFSET, act, value_size=4
+            )
+            await player_hooks._handle_portal_upgrade_transition(
+                context, THORNTAIL_HOLLOW_ID, MAGIC_CAVE_ID
+            )
+            self.assertEqual(
+                client.read_value_bytes(
+                    client.T2_ADDRESS, client.THORNTAIL_HOLLOW_ACT_OFFSET, value_size=4
+                ),
+                act,
+            )
+
+    def test_k3_release_does_not_hold_the_whole_hollow_in_act_five(self):
+        release = client.LOCATION_ANY["KP: Release Spirit 3"]
+        portal = client.LOCATION_TABLE["TTH: Portal Device Upgrade"]
+        context = SimpleNamespace(
+            checked_locations={release.id}, locations_checked=set(), server_locations={portal.id}
+        )
+        self.assertIsNone(client._tth_special_act_lifecycle_pending(context))
+
+
+class WorldLogicTests(unittest.TestCase):
+    def test_portal_cave_is_available_on_first_hollow_visit(self):
+        multiworld = MultiWorld(1)
+        multiworld.player_name = {1: "Test"}
+        multiworld.game[1] = SFAWorld.game
+        multiworld.set_seed(101)
+        options = Namespace()
+        for name, option in SFAWorld.options_dataclass.type_hints.items():
+            setattr(options, name, {1: option.from_any(option.default)})
+        multiworld.set_options(options)
+        world = multiworld.worlds[1]
+        world.generate_early()
+        world.create_regions()
+        state = CollectionState(multiworld)
+        state.collect(world.create_item("Dinosaur Planet Access"), prevent_sweep=True)
+        self.assertTrue(world.get_location("TTH: Portal Device Upgrade").can_reach(state))
+        self.assertFalse(state.has("Krazoa Spirit 3", 1))
+
+
+if __name__ == "__main__":
+    unittest.main()
