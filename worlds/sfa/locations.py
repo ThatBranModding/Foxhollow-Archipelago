@@ -206,9 +206,7 @@ LOCATION_UPGRADE: dict[str, SFAUpgradeLocationData] = {
         348,
         GameBit(0x06FF),
         SFARegion.WC,
-        HasAny("Ground Quake", "Super Ground Quake")
-        & Has("Tricky (Progressive)", 2)
-        & CanExplodeBombPlant(),
+        Has("Ground Quake") & Has("Tricky (Progressive)", 2) & CanExplodeBombPlant(),
         linked_item=8,
         mc_bitflag=5,
     ),
@@ -556,7 +554,7 @@ LOCATION_ANY: dict[str, SFALocationData] = {
         GameBit(0x0000),
         SFARegion.WC,
         HasAll("Walled City Access", "Fire Blaster", "Gold Tooth", "Silver Tooth")
-        & HasAny("Ground Quake", "Super Ground Quake")
+        & Has("Ground Quake")
         & Has("Tricky (Progressive)", 2),
         tags=[SFALocationTags.BOSS, SFALocationTags.RUNTIME],
     ),
@@ -631,7 +629,7 @@ LOCATION_FUEL_CELL: dict[str, SFALocationData] = {
         349,
         GameBit(0x0452),
         SFARegion.WC,
-        Has("Super Ground Quake") & Has("Tricky (Progressive)", 2),
+        HasAll("Ground Quake", "Super Ground Quake") & Has("Tricky (Progressive)", 2),
         tags=[SFALocationTags.RUNTIME],
     ),
     "WC: Silver Tooth Chest": SFALocationData(
@@ -1023,10 +1021,36 @@ LOCATION_DIG_AND_BAFOMDAD: dict[str, SFALocationData] = {
     ),
 }
 
+LOCATION_CHEAT_WELLS: dict[str, SFALocationData] = {
+    "TTH Store: Cheat Token Well": SFALocationData(400, GameBit(0x62C), SFARegion.TH, CanBuy(20)),
+    "MMP: Krazoa Shrine Moon Seed Ledge Cheat Token Well": SFALocationData(
+        401, GameBit(0x62D), SFARegion.MMP_SHRINE, CanGrowMoonSeed() & CanBuy(20)
+    ),
+    "IM: Bomb Wall Near Cannon Cheat Token Well": SFALocationData(
+        402, GameBit(0x62E), SFARegion.IM, CanExplodeBombPlant() & CanBuy(20)
+    ),
+    "VFP: Moon Seed Ledge Cheat Token Well": SFALocationData(
+        403, GameBit(0x62F), SFARegion.VFP_PAST_BRIDGE, CanGrowMoonSeed() & CanBuy(20)
+    ),
+    "LFV: Forest Booster Ledge Cheat Token Well": SFALocationData(
+        404, GameBit(0x630), SFARegion.LFV_MAIN, Has("Staff Booster") & CanBuy(20)
+    ),
+    "SHW: Frozen Lake Underwater Cheat Token Well": SFALocationData(
+        405, GameBit(0x631), SFARegion.SW_GATE, CanBuy(20)
+    ),
+    "CC: Cannon Wall Under Wooden Walkway Cheat Token Well": SFALocationData(
+        406, GameBit(0x632), SFARegion.CC_POST_QUEST, Has("SharpClaw Disguise") & CanBuy(20)
+    ),
+    "OFP: Electric Floor Portal Room Cheat Token Well": SFALocationData(
+        407, GameBit(0x633), SFARegion.OFP_ENTRANCE, Has("Portal Device") & CanBuy(20)
+    ),
+}
+
 NORMAL_TABLES: dict[str, SFALocationData] = {
     **LOCATION_ANY,
     **LOCATION_FUEL_CELL,
     **LOCATION_DIG_AND_BAFOMDAD,
+    **LOCATION_CHEAT_WELLS,
 }
 
 LOCATION_TABLE: dict[str, SFALocationData] = {
@@ -1035,4 +1059,5 @@ LOCATION_TABLE: dict[str, SFALocationData] = {
     **LOCATION_ANY,
     **LOCATION_FUEL_CELL,
     **LOCATION_DIG_AND_BAFOMDAD,
+    **LOCATION_CHEAT_WELLS,
 }

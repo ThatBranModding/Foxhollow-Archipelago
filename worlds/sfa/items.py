@@ -170,7 +170,10 @@ def items_name_to_id_dict() -> dict[str, int]:
 
 def get_random_filler_item_name(world: SFAWorld) -> str:
 
-    return world.random.choice(("Health Refill", "Magic Refill"))
+    choices = ["Health Refill", "Magic Refill"]
+    if world.options.scarab_rewards:
+        choices.extend(SCARAB_REWARDS)
+    return world.random.choice(choices)
 
 
 def create_item_classification(world: SFAWorld, name: str) -> SFAItem:
@@ -242,6 +245,9 @@ def give_item_in_game(ctx: SFAContext, item: SFAItemData | None) -> bool:
     if item.name in USED_ITEM_BITS:
         placed = USED_ITEM_BITS[item.name].get_bit()
         item.set_value(item.id in ctx.received_items_id and not placed)
+        return True
+
+    if item.name in SCARAB_REWARDS:
         return True
 
     if item.name == "Victory":
@@ -670,6 +676,10 @@ FILLER_ITEMS: dict[str, SFAItemData] = {
         max_amount_bit=GameBit(0x0, PLAYER_MAX_MP, bit_size=16),
     ),
 }
+
+SCARAB_REWARDS = {"10 Scarabs": 10, "20 Scarabs": 20, "50 Scarabs": 50}
+for index, name in enumerate(SCARAB_REWARDS, 1004):
+    FILLER_ITEMS[name] = SFAItemData(index, name, GameBit(0, 0), ItemClassification.filler)
 
 ALL_ITEMS_TABLE: dict[str, SFAItemData] = {
     **PROGRESSION_ITEMS,

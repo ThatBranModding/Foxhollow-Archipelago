@@ -3,6 +3,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from PyInstaller.archive.readers import CArchiveReader
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -12,6 +14,10 @@ def main():
         / "build/client-dist/sfa-client"
         / ("sfa-client.exe" if os.name == "nt" else "sfa-client")
     )
+    archive = CArchiveReader(str(executable)).open_embedded_archive("PYZ.pyz")
+    for module in ("platformdirs", "platformdirs.unix", "platformdirs.macos", "platformdirs.windows"):
+        if module not in archive.toc:
+            raise RuntimeError(f"Bundled cache-directory dependency is missing: {module}")
     with tempfile.TemporaryDirectory() as state:
         result = subprocess.run(
             [str(executable), "--help"],

@@ -39,6 +39,7 @@ def collect_python_licenses(destination):
         "Jinja2",
         "MarkupSafe",
         "pathspec",
+        "platformdirs",
         "typing_extensions",
     }
     for name in sorted(names):
@@ -115,6 +116,7 @@ def main():
     shutil.copy2(apworld, stage / "Archipelago/sfa.apworld")
     for name in (
         "README.md",
+        "FEATURES.md",
         "LICENSE",
         "THIRD-PARTY-NOTICES.md",
         "foxhollow-compatibility.json",

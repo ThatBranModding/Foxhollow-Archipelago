@@ -3,6 +3,7 @@ import hashlib
 from collections import deque
 from pathlib import Path
 from . import overlay_chat
+from . import runtime_features
 from .goal_settings import resolve_goal_modes
 import json
 import sys
@@ -247,6 +248,12 @@ class SFAContext(SuperContext):
         self.dev78_tth_preload_mode: int = 8
         register_default_special_hooks(self)
 
+    def on_deathlink(self, data):
+        if not getattr(self, "options", {}).get("death_link", False):
+            return
+        super().on_deathlink(data)
+        runtime_features.receive_death(self, data)
+
     async def server_auth(self, password_requested: bool = False):
         if password_requested and (not self.password):
             await super().server_auth(password_requested)
@@ -335,6 +342,7 @@ class SFAContext(SuperContext):
                 FOXHOLLOW_DEBUG_COMMANDS.put_nowait("reset_blocks")
                 FOXHOLLOW_DEBUG_COMMANDS.put_nowait("reset_inventory")
             self._sfa_session_identity = identity
+            runtime_features.connected(self)
             _restore_pending_checks(self)
             self._fh_inventory_ready = False
             self._fh_inventory_barrier_number = getattr(self, "_fh_inventory_barrier_number", 0) + 1
@@ -915,7 +923,17 @@ async def sync_full_player_state(ctx: SFAContext):
         if (
             fhb.enabled()
             and item_data is not None
-            and (item_data.name in ("MP Upgrade", "Magic Refill", "Health Refill"))
+            and (
+                item_data.name
+                in (
+                    "MP Upgrade",
+                    "Magic Refill",
+                    "Health Refill",
+                    "10 Scarabs",
+                    "20 Scarabs",
+                    "50 Scarabs",
+                )
+            )
         ):
             continue
         while not give_item_in_game(ctx, item_data):
@@ -1480,6 +1498,7 @@ async def foxhollow_sync_task(ctx: SFAContext) -> None:
                     "This client requires native mod 0.0.83 or newer for gameplay goal tracking"
                 )
             ctx._fh_endgame_policy = None
+            ctx._extension_bridge_seen = None
             ctx.foxhollow_status = FOXHOLLOW_CONNECTED_STATUS
             ctx._fh_spirit_policy_state = None
             ctx._native_policy_ready = False
@@ -1685,6 +1704,8 @@ async def foxhollow_sync_task(ctx: SFAContext) -> None:
                         if not reply or not json.loads(reply).get("ok"):
                             raise ConnectionError("Native inventory policy rejected")
                     ctx._native_policy_ready = True
+                if ctx.slot is not None and getattr(ctx, "_native_policy_ready", False):
+                    await runtime_features.sync(ctx, reader, writer)
                 writer.write(b"chat_state 1\n")
                 await writer.drain()
                 chat_ack = await asyncio.wait_for(reader.readline(), 3.0)

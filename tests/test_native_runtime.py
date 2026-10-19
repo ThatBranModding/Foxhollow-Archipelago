@@ -28,6 +28,30 @@ class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
         for data in backend.banks.values():
             data[:] = bytes(len(data))
 
+    async def test_prison_exit_opens_without_granting_fire_blaster_or_checks(self):
+        from worlds.sfa.game_flags import CRF_PRISON_EXIT_OPEN
+        from worlds.sfa.locations import LOCATION_ANY
+
+        context = SimpleNamespace(
+            syncing=False,
+            stored_map=12,
+            received_items_id=[],
+            options={
+                "infinite_tricky_food": False,
+                "infinite_consumables": False,
+                "plant_shuffle": False,
+            },
+        )
+        await client.force_gameflags(context)
+        self.assertTrue(CRF_PRISON_EXIT_OPEN.get_bit())
+        self.assertFalse(ITEM_STAFF["Fire Blaster"].get_value())
+        for name in (
+            "CRF: Rescue Gradabug",
+            "CRF: Explode Prison Ceiling",
+            "CRF: Red Crystal Chest",
+        ):
+            self.assertFalse(LOCATION_ANY[name].get_bit())
+
     def test_adjacent_fields_and_coalesced_native_writes(self):
         field = GameBit(0x30, bit_size=3, max_value=7)
         neighbor = GameBit(0x33, bit_size=3, max_value=7)
@@ -104,6 +128,30 @@ class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
 
 class WorldLogicTests(unittest.TestCase):
+    def test_cloudrunner_main_area_does_not_require_fire_blaster(self):
+        multiworld = MultiWorld(1)
+        multiworld.player_name = {1: "Test"}
+        multiworld.game[1] = SFAWorld.game
+        multiworld.set_seed(101)
+        options = Namespace()
+        for name, option in SFAWorld.options_dataclass.type_hints.items():
+            setattr(options, name, {1: option.from_any(option.default)})
+        multiworld.set_options(options)
+        world = multiworld.worlds[1]
+        world.generate_early()
+        world.create_regions()
+        state = CollectionState(multiworld)
+        for name in ["CloudRunner Fortress Access"] + ["Fuel Cell"] * 10:
+            state.collect(world.create_item(name), prevent_sweep=True)
+        self.assertTrue(world.get_location("CRF: Red Crystal Chest").can_reach(state))
+        self.assertFalse(world.get_location("CRF: Green Crystal Chest").can_reach(state))
+        self.assertFalse(state.has("Fire Blaster", 1))
+
+    def test_portal_cave_has_no_release_k3_tracker_alias(self):
+        from worlds.sfa.world import SFAWorld
+
+        self.assertNotIn(342, SFAWorld.location_id_to_alias)
+
     def test_portal_cave_is_available_on_first_hollow_visit(self):
         multiworld = MultiWorld(1)
         multiworld.player_name = {1: "Test"}

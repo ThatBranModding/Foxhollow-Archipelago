@@ -38,7 +38,7 @@ class SFAWorld(World):
     item_name_to_id = items_name_to_id_dict()
     location_name_to_id = locations_name_to_id_dict()
 
-    location_id_to_alias = {342: "release K3 first", 347: "release K2 first"}
+    location_id_to_alias = {347: "release K2 first"}
 
     origin_region_name = "World Map"
 
@@ -106,6 +106,8 @@ class SFAWorld(World):
             "lightfoot_quests",
             "infinite_consumables",
             "infinite_tricky_food",
+            "scarab_rewards",
+            "death_link",
             "required_spellstones",
             "required_spirits",
         )

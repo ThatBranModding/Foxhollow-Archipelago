@@ -11,7 +11,7 @@ a = Analysis(
         (str(runtime / "worlds/sfa/archipelago.json"), "runtime/worlds/sfa"),
         (str(runtime / "worlds/sfa/assets/icon.png"), "runtime/worlds/sfa/assets"),
     ],
-    hiddenimports=[],
+    hiddenimports=["platformdirs.unix", "platformdirs.macos", "platformdirs.windows"],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

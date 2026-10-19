@@ -14,6 +14,29 @@ from package import build_apworld, validate_package_members
 
 
 class DistributionTests(unittest.TestCase):
+    def test_client_cache_dependency_is_available_on_every_platform(self):
+        runtime = ROOT / "build/client-runtime"
+        environment = dict(os.environ, PYTHONPATH=str(runtime), SKIP_REQUIREMENTS_UPDATE="1")
+        code = """
+from pathlib import Path
+import Utils
+import platformdirs.macos
+import platformdirs.unix
+import platformdirs.windows
+
+path = Path(Utils.cache_path("common.json"))
+assert path.is_absolute() and path.name == "common.json", path
+"""
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            env=environment,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_native_tests_run_without_interactive_dependency_updates(self):
         environment = dict(os.environ)
         environment.pop("SKIP_REQUIREMENTS_UPDATE", None)

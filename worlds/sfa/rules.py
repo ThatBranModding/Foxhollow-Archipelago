@@ -85,7 +85,7 @@ class CanExplodeBombPlant(Rule["SFAWorld"], game="Star Fox Adventures"):
     def _instantiate(self, world: "SFAWorld") -> Rule.Resolved:
         return (
             Has("Bomb Plant", options=[OptionFilter(PlantShuffle, True)], filtered_resolution=True)
-            & HasAny("Fire Blaster", "Ground Quake", "Super Ground Quake")
+            & HasAny("Fire Blaster", "Ground Quake")
         ).resolve(world)
 
 

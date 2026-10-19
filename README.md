@@ -19,7 +19,7 @@ Licensed under MIT License see [License](LICENSE).
 
 
 ## Credits
-This project is based on [MichelFenouil's SFA Archipelago world](https://github.com/MichelFenouil/SFA-Archipelago), using the base implementation from the dolphin emulator version, up to and including placing spellstone 2. Ported to foxhollow and completed by myself. 
+This project is based on [MichelFenouil's SFA Archipelago world](https://github.com/MichelFenouil/SFA-Archipelago), using the majority of the base implementation from the dolphin emulator version by Michel, up to and including placing spellstone 2. Ported to foxhollow, edited earlier parts of the game and completed by myself. 
 
 ## AI Disclosure
 AI tools were used during the development of this project to assist with code generation, debugging, reverse engineering, and development iteration. All functionality was tested and reviewed by myself before release.

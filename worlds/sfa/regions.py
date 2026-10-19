@@ -204,7 +204,7 @@ def connect_regions(world: SFAWorld) -> None:
         cloudrunner_fortress_prison, "Enter CloudRunner Fortress Prison", True_()
     )
     cloudrunner_fortress_prison.connect(
-        cloudrunner_fortress_main, "Enter CloudRunner Fortress Main Area", Has("Fire Blaster")
+        cloudrunner_fortress_main, "Enter CloudRunner Fortress Main Area", True_()
     )
     cloudrunner_fortress_main.connect(
         cloudrunner_fortress_powered,
