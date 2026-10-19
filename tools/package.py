@@ -39,6 +39,7 @@ def collect_python_licenses(destination):
         "Jinja2",
         "MarkupSafe",
         "pathspec",
+        "platformdirs",
         "typing_extensions",
     }
     for name in sorted(names):
