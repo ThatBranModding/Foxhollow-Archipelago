@@ -590,6 +590,17 @@ static uint32_t (*g_SaveGame_mapGetObjGroups)(int) = 0;
 static void (*g_SaveGame_gplaySetObjGroupStatus)(int, int, int) = 0;
 static uint16_t (*g_SaveGame_getMapObjGroupBit)(int) = 0;
 static void (*g_SaveGame_mapUpdateObjGroups)(int) = 0;
+static unsigned char *g_mapStreamingDeferred;
+static void request_map_streaming_refresh(void) {
+    if (g_mapStreamingDeferred && g_mapLoaded && *g_mapLoaded)
+        *g_mapStreamingDeferred = 1;
+}
+static void set_map_act(int map, int act) {
+    int previous = g_getMapAct ? g_getMapAct(map) : -1;
+    g_setMapAct(map, act);
+    if (previous != act)
+        request_map_streaming_refresh();
+}
 
 static void (*g_orig_unloadMap)(void) = 0;
 static int (*g_orig_mapUnload)(int, int) = 0;
@@ -781,7 +792,7 @@ static int trace_start(void) {
     g_traceActive = 1;
     g_traceFrame = 0;
     memset(&g_traceLast, 0, sizeof(g_traceLast));
-    snprintf(head, sizeof(head), "SFA Archipelago 0.0.103 transition trace path=%s", path);
+    snprintf(head, sizeof(head), "SFA Archipelago 0.0.104 transition trace path=%s", path);
     trace_write(head);
     trace_capture(&t);
     trace_emit("START", &t);
@@ -1278,7 +1289,7 @@ static void kp_diagnostic(const char *message) {
         snprintf(path, sizeof(path), "fh_kp_wind.log");
     FILE *file = fopen(path, "a");
     if (file) {
-        fprintf(file, "0.0.103 %s\n", message);
+        fprintf(file, "0.0.104 %s\n", message);
         fclose(file);
     }
 }
@@ -1593,7 +1604,7 @@ static void process_retail_goto(void) {
         return;
     }
     if (g_retailGoto.act > 0 && g_setMapAct)
-        g_setMapAct(g_retailGoto.map, g_retailGoto.act);
+        set_map_act(g_retailGoto.map, g_retailGoto.act);
 
     if (g_mainSetBits && g_SaveGame_mapUpdateObjGroups) {
         if (g_retailGoto.map == 0x0B && g_retailGoto.act == 5) {
@@ -1715,7 +1726,7 @@ static void process_kp_warpstone(void) {
     }
 
     g_mainSetBits(GAMEBIT_WM_OBJGROUPS, 0);
-    g_setMapAct(0x0B, g_kpWarp.act);
+    set_map_act(0x0B, g_kpWarp.act);
     g_SaveGame_gplaySetObjGroupStatus(0x0B, g_kpWarp.groupA, 1);
     g_SaveGame_gplaySetObjGroupStatus(0x0B, g_kpWarp.groupB, 1);
     if (g_SaveGame_mapUpdateObjGroups)
@@ -1965,7 +1976,7 @@ static int hook_arwarwingSeq(GameObject *obj, int unused, void *state) {
     int scope = flight ? (kp_final_flight_ready() ? 1 : -1) : 0;
 
     if (scope > 0 && g_setMapAct && g_mainSetBits) {
-        g_setMapAct(0x0B, 6);
+        set_map_act(0x0B, 6);
         seed_kp_levelcontrol_state(6);
         g_mainSetBits(GAMEBIT_WM_OBJGROUPS, (int)0xE0000C33u);
     }
@@ -1981,7 +1992,7 @@ static int native_planet_flight_to_kp_roof(int transition) {
         !g_pendingWarpIndex || !g_arrivedWarpIndex || !g_orig_warpToMap ||
         resolve_warptab_map_ex(0x4E, &x, &y, &z, &layer, &angle) != 0x0B)
         return 0;
-    g_setMapAct(0x0B, 6);
+    set_map_act(0x0B, 6);
     seed_kp_levelcontrol_state(6);
     materialize_kp_spirit(6);
     g_mainSetBits(GAMEBIT_WM_OBJGROUPS, (int)0xE0000C33u);
@@ -2202,7 +2213,7 @@ static void process_pending_nav(void) {
                 return;
             }
             materialize_kp_spirit(n.act);
-            g_setMapAct(0x0B, n.act);
+            set_map_act(0x0B, n.act);
             preload_map(0x0B);
             g_lockLevel(dir, 0);
             g_kpWarp.active = 1;
@@ -2242,7 +2253,7 @@ static void process_pending_nav(void) {
                 logi("KP LATE ACT ABORT: setMapAct unavailable before preload.");
                 return;
             }
-            g_setMapAct(0x0B, n.act);
+            set_map_act(0x0B, n.act);
 
             seed_kp_levelcontrol_state(n.act);
             if (n.kind == 4 && n.act == 5 && g_orig_mainSetBits)
@@ -2267,7 +2278,7 @@ static void process_pending_nav(void) {
                 return;
             }
             if ((n.map == 0x32 || n.map == 0x04 || n.map == 0x12) && n.act > 0 && g_setMapAct) {
-                g_setMapAct(n.map, n.act);
+                set_map_act(n.map, n.act);
                 if (n.map == 0x32 || n.map == 0x04)
                     prepare_forcepoint_groups(n.map, n.act);
                 else if (g_SaveGame_mapUpdateObjGroups)
@@ -2355,7 +2366,7 @@ static void process_pending_act_reload(void) {
     if (!g_setMapAct || !g_mapReload)
         return;
 
-    g_setMapAct(g_pendingActReload.map, g_pendingActReload.act);
+    set_map_act(g_pendingActReload.map, g_pendingActReload.act);
     readback = g_getMapAct ? (int)g_getMapAct(g_pendingActReload.map) : g_pendingActReload.act;
     if (readback != g_pendingActReload.act) {
         logi("MapAct write did not read back yet; waiting before native reload.");
@@ -2403,7 +2414,7 @@ static void process_portal_cave_routing(void) {
     }
     int act = inside ? 5 : g_portalCavePreviousAct;
     if (g_getMapAct(7) != act) {
-        g_setMapAct(7, act);
+        set_map_act(7, act);
         g_SaveGame_mapUpdateObjGroups(7);
     }
     if (!inside)
@@ -2438,7 +2449,7 @@ static void process_queen_cave_routing(void) {
     int act = inside ? 2 : g_queenCavePreviousAct;
     if (inside || g_getMapAct(7) == 2) {
         if (g_getMapAct(7) != act) {
-            g_setMapAct(7, act);
+            set_map_act(7, act);
             g_SaveGame_mapUpdateObjGroups(7);
             g_SaveGame_mapUpdateObjGroups(8);
         }
@@ -2460,18 +2471,15 @@ static void repair_queen_feeding_state(GameObject *obj) {
     }
 }
 static int g_caveAssetStage;
+static void (*g_mapLoadDataFile)(int, int);
 static int *g_forceLoadImmediately;
 static void load_cave_resources(int directory) {
-    SfaSaveGameCharacterPosition *position =
-        g_SaveGame_getCurCharPos ? (SfaSaveGameCharacterPosition *)g_SaveGame_getCurCharPos() : 0;
-    signed char previous = position ? position->mapDataFileId : -1;
-    g_orig_mapLoadDataFiles(directory);
-    if (position)
-        position->mapDataFileId = previous;
+    static const int actorFiles[] = {0x20, 0x21, 0x23, 0x24, 0x2F, 0x30, 0x2B, 0x2A, 0x0E, 0x0D};
+    for (size_t i = 0; i < sizeof(actorFiles) / sizeof(actorFiles[0]); ++i)
+        g_mapLoadDataFile(directory, actorFiles[i]);
 }
 static void prepare_cave_resource_pack(int directory) {
-    if (!ap_player_is_fox() || !g_orig_mapLoadDataFiles || !g_mapGetDirIdx ||
-        !g_forceLoadImmediately)
+    if (!ap_player_is_fox() || !g_mapLoadDataFile || !g_mapGetDirIdx || !g_forceLoadImmediately)
         return;
     int parent = g_mapGetDirIdx(7), child = g_mapGetDirIdx(8);
     if (parent < 0 || parent > 127 || child < 0 || child > 127 || parent == child ||
@@ -2491,7 +2499,7 @@ static void process_cave_assets(void) {
         g_caveAssetStage = 0;
         return;
     }
-    if (!g_routingEnabled || !ap_player_is_fox() || !g_orig_mapLoadDataFiles || !g_mapGetDirIdx ||
+    if (!g_routingEnabled || !ap_player_is_fox() || !g_mapLoadDataFile || !g_mapGetDirIdx ||
         !g_SaveGame_gplaySetObjGroupStatus)
         return;
     if (g_caveAssetStage == 0) {
@@ -2509,6 +2517,7 @@ static void process_cave_assets(void) {
         g_SaveGame_gplaySetObjGroupStatus(7, 1, 1);
         g_SaveGame_gplaySetObjGroupStatus(8, 1, 1);
         g_caveAssetStage = 3;
+        request_map_streaming_refresh();
         logi("Queen-cave resources loaded; refreshed cave object group without reloading the "
              "player.");
     }
@@ -2520,9 +2529,9 @@ static void restore_tth_cave_group(int map) {
     int act = g_getMapAct(map);
     if (act < 1 || act > 7)
         return;
-    if (ap_player_is_fox() && g_releasedSpirits == 0 && g_routingLastMap != map && act != 2 &&
-        g_setMapAct && !navigation_busy()) {
-        g_setMapAct(map, 2);
+    if (ap_player_is_fox() && !g_portalCaveActive && g_releasedSpirits == 0 &&
+        g_routingLastMap != map && act != 2 && g_setMapAct && !navigation_busy()) {
+        set_map_act(map, 2);
         if (g_SaveGame_mapUpdateObjGroups)
             g_SaveGame_mapUpdateObjGroups(map);
     }
@@ -2532,6 +2541,7 @@ static void restore_tth_cave_group(int map) {
             bit > 0 && g_mainGetBit ? g_mainGetBit(bit) : g_SaveGame_mapGetObjGroups(target);
         if (!(saved & (1u << 1))) {
             g_SaveGame_gplaySetObjGroupStatus(target, 1, 1);
+            request_map_streaming_refresh();
         }
     }
 }
@@ -2541,13 +2551,14 @@ static void prepare_map_entry(int map) {
     open_crf_entrance_gate(map);
     open_dim_entrance_gate(map);
     if (g_routingEnabled && map == 0x0D && g_setMapAct)
-        g_setMapAct(map, g_endgamePolicyKnown && g_endgameReady ? 2 : 1);
+        set_map_act(map, g_endgamePolicyKnown && g_endgameReady ? 2 : 1);
     if (g_trialPolicyKnown)
         for (int i = 0; i < 4; ++i)
             if (map == g_trialMaps[i])
                 write_spirit_bit(i, ((g_trialChecked | g_trialEvents) >> i) & 1u);
-    if (g_routingEnabled && (map == 0x07 || map == 0x08) && g_releasedSpirits == 0 && g_setMapAct)
-        g_setMapAct(map, 2);
+    if (g_routingEnabled && !g_portalCaveActive && (map == 0x07 || map == 0x08) &&
+        g_releasedSpirits == 0 && g_setMapAct)
+        set_map_act(map, 2);
     restore_tth_cave_group(map);
 }
 static SOCKET g_listen = INVALID_SOCKET;
@@ -2829,7 +2840,7 @@ static void process_region_routing(void) {
     g_routingLastMap = map;
     if (act < 0 || g_getMapAct(map) == act)
         return;
-    g_setMapAct(map, act);
+    set_map_act(map, act);
     if (map == 0x0B && (act == 5 || act == 6)) {
         seed_kp_levelcontrol_state(act);
         if (g_mainSetBits)
@@ -3072,8 +3083,9 @@ static void process_group_refreshes(void) {
         if (act < 0)
             continue;
         g_refreshActs[map] = -1;
-        g_setMapAct(map, act);
+        set_map_act(map, act);
         g_SaveGame_mapUpdateObjGroups(map);
+        request_map_streaming_refresh();
     }
 }
 static void handle_line(char *line) {
@@ -3349,7 +3361,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.103\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.104\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -3557,7 +3569,7 @@ static void handle_line(char *line) {
             int readback = -1;
             int reloaded = 0;
             if (ok) {
-                g_setMapAct(mapId, act);
+                set_map_act(mapId, act);
                 readback = g_getMapAct ? (int)g_getMapAct(mapId) : act;
                 if (runtime_map() == mapId && g_mapReload) {
                     g_mapReload();
@@ -3575,7 +3587,7 @@ static void handle_line(char *line) {
             int ok = g_setMapAct != 0 && nav_is_safe() && !navigation_busy();
             int readback = -1;
             if (ok) {
-                g_setMapAct(mapId, act);
+                set_map_act(mapId, act);
                 readback = g_getMapAct ? (int)g_getMapAct(mapId) : act;
             }
             snprintf(out, sizeof(out),
@@ -4045,7 +4057,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.103\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.104\"}");
         }
         return;
     }
@@ -4149,6 +4161,7 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
         g_mapLoadByCoords =
             (void (*)(float, float, float, int))host->symbolAddress(mod, "mapLoadByCoords");
         g_mapGetDirIdx = (int (*)(int))host->symbolAddress(mod, "mapGetDirIdx");
+        g_mapLoadDataFile = (void (*)(int, int))host->symbolAddress(mod, "mapLoadDataFile");
         g_SaveGame_getCurCharPos =
             (void *(*)(void))host->symbolAddress(mod, "SaveGame_getCurCharPos");
         g_arrivedWarpIndex = (int16_t *)host->symbolAddress(mod, "gArrivedWarpIndex");
@@ -4178,6 +4191,7 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
         g_mapInfoBufferPtr = (unsigned char **)host->symbolAddress(mod, "gMapInfoBuffer");
         g_pendingMap = (int *)host->symbolAddress(mod, "gGameLoopPendingMapId");
         g_mapLoaded = (unsigned char *)host->symbolAddress(mod, "gGameLoopMapLoaded");
+        g_mapStreamingDeferred = (unsigned char *)host->symbolAddress(mod, "gMapLoadDeferred");
         g_reloadRequested = (unsigned char *)host->symbolAddress(mod, "gGameLoopReloadRequested");
         g_mapLoadPending = (unsigned char *)host->symbolAddress(mod, "gGameLoopMapLoadPending");
         g_fullUnloadPending =
@@ -4292,14 +4306,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     extension_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.103 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.104 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.103: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.104: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
@@ -4366,6 +4380,7 @@ FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
     g_pickupChecked = g_pickupEvents = 0;
     g_pickupScope = g_magicRewardScope = 0;
     g_caveAssetStage = 0;
+    g_mapLoadDataFile = 0;
     g_queenCaveActive = g_queenCavePreviousAct = 0;
     g_findObjectById = 0;
     g_forceLoadImmediately = 0;

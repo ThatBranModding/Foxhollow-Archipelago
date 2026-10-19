@@ -2439,6 +2439,34 @@ static void test_navigation(void) {
 }
 
 static int late_cave_reloads;
+static void test_act_changes_refresh_stationary_map_streaming(void) {
+    unsigned char deferred = 0;
+    unsigned char *saved_deferred = g_mapStreamingDeferred;
+    unsigned char saved_loaded = loaded;
+    int saved_act = acts[7], saved_pending = pending_map;
+    g_mapStreamingDeferred = &deferred;
+    loaded = 1;
+    acts[7] = 2;
+    set_map_act(7, 5);
+    CHECK(acts[7] == 5 && deferred == 1);
+    CHECK(pending_map == saved_pending && !g_pendingActReload.active);
+    deferred = 0;
+    set_map_act(7, 5);
+    CHECK(deferred == 0);
+    set_map_act(7, 2);
+    CHECK(acts[7] == 2 && deferred == 1);
+    deferred = 0;
+    loaded = 0;
+    set_map_act(7, 5);
+    CHECK(deferred == 0);
+    loaded = 1;
+    g_mapStreamingDeferred = 0;
+    set_map_act(7, 2);
+    CHECK(acts[7] == 2 && deferred == 0);
+    acts[7] = saved_act;
+    loaded = saved_loaded;
+    g_mapStreamingDeferred = saved_deferred;
+}
 static void test_portal_cave_zone(void) {
     CHECK(portal_cave_zone(7, -5543.46f, -634.26f, -806.64f));
     CHECK(portal_cave_zone(7, -5412.0f, -645.6f, -886.4f));
@@ -2463,6 +2491,13 @@ static void test_portal_cave_zone(void) {
     CHECK(acts[7] == 5 && g_portalCaveActive && g_portalCavePreviousAct == 2);
     CHECK(bits[0x23A] && bits[0xA31] && bits[0x2C5] && bits[0x23D]);
     CHECK(!bits[0xA2F] && !bits[0x5BD]);
+    int saved_last_map = g_routingLastMap;
+    g_routingLastMap = -1;
+    prepare_map_entry(7);
+    CHECK(acts[7] == 5 && g_portalCavePreviousAct == 2);
+    prepare_map_entry(8);
+    CHECK(acts[7] == 5 && g_portalCavePreviousAct == 2);
+    g_routingLastMap = saved_last_map;
     current_map = pending_map = 0x36;
     position_x = position_y = position_z = 0;
     process_portal_cave_routing();
@@ -2596,27 +2631,50 @@ static void test_late_cave_setup(void) {
 }
 
 static int cave_asset_loads;
-static void load_cave_assets(int directory) {
+static void load_cave_assets(int directory, int file) {
     CHECK(directory == 8);
-    ++cave_asset_loads;
+    CHECK(file != 0x25 && file != 0x26 && file != 0x1A && file != 0x1B);
+    if (file == 0x2B)
+        ++cave_asset_loads;
     in_flight = 1;
 }
 static int cave_group_removals, cave_group_restores;
 static int cave_model_present, cave_model_loads, cave_model_sync;
+static int cave_terrain_owner, cave_actor_requests;
 static void load_cave_model_resources(int directory) {
     character_position.mapDataFileId = (signed char)directory;
-    if (directory == 7) {
-        cave_model_present = 0;
-        return;
-    }
+    cave_terrain_owner = directory;
+    cave_model_present = 0;
+}
+static void load_cave_actor_resource(int directory, int file) {
     CHECK(directory == 8 && cave_model_sync == 1);
-    cave_model_present = 1;
-    ++cave_model_loads;
+    switch (file) {
+    case 0x20:
+    case 0x21:
+    case 0x23:
+    case 0x24:
+    case 0x2F:
+    case 0x30:
+    case 0x2B:
+    case 0x2A:
+    case 0x0E:
+    case 0x0D:
+        break;
+    default:
+        CHECK(0);
+    }
+    ++cave_actor_requests;
+    if (file == 0x2B) {
+        cave_model_present = 1;
+        ++cave_model_loads;
+    }
 }
 static void test_cave_model_cache_guard(void) {
     int saved_map = current_map, saved_pending = pending_map;
     void (*saved_loader)(int) = g_orig_mapLoadDataFiles;
+    void (*saved_file_loader)(int, int) = g_mapLoadDataFile;
     g_orig_mapLoadDataFiles = load_cave_model_resources;
+    g_mapLoadDataFile = load_cave_actor_resource;
     g_forceLoadImmediately = &cave_model_sync;
     save_data[0x20] = 1;
     current_map = pending_map = 7;
@@ -2625,17 +2683,27 @@ static void test_cave_model_cache_guard(void) {
         cave_model_sync = visit;
         hook_mapLoadDataFiles(7);
         CHECK(cave_model_present && cave_model_loads == visit + 1 && cave_model_sync == visit);
-        CHECK(character_position.mapDataFileId == 7);
+        CHECK(character_position.mapDataFileId == 7 && cave_terrain_owner == 7);
+        CHECK(cave_actor_requests == 10 * (visit + 1));
     }
-    cave_model_present = 0;
+    hook_mapLoadDataFiles(0x33);
+    CHECK(cave_terrain_owner == 0x33 && character_position.mapDataFileId == 0x33);
+    CHECK(cave_actor_requests == 20 && !cave_model_present);
     prepare_cave_resource_pack(14);
     save_data[0x20] = 0;
     prepare_cave_resource_pack(7);
     CHECK(!cave_model_present && cave_model_loads == 2);
     save_data[0x20] = 1;
+    g_mapLoadDataFile = 0;
+    prepare_cave_resource_pack(7);
+    CHECK(cave_terrain_owner == 0x33 && cave_actor_requests == 20);
+    g_caveAssetStage = 0;
+    process_cave_assets();
+    CHECK(g_caveAssetStage == 0 && cave_actor_requests == 20);
     current_map = saved_map;
     pending_map = saved_pending;
     g_orig_mapLoadDataFiles = saved_loader;
+    g_mapLoadDataFile = saved_file_loader;
     g_forceLoadImmediately = 0;
 }
 static void refresh_cave_group(int map, int group, int enabled) {
@@ -2651,10 +2719,10 @@ static void refresh_cave_group(int map, int group, int enabled) {
 }
 static void test_cave_asset_loading(void) {
     int saved_map = current_map;
-    void (*saved_loader)(int) = g_orig_mapLoadDataFiles;
+    void (*saved_loader)(int, int) = g_mapLoadDataFile;
     void (*saved_reload)(void) = g_mapReload;
     void (*saved_group)(int, int, int) = g_SaveGame_gplaySetObjGroupStatus;
-    g_orig_mapLoadDataFiles = load_cave_assets;
+    g_mapLoadDataFile = load_cave_assets;
     g_mapReload = reload_late_cave;
     g_SaveGame_gplaySetObjGroupStatus = refresh_cave_group;
     current_map = pending_map = 7;
@@ -2703,7 +2771,7 @@ static void test_cave_asset_loading(void) {
     process_cave_assets();
     CHECK(cave_asset_loads == 2);
     save_data[0x20] = 1;
-    g_orig_mapLoadDataFiles = saved_loader;
+    g_mapLoadDataFile = saved_loader;
     g_mapReload = saved_reload;
     g_SaveGame_gplaySetObjGroupStatus = saved_group;
 }
@@ -2911,7 +2979,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.103"));
+    CHECK(strstr(response, "0.0.104"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3046,6 +3114,7 @@ int main(void) {
     test_navigation();
     test_late_cave_setup();
     test_queen_cave_zone();
+    test_act_changes_refresh_stationary_map_streaming();
     test_portal_cave_zone();
     test_cave_asset_loading();
     test_cave_model_cache_guard();
