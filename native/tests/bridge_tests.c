@@ -2979,7 +2979,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.104"));
+    CHECK(strstr(response, "0.0.109"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3043,6 +3043,317 @@ static void test_gameplay_progress_is_separate_from_ap_checks(void) {
     current_map = pending_map = previous_map;
     g_orig_mainGetBit = previous_get;
     g_orig_mainSetBits = previous_set;
+}
+
+static signed char choice_horizontal, choice_vertical;
+static unsigned choice_buttons;
+static int choice_native_conditions, choice_result, choice_locks, choice_native_draws;
+static int choice_option = 0x16;
+static int choice_callback_first, choice_can_present = 1;
+static GameObject *choice_stone;
+static char choice_labels[1024];
+static void choice_analog(int pad, signed char *horizontal, signed char *vertical) {
+    CHECK(pad == 0);
+    *horizontal = choice_horizontal;
+    *vertical = choice_vertical;
+}
+static unsigned choice_pressed(int pad) {
+    CHECK(pad == 0);
+    return choice_buttons;
+}
+static int choice_present(unsigned mask, unsigned released, int cursor) {
+    (void)cursor;
+    if (!choice_can_present)
+        return 0;
+    choice_labels[0] = 0;
+    for (int spirit = 2; spirit <= 5; ++spirit) {
+        if (!(mask & (1u << spirit)))
+            continue;
+        char label[80];
+        if (spirit == 5 && (released & (1u << spirit)))
+            snprintf(label, sizeof(label), "Return for General Scales\n");
+        else
+            snprintf(label, sizeof(label), "Deposit Krazoa Spirit %d\n", spirit);
+        strcat(choice_labels, label);
+    }
+    return 1;
+}
+static void choice_hide(void) {}
+static void choice_draw(int arg) {
+    (void)arg;
+    ++choice_native_draws;
+}
+static int choice_sequence_id(void *state) {
+    SfaSpiritChoiceSequence *sequence = state;
+    CHECK(sequence && sequence->slot > 0 && sequence->slot < 0x55);
+    return g_objSeqSlotSeqIdTable[sequence->slot] - 1;
+}
+static int choice_native_condition(void *context, unsigned char *obj, int option) {
+    (void)context;
+    (void)obj;
+    ++choice_native_conditions;
+    return option;
+}
+static int choice_seq_call(GameObject *obj, GameObject *source, void *sequence, int action) {
+    (void)obj;
+    (void)source;
+    (void)action;
+    ((SfaSpiritChoiceSequence *)sequence)->condition = choice_native_condition;
+    return 83;
+}
+static int choice_seq_update(GameObject *obj, float delta) {
+    (void)delta;
+    SfaSpiritChoiceSequence *state = 0;
+    memcpy(&state, (unsigned char *)obj + 0x100, sizeof(state));
+    if (!choice_callback_first)
+        choice_result = state->condition(0, (unsigned char *)choice_stone, choice_option);
+    int (*callback)(GameObject *, GameObject *, void *, int) = 0;
+    memcpy(&callback, (unsigned char *)choice_stone + 0x108, sizeof(callback));
+    CHECK(callback && callback(choice_stone, obj, state, 0) == 83);
+    CHECK(state->condition == spirit_choice_condition || !spirit_choice_context());
+    if (choice_callback_first)
+        choice_result = state->condition(0, (unsigned char *)choice_stone, choice_option);
+    return 77;
+}
+static int choice_lock(int directory, int slot) {
+    CHECK((slot == 0 && directory == 0x42) || (slot == 1 && directory == 7));
+    ++choice_locks;
+    return 0;
+}
+static int choice_install_attempts, choice_shared_attempts, choice_reject_update;
+static void *choice_resolve(FhMod *mod, const char *name) {
+    (void)mod;
+    if (!strcmp(name, "padGetAnalogInput"))
+        return (void *)choice_analog;
+    if (!strcmp(name, "getButtonsJustPressed"))
+        return (void *)choice_pressed;
+    if (!strcmp(name, "animatedObjGetSeqId"))
+        return (void *)choice_sequence_id;
+    if (!strcmp(name, "ObjSeq_update"))
+        return (void *)choice_seq_update;
+    CHECK(strcmp(name, "warpstone_SeqFn"));
+    if (!strcmp(name, "WarpstoneUI_showUI"))
+        return (void *)choice_draw;
+    if (!strcmp(name, "objCallSeqFn"))
+        return (void *)choice_native_condition;
+    return 0;
+}
+static int choice_install(FhMod *mod, void *target, void *replacement, void **original) {
+    (void)mod;
+    CHECK(replacement);
+    ++choice_install_attempts;
+    if (target == (void *)choice_native_condition) {
+        ++choice_shared_attempts;
+        return FH_MOD_ERROR;
+    }
+    if (choice_reject_update && target == (void *)choice_seq_update)
+        return FH_MOD_ERROR;
+    *original = target;
+    return FH_MOD_OK;
+}
+static void test_spirit_choice_hook_compatibility(void) {
+    FhModHost host = {0};
+    const FhModHost *saved_host = g_host;
+    size_t saved_count = g_hook_count;
+    int (*saved_lock)(int, int) = g_lockLevel;
+    int (*saved_preload)(int) = g_orig_loadMapAndParent;
+    host.symbolAddress = choice_resolve;
+    host.hookInstall = choice_install;
+    host.hookRemove = remove_hook;
+    g_host = &host;
+    g_lockLevel = choice_lock;
+    g_orig_loadMapAndParent = load_map;
+    choice_install_attempts = choice_shared_attempts = choice_reject_update = 0;
+    spirit_choice_install(g_mod, &host);
+    CHECK(g_choiceHooksReady && choice_install_attempts == 2 && !choice_shared_attempts);
+    g_hook_count = saved_count;
+    choice_reject_update = 1;
+    spirit_choice_install(g_mod, &host);
+    CHECK(!g_choiceHooksReady && !choice_shared_attempts);
+    g_hook_count = saved_count;
+    g_lockLevel = saved_lock;
+    g_orig_loadMapAndParent = saved_preload;
+    g_host = saved_host;
+}
+static void test_warpstone_spirit_choice(void) {
+    int saved_map = current_map, saved_pending = pending_map;
+    int (*saved_sequence)(void) = g_getCurSeqNo;
+    int16_t *saved_slots = g_objSeqSlotSeqIdTable;
+    int (*saved_preload)(int) = g_orig_loadMapAndParent;
+    int (*saved_lock)(int, int) = g_lockLevel;
+    unsigned saved_owned = g_ownedSpirits, saved_released = g_releasedSpirits;
+    unsigned saved_trials = g_trialChecked, saved_events = g_trialEvents;
+    int16_t slots[0x55] = {0};
+    unsigned char stone[0x110] = {0}, placement[0x20] = {0}, seqobj[0x110] = {0};
+    void *placement_pointer = placement;
+    uint32_t ident = 0x189E;
+    memcpy(stone + 0x58, &placement_pointer, sizeof(placement_pointer));
+    memcpy(placement + 0x14, &ident, sizeof(ident));
+    SfaSpiritChoiceSequence sequence = {0};
+    sequence.target = stone;
+    sequence.slot = 27;
+    sequence.condition = choice_native_condition;
+    void *state = &sequence;
+    memcpy(seqobj + 0x100, &state, sizeof(state));
+    choice_stone = (GameObject *)stone;
+    slots[27] = 0x360;
+    g_objSeqSlotSeqIdTable = slots;
+    g_getCurSeqNo = warpstone_menu_fixture;
+    CHECK(choice_sequence_id(&sequence) == 0x35F);
+    void *stone_callback = (void *)choice_seq_call;
+    memcpy(stone + 0x108, &stone_callback, sizeof(stone_callback));
+    g_orig_choiceSeqUpdate = choice_seq_update;
+    g_orig_choiceDraw = choice_draw;
+    g_choiceSequenceId = choice_sequence_id;
+    g_choiceAnalog = choice_analog;
+    g_choiceButtons = choice_pressed;
+    g_choicePresent = choice_present;
+    g_choiceHide = choice_hide;
+    g_orig_loadMapAndParent = load_map;
+    g_lockLevel = choice_lock;
+    g_choiceHooksReady = g_routingEnabled = g_spiritPolicyKnown = 1;
+    current_map = pending_map = 7;
+    save_data[0x20] = 1;
+    g_trialChecked = 1u << 4;
+    g_trialEvents = 0;
+    g_releasedSpirits = 0;
+    for (unsigned mask = 0; mask < 16; ++mask) {
+        g_ownedSpirits = (mask << 2) | (1u << 6);
+        CHECK(kp_spirit_choices() == (mask << 2));
+        int previous_spirit = 1;
+        for (int row = 0; row < spirit_choice_count(kp_spirit_choices()); ++row) {
+            int spirit = spirit_choice_at(kp_spirit_choices(), row);
+            CHECK(spirit > previous_spirit && spirit <= 5 && (g_ownedSpirits & (1u << spirit)));
+            previous_spirit = spirit;
+        }
+        CHECK(spirit_choice_at(kp_spirit_choices(), spirit_choice_count(kp_spirit_choices())) == 0);
+    }
+    g_ownedSpirits = (1u << 2) | (1u << 5) | (1u << 6);
+    g_releasedSpirits = g_trialChecked = g_trialEvents = 0;
+    spirit_choice_reset();
+    choice_callback_first = 1;
+    sequence.condition = 0;
+    choice_horizontal = 50;
+    CHECK(hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1) == 77);
+    CHECK(g_choiceActive && !choice_result && sequence.condition == choice_native_condition);
+    spirit_choice_reset();
+    choice_callback_first = 0;
+    choice_can_present = 0;
+    hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1);
+    CHECK(!g_choiceActive && !choice_result);
+    choice_can_present = 1;
+    choice_horizontal = 50;
+    choice_vertical = 0;
+    choice_buttons = 0x100;
+    choice_labels[0] = 0;
+    CHECK(hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1) == 77);
+    CHECK(g_choiceActive && !choice_result && sequence.condition == choice_native_condition);
+    process_spirit_choice();
+    CHECK(g_choiceActive && !g_choiceConfirmed);
+    CHECK(strstr(choice_labels, "Deposit Krazoa Spirit 2"));
+    CHECK(strstr(choice_labels, "Deposit Krazoa Spirit 5"));
+    CHECK(!strstr(choice_labels, "Spirit 3") && !strstr(choice_labels, "Spirit 4") &&
+          !strstr(choice_labels, "Spirit 6"));
+    choice_labels[0] = 0;
+    choice_buttons = 4;
+    process_spirit_choice();
+    CHECK(g_choiceCursor == 1);
+    choice_horizontal = 0;
+    choice_buttons = 0x100;
+    process_spirit_choice();
+    CHECK(!g_choiceActive && g_choiceConfirmed && g_kpChosenSpirit == 5 && kp_visit_act() == 5);
+    choice_buttons = 0;
+    hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1);
+    CHECK(choice_result == 1 && !g_choiceConfirmed && choice_locks == 2 && acts[0x42] == 2);
+    CHECK(sequence.condition == choice_native_condition && g_choiceOriginalCondition == 0);
+    void *restored_callback = 0;
+    memcpy(&restored_callback, stone + 0x108, sizeof(restored_callback));
+    CHECK(restored_callback == stone_callback && !g_choiceOriginalSequenceCallback);
+    tab_map = 0x0B;
+    for (int spirit = 2; spirit <= 5; ++spirit) {
+        g_ownedSpirits = 0x7C;
+        g_kpChosenSpirit = spirit;
+        for (int other = 2; other <= 6; ++other)
+            CHECK(hook_mainGetBit(g_spiritBits[other - 2]) == (unsigned)(other == spirit));
+        g_pendingNav.active = g_kpWarpstoneNavigation = 0;
+        hook_warpToMap(0x22, 0);
+        CHECK(g_pendingNav.active && g_pendingNav.act == spirit && g_pendingNav.map == 0x0B);
+        CHECK(g_pendingNav.warp == (spirit == 2 ? 0x20 : spirit == 5 ? 0x4E : 0x22));
+    }
+    g_pendingNav.active = g_kpWarpstoneNavigation = 0;
+    spirit_choice_reset();
+    g_ownedSpirits = 1u << 6;
+    CHECK(kp_spirit_choices() == 0);
+    choice_horizontal = 50;
+    hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1);
+    CHECK(!g_choiceActive && choice_result == 0x16);
+    g_ownedSpirits = (1u << 2) | (1u << 5);
+    hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1);
+    choice_buttons = 0;
+    choice_labels[0] = 0;
+    process_spirit_choice();
+    choice_buttons = 0x200;
+    process_spirit_choice();
+    CHECK(!g_choiceActive && g_choiceWaitNeutral && !g_choiceConfirmed && !g_kpChosenSpirit);
+    hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1);
+    CHECK(!g_choiceActive && !choice_result);
+    choice_horizontal = 0;
+    hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1);
+    choice_horizontal = 50;
+    hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1);
+    CHECK(g_choiceActive);
+    choice_buttons = 0;
+    choice_vertical = -60;
+    choice_labels[0] = 0;
+    process_spirit_choice();
+    choice_labels[0] = 0;
+    process_spirit_choice();
+    CHECK(g_choiceCursor == 1);
+    choice_labels[0] = 0;
+    process_spirit_choice();
+    CHECK(g_choiceCursor == 1);
+    choice_vertical = 0;
+    choice_labels[0] = 0;
+    process_spirit_choice();
+    choice_vertical = 60;
+    choice_labels[0] = 0;
+    process_spirit_choice();
+    CHECK(g_choiceCursor == 0);
+    choice_vertical = 0;
+    g_releasedSpirits = 1u << 5;
+    choice_buttons = 0;
+    choice_labels[0] = 0;
+    process_spirit_choice();
+    CHECK(strstr(choice_labels, "Return for General Scales"));
+    g_trialChecked = 1u << 4;
+    choice_labels[0] = 0;
+    process_spirit_choice();
+    CHECK(!strstr(choice_labels, "General Scales") && !strstr(choice_labels, "Spirit 5"));
+    g_releasedSpirits |= 1u << 2;
+    process_spirit_choice();
+    CHECK(!g_choiceActive && !g_kpChosenSpirit);
+    g_ownedSpirits = 0x3C;
+    save_data[0x20] = 0;
+    hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1);
+    CHECK(!g_choiceActive);
+    save_data[0x20] = 1;
+    g_choiceActive = 1;
+    current_map = 11;
+    process_spirit_choice();
+    CHECK(!g_choiceActive && !g_kpChosenSpirit);
+    g_choiceHooksReady = 0;
+    g_routingEnabled = g_spiritPolicyKnown = 0;
+    g_ownedSpirits = saved_owned;
+    g_releasedSpirits = saved_released;
+    g_trialChecked = saved_trials;
+    g_trialEvents = saved_events;
+    g_orig_loadMapAndParent = saved_preload;
+    g_lockLevel = saved_lock;
+    g_getCurSeqNo = saved_sequence;
+    g_objSeqSlotSeqIdTable = saved_slots;
+    current_map = saved_map;
+    pending_map = saved_pending;
+    choice_buttons = choice_option = 0;
 }
 
 int main(void) {
@@ -3121,6 +3432,8 @@ int main(void) {
     test_k1_character_isolation();
     test_intro_speedups();
     test_intro_bafomdad_and_fox_sweep();
+    test_spirit_choice_hook_compatibility();
+    test_warpstone_spirit_choice();
     test_socket();
     test_lightfoot_blocks();
     test_trial_rewards();

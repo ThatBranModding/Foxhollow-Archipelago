@@ -2,6 +2,7 @@
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 #include "ap_chat.h"
+#include "ap_spirit_menu.h"
 #include "foxhollow_mod_api.h"
 #ifndef SFA_AP_LISTEN_PORT
 #define SFA_AP_LISTEN_PORT 38282
@@ -67,6 +68,8 @@ static int runtime_map(void);
 static void runtime_features_disconnect(void);
 static int kp_release_wind_ready(int map);
 static int kp_visit_act(void);
+static int g_kpChosenSpirit;
+static int navigation_busy(void);
 static void prepare_kp_warpstone_arrival(void);
 static int warpstone_menu_active(void);
 static int kp_final_release_ready(void);
@@ -452,8 +455,11 @@ static uint32_t hook_mainGetBit(int bit) {
         return g_planetFlightArrivalScope > 0;
 
     if (map == 7 && g_routingEnabled && g_spiritPolicyKnown && ap_player_is_fox() &&
-        warpstone_menu_active() && kp_visit_act() == 5 && spirit_index(bit) >= 0)
-        return bit == 0xC85;
+        warpstone_menu_active() && spirit_index(bit) >= 0) {
+        int selected = kp_visit_act();
+        if (selected >= 2 && selected <= 5 && (g_kpChosenSpirit || selected == 5))
+            return bit == g_spiritBits[selected - 2];
+    }
     if (map == 0 || map == 0x3F || !ap_player_is_fox())
         return g_orig_mainGetBit(bit);
     if ((bit == 0xE53 || bit == 0xA94 || bit == 0xA98 || bit == 0xA99) &&
@@ -792,7 +798,7 @@ static int trace_start(void) {
     g_traceActive = 1;
     g_traceFrame = 0;
     memset(&g_traceLast, 0, sizeof(g_traceLast));
-    snprintf(head, sizeof(head), "SFA Archipelago 0.0.104 transition trace path=%s", path);
+    snprintf(head, sizeof(head), "SFA Archipelago 0.0.109 transition trace path=%s", path);
     trace_write(head);
     trace_capture(&t);
     trace_emit("START", &t);
@@ -1289,7 +1295,7 @@ static void kp_diagnostic(const char *message) {
         snprintf(path, sizeof(path), "fh_kp_wind.log");
     FILE *file = fopen(path, "a");
     if (file) {
-        fprintf(file, "0.0.104 %s\n", message);
+        fprintf(file, "0.0.109 %s\n", message);
         fclose(file);
     }
 }
@@ -1387,8 +1393,17 @@ static void hook_windLiftUpdateRider(GameObject *obj, GameObject *rider, SfaWind
     g_orig_windLiftUpdateRider(obj, rider, slot, target ? 280.0f : strength, riderBit, isPlayer,
                                duration, radius);
 }
+static unsigned kp_spirit_choices(void) {
+    unsigned available = (g_ownedSpirits & ~g_releasedSpirits) & 0x3Cu;
+    if ((g_ownedSpirits & (1u << 5)) && !((g_trialChecked | g_trialEvents) & (1u << 4)))
+        available |= 1u << 5;
+    return available;
+}
 static int kp_visit_act(void) {
     unsigned available = g_ownedSpirits & ~g_releasedSpirits;
+    if (g_kpChosenSpirit >= 2 && g_kpChosenSpirit <= 5 &&
+        (kp_spirit_choices() & (1u << g_kpChosenSpirit)))
+        return g_kpChosenSpirit;
     for (int spirit = 2; spirit <= 5; ++spirit)
         if (available & (1u << spirit))
             return spirit;
@@ -1416,6 +1431,8 @@ static int hook_playerHasKrazoaSpirit(unsigned char story, unsigned bit) {
         return 1;
     return g_orig_playerHasKrazoaSpirit(story, bit);
 }
+#include "spirit_choice.inc"
+
 static void refresh_endgame_gate(void) {
     int ready = g_endgamePolicyKnown && g_endgameReady;
     g_k5GateOpen = ready && (g_ownedSpirits & (1u << 6));
@@ -3361,7 +3378,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.104\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.109\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -3414,7 +3431,8 @@ static void handle_line(char *line) {
             "health\":%s,\"warp\":%s,\"reload\":%s,\"map_act\":%s,\"obj_groups\":%s,\"field_"
             "write\":%s,\"live_position\":%s,\"boss_events\":%s,\"routing\":%s,\"save_state\":%s,"
             "\"upgrade_events\":%s,\"chat_overlay\":true,\"inventory_policy\":%s,\"trial_events\":%"
-            "s,\"staff_inventory\":%s,\"pickup_count\":%d,\"cave_assets_ready\":%s}",
+            "s,\"staff_inventory\":%s,\"pickup_count\":%d,\"cave_assets_ready\":%s,\"spirit_"
+            "choice\":%s}",
             g_Obj_GetPlayerObject ? "true" : "false", g_playerGetCurMagic ? "true" : "false",
             g_playerGetMaxMagic ? "true" : "false", g_playerAddRemoveMagic ? "true" : "false",
             g_playerAddMaxMagic ? "true" : "false", g_playerGetCurHealth ? "true" : "false",
@@ -3451,7 +3469,8 @@ static void handle_line(char *line) {
                 ? "true"
                 : "false",
             (g_playerSpellGameBits && g_orig_playerHasSpell) ? "true" : "false",
-            SFA_AP_PICKUP_COUNT, g_caveAssetStage == 3 ? "true" : "false");
+            SFA_AP_PICKUP_COUNT, g_caveAssetStage == 3 ? "true" : "false",
+            g_choiceHooksReady ? "true" : "false");
         send_line(out);
         return;
     }
@@ -4057,7 +4076,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.104\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.109\"}");
         }
         return;
     }
@@ -4303,17 +4322,18 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     install_trace_hook("bossdrakor_hitDetect", (void *)hook_drakorHit, (void **)&g_orig_drakorHit);
     install_trace_hook("andross_update", (void *)hook_androssUpdate,
                        (void **)&g_orig_androssUpdate);
+    spirit_choice_install(mod, host);
     extension_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.104 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.109 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.104: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.109: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
@@ -4328,6 +4348,7 @@ FH_MOD_EXPORT void fh_mod_update(FhMod *mod) {
         return;
     ap_chat_update();
     ipc_update();
+    process_spirit_choice();
     process_cave_assets();
     process_krystal_intro();
     process_intro_checks();
@@ -4356,6 +4377,9 @@ FH_MOD_EXPORT void fh_mod_update(FhMod *mod) {
 
 FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
     clear_kp_arwing_marker();
+    spirit_choice_reset();
+    g_choiceHooksReady = 0;
+    ap_spirit_menu_shutdown();
     ap_chat_shutdown();
     (void)mod;
     trace_stop();
