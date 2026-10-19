@@ -2440,14 +2440,21 @@ static void test_navigation(void) {
 
 static int late_cave_reloads;
 static void test_portal_cave_zone(void) {
+    CHECK(portal_cave_zone(7, -5543.46f, -634.26f, -806.64f));
+    CHECK(portal_cave_zone(7, -5412.0f, -645.6f, -886.4f));
+    CHECK(portal_cave_zone(7, -5159.8f, -609.6f, -1085.7f));
+    CHECK(!portal_cave_zone(7, 2136.54f, -634.26f, 2393.36f));
+    CHECK(!portal_cave_zone(7, -5572.29f, -780.94f, -3276.50f));
+    CHECK(!portal_cave_zone(7, -5543, -634, -1500));
+    CHECK(!portal_cave_zone(8, -5543, -634, -807));
     int saved_map = current_map, saved_pending = pending_map;
     current_map = pending_map = 7;
     g_portalCaveActive = g_portalCavePreviousAct = 0;
     g_routingEnabled = g_spiritPolicyKnown = 1;
     save_data[0x20] = 1;
-    position_x = 2137;
+    position_x = -5543;
     position_y = -634;
-    position_z = 2393;
+    position_z = -807;
     acts[7] = 2;
     g_releasedSpirits = 0;
     bits[0x5BD] = bits[0x23A] = bits[0xA31] = 0;
@@ -2470,9 +2477,9 @@ static void test_portal_cave_zone(void) {
     CHECK(acts[7] == 2 && !g_portalCaveActive);
     for (int original = 1; original <= 8; ++original) {
         acts[7] = original;
-        position_x = 2137;
+        position_x = -5543;
         position_y = -634;
-        position_z = 2393;
+        position_z = -807;
         process_portal_cave_routing();
         CHECK(acts[7] == 5 && g_portalCavePreviousAct == original);
         position_y = -1000;
@@ -2904,7 +2911,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.102"));
+    CHECK(strstr(response, "0.0.103"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);

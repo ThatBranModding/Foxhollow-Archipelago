@@ -46,6 +46,31 @@ def build_world(seed, players=1, **overrides):
 
 
 class FeatureLogicTests(unittest.TestCase):
+    def test_super_ground_quake_requires_normal_ground_quake(self):
+        multiworld = build_world(103, plant_shuffle=True)
+        world = multiworld.worlds[1]
+        state = multiworld.get_all_state(False)
+        for item in ("Ground Quake", "Fire Blaster"):
+            while state.has(item, 1):
+                state.remove(world.create_item(item))
+        self.assertTrue(state.has("Super Ground Quake", 1))
+        names = (
+            "WC: Super Ground Quake Upgrade",
+            "WC: Gold Tooth Chest",
+            "WC: Defeat Boss RedEye King",
+            "IM: Bomb Wall Near Cannon Cheat Token Well",
+        )
+        for name in names:
+            self.assertFalse(world.get_location(name).access_rule(state), name)
+        state.collect(world.create_item("Ground Quake"), prevent_sweep=True)
+        for name in names:
+            if name != "WC: Defeat Boss RedEye King":
+                self.assertTrue(world.get_location(name).access_rule(state), name)
+        state.collect(world.create_item("Fire Blaster"), prevent_sweep=True)
+        self.assertTrue(world.get_location("WC: Defeat Boss RedEye King").access_rule(state))
+        state.remove(world.create_item("Super Ground Quake"))
+        self.assertFalse(world.get_location("WC: Gold Tooth Chest").access_rule(state))
+
     def test_default_options_and_location_ids(self):
         multiworld = build_world(102)
         world = multiworld.worlds[1]

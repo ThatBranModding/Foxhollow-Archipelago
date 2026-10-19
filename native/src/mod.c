@@ -781,7 +781,7 @@ static int trace_start(void) {
     g_traceActive = 1;
     g_traceFrame = 0;
     memset(&g_traceLast, 0, sizeof(g_traceLast));
-    snprintf(head, sizeof(head), "SFA Archipelago 0.0.102 transition trace path=%s", path);
+    snprintf(head, sizeof(head), "SFA Archipelago 0.0.103 transition trace path=%s", path);
     trace_write(head);
     trace_capture(&t);
     trace_emit("START", &t);
@@ -1278,7 +1278,7 @@ static void kp_diagnostic(const char *message) {
         snprintf(path, sizeof(path), "fh_kp_wind.log");
     FILE *file = fopen(path, "a");
     if (file) {
-        fprintf(file, "0.0.102 %s\n", message);
+        fprintf(file, "0.0.103 %s\n", message);
         fclose(file);
     }
 }
@@ -2371,7 +2371,8 @@ static int g_routingConfigured = 0;
 static int g_routingLastMap = -1;
 static int g_portalCaveActive, g_portalCavePreviousAct;
 static int portal_cave_zone(int map, float x, float y, float z) {
-    return map == 7 && x >= 1850 && x <= 2850 && y >= -850 && y <= -450 && z >= 1850 && z <= 2700;
+    return map == 7 && x >= -5830 && x <= -4830 && y >= -850 && y <= -450 && z >= -1350 &&
+           z <= -500;
 }
 static void process_portal_cave_routing(void) {
     float x, y, z;
@@ -3348,7 +3349,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.102\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.103\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4044,7 +4045,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.102\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.103\"}");
         }
         return;
     }
@@ -4291,14 +4292,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     extension_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.102 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.103 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.102: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.103: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);

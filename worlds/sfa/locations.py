@@ -206,9 +206,7 @@ LOCATION_UPGRADE: dict[str, SFAUpgradeLocationData] = {
         348,
         GameBit(0x06FF),
         SFARegion.WC,
-        HasAny("Ground Quake", "Super Ground Quake")
-        & Has("Tricky (Progressive)", 2)
-        & CanExplodeBombPlant(),
+        Has("Ground Quake") & Has("Tricky (Progressive)", 2) & CanExplodeBombPlant(),
         linked_item=8,
         mc_bitflag=5,
     ),
@@ -556,7 +554,7 @@ LOCATION_ANY: dict[str, SFALocationData] = {
         GameBit(0x0000),
         SFARegion.WC,
         HasAll("Walled City Access", "Fire Blaster", "Gold Tooth", "Silver Tooth")
-        & HasAny("Ground Quake", "Super Ground Quake")
+        & Has("Ground Quake")
         & Has("Tricky (Progressive)", 2),
         tags=[SFALocationTags.BOSS, SFALocationTags.RUNTIME],
     ),
@@ -631,7 +629,7 @@ LOCATION_FUEL_CELL: dict[str, SFALocationData] = {
         349,
         GameBit(0x0452),
         SFARegion.WC,
-        Has("Super Ground Quake") & Has("Tricky (Progressive)", 2),
+        HasAll("Ground Quake", "Super Ground Quake") & Has("Tricky (Progressive)", 2),
         tags=[SFALocationTags.RUNTIME],
     ),
     "WC: Silver Tooth Chest": SFALocationData(

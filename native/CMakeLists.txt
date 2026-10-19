@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 if(APPLE AND NOT DEFINED CMAKE_OSX_ARCHITECTURES)
   set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "Target architecture")
 endif()
-project(sfa_archipelago VERSION 0.0.102 LANGUAGES C CXX)
+project(sfa_archipelago VERSION 0.0.103 LANGUAGES C CXX)
 
 if(WIN32)
   if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)

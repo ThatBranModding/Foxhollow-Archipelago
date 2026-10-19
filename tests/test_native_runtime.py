@@ -104,6 +104,11 @@ class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
 
 class WorldLogicTests(unittest.TestCase):
+    def test_portal_cave_has_no_release_k3_tracker_alias(self):
+        from worlds.sfa.world import SFAWorld
+
+        self.assertNotIn(342, SFAWorld.location_id_to_alias)
+
     def test_portal_cave_is_available_on_first_hollow_visit(self):
         multiworld = MultiWorld(1)
         multiworld.player_name = {1: "Test"}
