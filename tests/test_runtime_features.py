@@ -1,0 +1,258 @@
+import asyncio
+from argparse import Namespace
+import itertools
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import AsyncMock, patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "build/client-runtime"))
+os.environ["SKIP_REQUIREMENTS_UPDATE"] = "1"
+
+from BaseClasses import CollectionState, MultiWorld
+from Fill import distribute_items_restrictive
+from worlds.sfa import runtime_features as features
+from worlds.sfa.items import ALL_ITEMS_TABLE, SCARAB_REWARDS
+from worlds.sfa.locations import LOCATION_CHEAT_WELLS, LOCATION_TABLE
+from worlds.sfa.world import SFAWorld
+
+
+def build_world(seed, players=1, **overrides):
+    multiworld = MultiWorld(players)
+    multiworld.player_name = {player: f"Test{player}" for player in multiworld.player_ids}
+    multiworld.game = {player: SFAWorld.game for player in multiworld.player_ids}
+    multiworld.set_seed(seed)
+    options = Namespace()
+    for name, option in SFAWorld.options_dataclass.type_hints.items():
+        setattr(
+            options,
+            name,
+            {
+                player: option.from_any(overrides.get(name, option.default))
+                for player in multiworld.player_ids
+            },
+        )
+    multiworld.set_options(options)
+    multiworld.state = CollectionState(multiworld)
+    for step in ("generate_early", "create_regions", "create_items", "set_rules"):
+        for world in multiworld.worlds.values():
+            getattr(world, step)()
+    return multiworld
+
+
+class FeatureLogicTests(unittest.TestCase):
+    def test_default_options_and_location_ids(self):
+        multiworld = build_world(102)
+        world = multiworld.worlds[1]
+        self.assertFalse(world.options.death_link)
+        self.assertFalse(world.options.scarab_rewards)
+        self.assertEqual({data.id for data in LOCATION_CHEAT_WELLS.values()}, set(range(400, 408)))
+        self.assertEqual(len({data.id for data in LOCATION_TABLE.values()}), len(LOCATION_TABLE))
+        self.assertFalse(set(SCARAB_REWARDS) & {item.name for item in multiworld.itempool})
+        self.assertTrue(set(LOCATION_CHEAT_WELLS) <= {loc.name for loc in world.get_locations()})
+        self.assertFalse(hasattr(world.options, "crate_sanity"))
+
+    def test_solo_and_multiworld_options_generate_beatable_seeds(self):
+        for players, scarabs, death in itertools.product((1, 2), (False, True), (False, True)):
+            with self.subTest(players=players, scarabs=scarabs, death=death):
+                multiworld = build_world(
+                    1020 + players, players, scarab_rewards=scarabs, death_link=death
+                )
+                self.assertEqual(len(multiworld.itempool), len(multiworld.get_unfilled_locations()))
+                for world in multiworld.worlds.values():
+                    options = world.fill_slot_data()["options"]
+                    self.assertEqual(bool(options["death_link"]), death)
+                    self.assertEqual(bool(options["scarab_rewards"]), scarabs)
+                distribute_items_restrictive(multiworld)
+                self.assertTrue(multiworld.can_beat_game())
+
+    def test_wells_keep_their_local_access_requirements(self):
+        multiworld = build_world(1021)
+        state = multiworld.get_all_state(False)
+        for prefix, item in (
+            ("OFP:", "Portal Device"),
+            ("CC:", "SharpClaw Disguise"),
+            ("IM:", "Bomb Plant"),
+            ("LFV:", "Staff Booster"),
+            ("MMP:", "Moon Seed"),
+            ("VFP:", "Moon Seed"),
+        ):
+            location = next(
+                loc
+                for loc in multiworld.get_locations()
+                if loc.name.startswith(prefix) and "Cheat Token Well" in loc.name
+            )
+            self.assertTrue(location.access_rule(state), location.name)
+            owned = [entry for entry in multiworld.itempool if entry.name == item]
+            for entry in owned:
+                state.remove(entry)
+            self.assertFalse(location.access_rule(state), location.name)
+            for entry in owned:
+                state.collect(entry, True)
+
+
+class FeatureClientTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.commands = []
+        self.deaths = 0
+        self.defer = False
+        self.ctx = self.context()
+        features.connected(self.ctx)
+        await asyncio.sleep(0)
+        self.exchange_patch = patch.object(features, "_exchange", self.exchange)
+        self.exchange_patch.start()
+
+    async def asyncTearDown(self):
+        self.exchange_patch.stop()
+        self.temporary.cleanup()
+
+    def context(self):
+        return SimpleNamespace(
+            _sfa_session_identity=("Seed", 0, 1),
+            overlay_settings_path=str(Path(self.temporary.name) / "connection.json"),
+            options={"scarab_rewards": True, "death_link": True},
+            foxhollow_version="0.0.102",
+            items_received=[],
+            slot=1,
+            auth="Test",
+            player_names={1: "Test"},
+            update_death_link=AsyncMock(),
+            send_death=AsyncMock(),
+        )
+
+    async def exchange(self, reader, writer, command):
+        self.commands.append(command)
+        key = command.split()[0]
+        if key == "extension_state":
+            return dict(protocol=1, local_deaths=self.deaths, death_link=True, scarab_rewards=True)
+        if self.defer and key in ("deathlink", "grant_scarabs"):
+            return dict(ok=False, deferred=True)
+        return dict(ok=True)
+
+    def rewards(self, *names):
+        return [SimpleNamespace(item=ALL_ITEMS_TABLE[name].id) for name in names]
+
+    async def test_scarab_backlog_is_delivered_once_and_survives_restart(self):
+        self.ctx.items_received = self.rewards("20 Scarabs", "Fire Blaster", "50 Scarabs")
+        await features.sync(self.ctx, None, None)
+        await features.sync(self.ctx, None, None)
+        restored = self.context()
+        restored.items_received = self.ctx.items_received
+        features.connected(restored)
+        await asyncio.sleep(0)
+        await features.sync(restored, None, None)
+        self.assertEqual(
+            [cmd for cmd in self.commands if cmd.startswith("grant_scarabs")],
+            ["grant_scarabs 0 20", "grant_scarabs 2 50"],
+        )
+
+    async def test_scarab_deferral_keeps_receipts_in_order(self):
+        self.ctx.items_received = self.rewards("10 Scarabs", "50 Scarabs")
+        self.defer = True
+        await features.sync(self.ctx, None, None)
+        self.assertEqual(self.ctx._extension_journal["scarabs"], [])
+        self.assertFalse(any(cmd == "grant_scarabs 1 50" for cmd in self.commands))
+        self.defer = False
+        await features.sync(self.ctx, None, None)
+        self.assertEqual(self.ctx._extension_journal["scarabs"], [0, 1])
+
+    async def test_receiving_scarabs_does_not_require_own_pool_option(self):
+        self.ctx.options["scarab_rewards"] = False
+        self.ctx.items_received = self.rewards("10 Scarabs")
+        await features.sync(self.ctx, None, None)
+        self.assertIn("grant_scarabs 0 10", self.commands)
+
+    async def test_remote_death_is_deduplicated_deferred_and_never_echoed(self):
+        event = dict(time=1234.0, source="Other game")
+        features.receive_death(self.ctx, event)
+        features.receive_death(self.ctx, event)
+        self.assertEqual(self.ctx._extension_pending_death, 1)
+        self.defer = True
+        await features.sync(self.ctx, None, None)
+        self.assertEqual(self.ctx._extension_pending_death, 1)
+        self.defer = False
+        await features.sync(self.ctx, None, None)
+        self.assertIsNone(self.ctx._extension_pending_death)
+        self.ctx.send_death.assert_not_awaited()
+
+    async def test_multiple_pending_deaths_coalesce(self):
+        features.receive_death(self.ctx, dict(time=1, source="A"))
+        features.receive_death(self.ctx, dict(time=2, source="B"))
+        await features.sync(self.ctx, None, None)
+        self.assertIn("deathlink 2", self.commands)
+        self.assertNotIn("deathlink 1", self.commands)
+
+    async def test_local_death_is_sent_once(self):
+        await features.sync(self.ctx, None, None)
+        self.deaths = 1
+        await features.sync(self.ctx, None, None)
+        await features.sync(self.ctx, None, None)
+        self.ctx.send_death.assert_awaited_once()
+
+    async def test_deathlink_off_prevents_sending_and_receiving(self):
+        self.ctx.options["death_link"] = False
+        features.receive_death(self.ctx, dict(time=1, source="Other"))
+        await features.sync(self.ctx, None, None)
+        self.deaths = 2
+        await features.sync(self.ctx, None, None)
+        self.ctx.send_death.assert_not_awaited()
+        self.assertFalse(any(cmd.startswith("deathlink ") for cmd in self.commands))
+        self.assertTrue(any(cmd.endswith(" 0 0") for cmd in self.commands))
+
+    async def test_new_seed_or_slot_does_not_reuse_receipts(self):
+        self.ctx._extension_journal["scarabs"] = [0]
+        features._save(self.ctx)
+        for identity in (("Other", 0, 1), ("Seed", 1, 1), ("Seed", 0, 2)):
+            restored = self.context()
+            restored._sfa_session_identity = identity
+            features.connected(restored)
+            await asyncio.sleep(0)
+            self.assertEqual(restored._extension_journal["scarabs"], [])
+
+    async def test_corrupt_journal_is_rejected(self):
+        path = features._path(self.ctx)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        for data in (
+            [],
+            {"scarabs": [-1], "remote_serial": 0},
+            {"scarabs": [True], "remote_serial": 0},
+            {"scarabs": [], "remote_serial": -1},
+        ):
+            path.write_text(json.dumps(data))
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                features.connected(self.context())
+
+    async def test_old_native_can_only_use_disabled_features(self):
+        self.ctx.foxhollow_version = "0.0.101"
+        with self.assertRaises(ConnectionError):
+            await features.sync(self.ctx, None, None)
+        self.ctx.options = {}
+        await features.sync(self.ctx, None, None)
+        self.assertEqual(self.commands, [])
+        self.ctx.items_received = self.rewards("50 Scarabs")
+        with self.assertRaises(ConnectionError):
+            await features.sync(self.ctx, None, None)
+
+    async def test_protocol_mismatch_rejected_before_policy(self):
+        with patch.object(
+            features, "_exchange", AsyncMock(return_value={"protocol": 99})
+        ) as exchange:
+            with self.assertRaises(ConnectionError):
+                await features.sync(self.ctx, None, None)
+            self.assertEqual(exchange.await_count, 1)
+
+    async def test_missing_hooks_report_feature_unavailable(self):
+        state = dict(protocol=1, local_deaths=0, death_link=False, scarab_rewards=True)
+        with patch.object(features, "_exchange", AsyncMock(return_value=state)):
+            with self.assertRaisesRegex(ConnectionError, "DeathLink"):
+                await features.sync(self.ctx, None, None)
+
+
+if __name__ == "__main__":
+    unittest.main()

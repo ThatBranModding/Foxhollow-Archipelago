@@ -1,4 +1,4 @@
-#define SFA_AP_LISTEN_PORT 38283
+#define SFA_AP_LISTEN_PORT 0
 #include "../src/mod.c"
 #ifndef _WIN32
 #include <time.h>
@@ -1684,8 +1684,7 @@ static void test_k5_wind_motion_is_scoped_to_its_player_lift(void) {
     current_map = pending_map = 11;
     save_data[0x20] = 1;
     hook_windLiftUpdateRider((GameObject *)obj, (GameObject *)obj, &slot, 205, 0, 1, 100, 72);
-    CHECK(wind_strength == 280 && wind_radius == 108 && wind_velocity == -2 &&
-          slot.riseSpeed == -2);
+    CHECK(wind_strength == 280 && wind_radius == 72 && wind_velocity == -2 && slot.riseSpeed == -2);
     hook_windLiftUpdateRider((GameObject *)obj, (GameObject *)obj, &slot, 205, 0, 0, 100, 72);
     CHECK(wind_strength == 205 && wind_velocity == -2 && slot.riseSpeed == -2);
     save_data[0x20] = 0;
@@ -1766,6 +1765,16 @@ static void test_previous_wind_lifts_cannot_cancel_the_current_lift(void) {
     wind_updates = 0;
     hook_windLiftUpdateRider(wind_a, (GameObject *)rider, &sa, 280, 0, 1, 100, 108);
     CHECK(wind_velocity == 2 && g_kpWindOwner == wind_a && wind_updates == 1);
+    position_x = 590;
+    hook_windLiftUpdateRider(wind_b, (GameObject *)rider, &sb, 205, 0, 1, 100, 72);
+    CHECK(wind_updates == 1 && g_kpWindOwner == wind_a && sb.phaseFlags == 0);
+    position_x = 572;
+    hook_windLiftUpdateRider(wind_b, (GameObject *)rider, &sb, 205, 0, 1, 100, 72);
+    CHECK(wind_updates == 1 && sb.phaseFlags == 0);
+    position_x = 571;
+    hook_windLiftUpdateRider(wind_b, (GameObject *)rider, &sb, 205, 0, 1, 100, 72);
+    CHECK(wind_updates == 2 && g_kpWindOwner == wind_b);
+    wind_updates = 1;
     position_x = 500;
     hook_windLiftUpdateRider(wind_b, (GameObject *)rider, &sb, 205, 0, 1, 100, 72);
     hook_windLiftUpdateRider(wind_a, (GameObject *)rider, &sa, 280, 0, 1, 100, 108);
@@ -2866,7 +2875,13 @@ static void test_socket(void) {
     CHECK(peer != INVALID_SOCKET);
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    addr.sin_port = htons(SFA_AP_LISTEN_PORT);
+#ifdef _WIN32
+    int address_size = sizeof(addr);
+#else
+    socklen_t address_size = sizeof(addr);
+#endif
+    CHECK(getsockname(g_listen, (struct sockaddr *)&addr, &address_size) == 0);
+    CHECK(addr.sin_port != 0);
     CHECK(connect(peer, (struct sockaddr *)&addr, sizeof(addr)) == 0);
     CHECK(socket_nonblocking(peer));
     for (int i = 0; i < 2000 && g_client == INVALID_SOCKET; ++i)
@@ -2889,7 +2904,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.101"));
+    CHECK(strstr(response, "0.0.102"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);

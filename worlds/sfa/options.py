@@ -118,6 +118,22 @@ class InfiniteTrickyFood(Toggle):
     default = False
 
 
+class ScarabRewards(Toggle):
+    display_name = "Scarab Rewards"
+    default = False
+
+
+class DeathLink(Toggle):
+    display_name = "DeathLink"
+    default = False
+
+
+ScarabRewards.__doc__ = (
+    "Add 10, 20 and 50 Scarabs to the filler pool. Awards respect your wallet capacity."
+)
+DeathLink.__doc__ = "Share deaths with other DeathLink players, both on foot and in Arwing combat."
+
+
 @dataclass
 class SFAOptions(PerGameCommonOptions):
 
@@ -135,6 +151,8 @@ class SFAOptions(PerGameCommonOptions):
 
     infinite_consumables: InfiniteConsumables
     infinite_tricky_food: InfiniteTrickyFood
+    scarab_rewards: ScarabRewards
+    death_link: DeathLink
 
 
 option_groups = [
@@ -148,7 +166,7 @@ option_groups = [
     ),
     OptionGroup(
         "Quality of Life Options",
-        [InfiniteConsumables, InfiniteTrickyFood],
+        [InfiniteConsumables, InfiniteTrickyFood, ScarabRewards, DeathLink],
     ),
 ]
 

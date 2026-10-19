@@ -64,6 +64,7 @@ static void (*g_orig_androssUpdate)(GameObject *) = 0;
 
 static uint32_t (*g_orig_mainGetBit)(int) = 0;
 static int runtime_map(void);
+static void runtime_features_disconnect(void);
 static int kp_release_wind_ready(int map);
 static int kp_visit_act(void);
 static void prepare_kp_warpstone_arrival(void);
@@ -780,7 +781,7 @@ static int trace_start(void) {
     g_traceActive = 1;
     g_traceFrame = 0;
     memset(&g_traceLast, 0, sizeof(g_traceLast));
-    snprintf(head, sizeof(head), "SFA Archipelago 0.0.101 transition trace path=%s", path);
+    snprintf(head, sizeof(head), "SFA Archipelago 0.0.102 transition trace path=%s", path);
     trace_write(head);
     trace_capture(&t);
     trace_emit("START", &t);
@@ -1277,7 +1278,7 @@ static void kp_diagnostic(const char *message) {
         snprintf(path, sizeof(path), "fh_kp_wind.log");
     FILE *file = fopen(path, "a");
     if (file) {
-        fprintf(file, "0.0.101 %s\n", message);
+        fprintf(file, "0.0.102 %s\n", message);
         fclose(file);
     }
 }
@@ -1327,7 +1328,6 @@ static void hook_windLiftUpdateRider(GameObject *obj, GameObject *rider, SfaWind
         memcpy(&ident, (unsigned char *)placement + 0x14, sizeof(ident));
     int target = (ident == 0x4C578 || ident == 0x78C50400) && isPlayer && ap_player_is_fox() &&
                  kp_release_wind_ready(runtime_map());
-    float liftRadius = target ? 108.0f : radius;
     static unsigned diagnostics;
     if (isPlayer && g_routingEnabled && g_spiritPolicyKnown && runtime_map() == 0x0B &&
         g_getPlayerWorldPosition &&
@@ -1343,7 +1343,7 @@ static void hook_windLiftUpdateRider(GameObject *obj, GameObject *rider, SfaWind
             snprintf(message, sizeof(message),
                      "KP wind id=%X player=%.2f,%.2f,%.2f fan=%.2f,%.2f,%.2f strength=%.1f "
                      "radius=%.1f corrected=%d rise=%.3f flags=%X",
-                     ident, px, py, pz, fx, fy, fz, target ? 280.0f : strength, liftRadius, target,
+                     ident, px, py, pz, fx, fy, fz, target ? 280.0f : strength, radius, target,
                      slot ? slot->riseSpeed : 0.0f, slot ? slot->phaseFlags : 0);
             logi(message);
             kp_diagnostic(message);
@@ -1360,7 +1360,7 @@ static void hook_windLiftUpdateRider(GameObject *obj, GameObject *rider, SfaWind
                 g_kpWindPlayer = rider;
                 g_kpWindOwner = 0;
             }
-            if (dx * dx + dz * dz >= liftRadius * liftRadius || py < fy) {
+            if (dx * dx + dz * dz >= radius * radius || py < fy) {
                 if (g_kpWindOwner == obj) {
                     g_playerSetVerticalVel(rider, 0.0f);
                     g_kpWindOwner = 0;
@@ -1374,7 +1374,7 @@ static void hook_windLiftUpdateRider(GameObject *obj, GameObject *rider, SfaWind
         }
     }
     g_orig_windLiftUpdateRider(obj, rider, slot, target ? 280.0f : strength, riderBit, isPlayer,
-                               duration, liftRadius);
+                               duration, radius);
 }
 static int kp_visit_act(void) {
     unsigned available = g_ownedSpirits & ~g_releasedSpirits;
@@ -2591,6 +2591,7 @@ static void disconnect_client(void) {
     g_routingEnabled = 0;
     g_routingConfigured = 0;
     g_routingLastMap = -1;
+    runtime_features_disconnect();
 }
 static void flush_output(void) {
     int flags = 0, sent;
@@ -2845,6 +2846,8 @@ static void process_region_routing(void) {
     }
 }
 
+#include "runtime_features.inc"
+
 static int valid_command(const char *line) {
     char command[32], args[5][1024], extra[2];
     int count = sscanf(line, "%31s %1023s %1023s %1023s %1023s %1023s %1s", command, args[0],
@@ -2894,6 +2897,10 @@ static int valid_command(const char *line) {
                     {"sync_spirits", 4, 4},
                     {"spirit_state", 0, 0},
                     {"get_bit", 1, 1},
+                    {"sync_extensions", 3, 3},
+                    {"extension_state", 0, 0},
+                    {"deathlink", 1, 1},
+                    {"grant_scarabs", 2, 2},
                     {"set_bit", 2, 2},
                     {"add_health", 1, 1},
                     {"add_magic", 1, 1},
@@ -2917,7 +2924,8 @@ static int valid_command(const char *line) {
         if (n < commands[c].min || n > commands[c].max)
             return 0;
         for (int j = 0; j < n; j++) {
-            int hex = ((!strcmp(command, "sync_counts") && j == 0) ||
+            int hex = ((!strcmp(command, "sync_extensions") && j == 0) ||
+                       (!strcmp(command, "sync_counts") && j == 0) ||
                        (!strcmp(command, "sync_flags") && j == 0) ||
                        (!strcmp(command, "chat_line") && j == 0) ||
                        (!strcmp(command, "chat_field") && j == 1)) ||
@@ -2947,6 +2955,14 @@ static int valid_command(const char *line) {
             if (errno || *end || values[j] < INT_MIN || values[j] > INT_MAX)
                 return 0;
         }
+        if (!strcmp(command, "sync_extensions") &&
+            (strlen(args[0]) != 64 || values[1] != 0 || values[2] < 0 || values[2] > 1))
+            return 0;
+        if (!strcmp(command, "deathlink") && values[0] <= 0)
+            return 0;
+        if (!strcmp(command, "grant_scarabs") &&
+            (values[0] < 0 || (values[1] != 10 && values[1] != 20 && values[1] != 50)))
+            return 0;
         if (!strcmp(command, "get_bit") || !strcmp(command, "set_bit")) {
             if (!g_gameBitCount)
                 return 0;
@@ -3066,6 +3082,8 @@ static void handle_line(char *line) {
         send_line("{\"error\":\"invalid command or arguments\"}");
         return;
     }
+    if (extension_command(line))
+        return;
     if (sscanf(line, "sync_endgame %i", &value) == 1) {
         g_endgamePolicyKnown = 1;
         g_endgameReady = value;
@@ -3330,7 +3348,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.101\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.102\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4026,7 +4044,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.101\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.102\"}");
         }
         return;
     }
@@ -4270,16 +4288,17 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     install_trace_hook("bossdrakor_hitDetect", (void *)hook_drakorHit, (void **)&g_orig_drakorHit);
     install_trace_hook("andross_update", (void *)hook_androssUpdate,
                        (void **)&g_orig_androssUpdate);
+    extension_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.101 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.102 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.101: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.102: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);

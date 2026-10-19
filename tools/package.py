@@ -115,6 +115,7 @@ def main():
     shutil.copy2(apworld, stage / "Archipelago/sfa.apworld")
     for name in (
         "README.md",
+        "FEATURES.md",
         "LICENSE",
         "THIRD-PARTY-NOTICES.md",
         "foxhollow-compatibility.json",

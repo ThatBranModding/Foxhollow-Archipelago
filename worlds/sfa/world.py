@@ -106,6 +106,8 @@ class SFAWorld(World):
             "lightfoot_quests",
             "infinite_consumables",
             "infinite_tricky_food",
+            "scarab_rewards",
+            "death_link",
             "required_spellstones",
             "required_spirits",
         )
