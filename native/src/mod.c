@@ -486,6 +486,8 @@ static uint32_t hook_mainGetBit(int bit) {
     }
     if (map == 0 || map == 0x3F || !ap_player_is_fox())
         return g_orig_mainGetBit(bit);
+    if (bit == 0xF44 && map == 0x0B && g_routingEnabled && ap_player_is_fox())
+        return 1;
     if ((bit == 0xE53 || bit == 0xA94 || bit == 0xA98 || bit == 0xA99) &&
         kp_release_wind_ready(map))
         return 1;

@@ -2037,6 +2037,48 @@ static void test_kp_arwing_offers_an_early_world_map_exit(void) {
     g_orig_mainSetBits = saved_native_set;
     current_map = pending_map = 0x1D;
 }
+static void test_kp_midpoint_exit_needs_no_spirit_release(void) {
+    uint32_t (*saved_get)(int) = g_orig_mainGetBit;
+    void (*saved_set)(int, int) = g_orig_mainSetBits;
+    g_orig_mainGetBit = get_bit;
+    g_orig_mainSetBits = set_bit;
+    int saved_map = current_map, saved_pending = pending_map, saved_act = acts[11];
+    unsigned char saved_character = save_data[0x20];
+    current_map = pending_map = 11;
+    command("reset_inventory");
+    g_routingEnabled = 1;
+    save_data[0x20] = 1;
+    bits[0xF44] = bits[0x29A] = bits[0x8A0] = bits[0xC70] = 0;
+    g_ownedSpirits = g_releasedSpirits = g_progressEvents = 0;
+    g_trialChecked = g_trialEvents = 0;
+    g_spiritPolicyKnown = g_endgamePolicyKnown = g_endgameReady = g_k6Ready = g_k5Ready = 0;
+    for (int act = 1; act <= 6; ++act) {
+        acts[11] = act;
+        CHECK(hook_mainGetBit(0xF44));
+        hook_mainSetBits(0xF44, 0);
+        CHECK(hook_mainGetBit(0xF44));
+        CHECK(!bits[0xF44] && !bits[0x29A] && !bits[0x8A0] && !bits[0xC70]);
+        CHECK(!g_ownedSpirits && !g_releasedSpirits && !g_progressEvents);
+        CHECK(!kp_final_release_ready());
+    }
+    current_map = pending_map = 7;
+    CHECK(!hook_mainGetBit(0xF44));
+    current_map = pending_map = 11;
+    save_data[0x20] = 0;
+    CHECK(!hook_mainGetBit(0xF44));
+    save_data[0x20] = 1;
+    g_routingEnabled = 0;
+    CHECK(!hook_mainGetBit(0xF44));
+    bits[0xF44] = 1;
+    CHECK(hook_mainGetBit(0xF44));
+    bits[0xF44] = 0;
+    save_data[0x20] = saved_character;
+    current_map = saved_map;
+    pending_map = saved_pending;
+    acts[11] = saved_act;
+    g_orig_mainGetBit = saved_get;
+    g_orig_mainSetBits = saved_set;
+}
 static void test_kp_warpstone_priority_and_final_safeguards(void) {
     int saved_warps = warp_count, saved_last_warp = last_warp;
     uint32_t (*saved_get)(int) = g_orig_mainGetBit;
@@ -3496,6 +3538,7 @@ int main(void) {
     test_k5_wind_motion_is_scoped_to_its_player_lift();
     test_previous_wind_lifts_cannot_cancel_the_current_lift();
     test_kp_arwing_offers_an_early_world_map_exit();
+    test_kp_midpoint_exit_needs_no_spirit_release();
     test_kp_warpstone_priority_and_final_safeguards();
     test_k5_warpstone_native_transit_handoff();
     test_native_flight_preload_and_warp_share_route();
