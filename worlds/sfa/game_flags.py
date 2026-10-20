@@ -1,9 +1,6 @@
 from .addresses import MMP_OBJGROUP_ADDRESS, T0_ADDRESS, T1_ADDRESS, T3_ADDRESS
 from .bit_helper import GameBit, GameFlag
 
-MAGIC_CAVE_ACT_GAMEBIT = GameBit(0x2, 0x803A3871, bit_size=4)
-MAGIC_CAVE_FLAG_ADDRESS = 0x803A3905
-
 CC_ACT_GAMEBIT = GameBit(0x072A, bit_size=4)
 CC_OBJGROUP_VALUE = GameBit(0x00E8, T3_ADDRESS, bit_size=32)
 
@@ -92,9 +89,6 @@ SAW_ITEM_FLAGS: list[GameFlag] = [
     GameFlag(0x001A),
     GameFlag(0x01FD),
 ]
-
-SH_RESCUED_EGGS = GameFlag(0x0016, T1_ADDRESS)
-SH_CAVE_OPENED_BESIDE_WARPSTONE = GameFlag(0x00DA)
 
 SH_STATE_FLAGS: list[GameFlag] = [
     GameFlag(0x00D5),

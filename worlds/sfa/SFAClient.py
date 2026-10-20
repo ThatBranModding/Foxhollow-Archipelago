@@ -377,6 +377,8 @@ PICKUP_LOCATIONS = (
     "DIM: Ice Cog Chest",
     "WC: Gold Tooth Chest",
     "WC: Silver Tooth Chest",
+    "SHW: Behind Strength Shrine Gate Fuel Cell Left",
+    "SHW: Behind Strength Shrine Gate Fuel Cell Right",
 )
 TRIAL_LOCATIONS = (
     "MMP: Test of Combat",

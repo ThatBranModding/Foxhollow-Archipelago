@@ -205,7 +205,7 @@ LOCATION_UPGRADE: dict[str, SFAUpgradeLocationData] = {
     "WC: Super Ground Quake Upgrade": SFAUpgradeLocationData(
         348,
         GameBit(0x06FF),
-        SFARegion.WC,
+        SFARegion.WC_ACROSS_BRIDGE,
         Has("Ground Quake") & Has("Tricky (Progressive)", 2) & CanExplodeBombPlant(),
         linked_item=8,
         mc_bitflag=5,
@@ -271,6 +271,16 @@ LOCATION_SHOP: dict[str, SFAShopLocationData] = {
 }
 
 LOCATION_ANY: dict[str, SFALocationData] = {
+    "CC: BribeClaw": SFALocationData(354, GameBit(0x022B), SFARegion.CC_OPEN, CanBuy(25)),
+    "SHW: Give SnowHorn Golden Alpine Root": SFALocationData(
+        355,
+        GameBit(0x0061),
+        SFARegion.SW_ENTRANCE,
+        Has("SnowHorn Artifact"),
+    ),
+    "TTH: Queen Cave Portal Device Door": SFALocationData(
+        356, GameBit(0x00FF), SFARegion.TH, Has("Portal Device")
+    ),
     "SHW: Magic Upgrade": SFALocationData(
         20, GameBit(0x0010), SFARegion.SW_WATERSPOUT, Has("Tricky (Progressive)")
     ),
@@ -552,7 +562,7 @@ LOCATION_ANY: dict[str, SFALocationData] = {
     "WC: Defeat Boss RedEye King": SFALocationData(
         67,
         GameBit(0x0000),
-        SFARegion.WC,
+        SFARegion.WC_CENTRAL_TEMPLE,
         HasAll("Walled City Access", "Fire Blaster", "Gold Tooth", "Silver Tooth")
         & Has("Ground Quake")
         & Has("Tricky (Progressive)", 2),
@@ -628,14 +638,14 @@ LOCATION_FUEL_CELL: dict[str, SFALocationData] = {
     "WC: Gold Tooth Chest": SFALocationData(
         349,
         GameBit(0x0452),
-        SFARegion.WC,
+        SFARegion.WC_ACROSS_BRIDGE,
         HasAll("Ground Quake", "Super Ground Quake") & Has("Tricky (Progressive)", 2),
         tags=[SFALocationTags.RUNTIME],
     ),
     "WC: Silver Tooth Chest": SFALocationData(
         350,
         GameBit(0x0451),
-        SFARegion.WC,
+        SFARegion.WC_ACROSS_BRIDGE,
         Has("Fire Blaster"),
         tags=[SFALocationTags.RUNTIME],
     ),
@@ -661,10 +671,10 @@ LOCATION_FUEL_CELL: dict[str, SFALocationData] = {
         tags=[SFALocationTags.RUNTIME],
     ),
     "WC: Place Sun Stone": SFALocationData(
-        345, GameBit(0x0457), SFARegion.WC_PALACES, Has("Sun Stone")
+        345, GameBit(0x0457), SFARegion.WC_SECOND_TEMPLE, Has("Sun Stone")
     ),
     "WC: Place Moon Stone": SFALocationData(
-        346, GameBit(0x0458), SFARegion.WC_PALACES, Has("Moon Stone")
+        346, GameBit(0x0458), SFARegion.WC_SECOND_TEMPLE, Has("Moon Stone")
     ),
     "TTH: Pillar Fuel Cell Left": SFALocationData(101, GameBit(0x0946), SFARegion.TH, True_()),
     "TTH: Pillar Fuel Cell Right": SFALocationData(102, GameBit(0x0943), SFARegion.TH, True_()),
@@ -1002,13 +1012,22 @@ LOCATION_DIG_AND_BAFOMDAD: dict[str, SFALocationData] = {
         336, GameBit(0x08F4), SFARegion.WC, CanExplodeBombPlant() & Has("Ground Quake")
     ),
     "WC: BafomDad Across Bridge Dig Spot": SFALocationData(
-        337, GameBit(0x08F5), SFARegion.WC, CanExplodeBombPlant() & Has("Ground Quake")
+        337,
+        GameBit(0x08F5),
+        SFARegion.WC_ACROSS_BRIDGE,
+        CanExplodeBombPlant() & Has("Ground Quake"),
     ),
     "WC: BafomDad Behind Sun Temple Cave": SFALocationData(
-        338, GameBit(0x08F6), SFARegion.WC, CanExplodeBombPlant() & Has("Ground Quake")
+        338,
+        GameBit(0x08F6),
+        SFARegion.WC_ACROSS_BRIDGE,
+        CanExplodeBombPlant() & Has("Ground Quake"),
     ),
     "WC: BafomDad Near Bomb Plant Cave": SFALocationData(
-        339, GameBit(0x08F7), SFARegion.WC, CanExplodeBombPlant() & Has("Ground Quake")
+        339,
+        GameBit(0x08F7),
+        SFARegion.WC_ACROSS_BRIDGE,
+        CanExplodeBombPlant() & Has("Ground Quake"),
     ),
     "DR: BafomDad HighTop Cage Bottom": SFALocationData(
         340, GameBit(0x086C), SFARegion.DR, HasAll("Fire Blaster", "Staff Booster")

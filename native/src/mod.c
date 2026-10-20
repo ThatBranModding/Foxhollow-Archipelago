@@ -389,12 +389,32 @@ static const int g_stoneHeld[4] = {0x123, 0x2E8, 0x83B, 0x83C};
 static const int g_stonePlaced[4] = {0x4E9, 0x5F3, 0x63C, 0x5F4};
 static unsigned g_pickupChecked, g_pickupEvents;
 static int g_pickupScope;
-enum { SFA_AP_PICKUP_COUNT = 10 };
-static const int g_pickupBits[SFA_AP_PICKUP_COUNT] = {0x2B,  0x1F3, 0x1F1, 0x201, 0x264,
-                                                      0x17E, 0x17F, 0x180, 0x81E, 0x81D};
+enum { SFA_AP_CHEST_PICKUP_COUNT = 10, SFA_AP_PICKUP_COUNT = 12 };
+static const int g_pickupBits[SFA_AP_CHEST_PICKUP_COUNT] = {0x2B,  0x1F3, 0x1F1, 0x201, 0x264,
+                                                            0x17E, 0x17F, 0x180, 0x81E, 0x81D};
+static int g_pickupPolicyKnown;
+static int g_sharedFuelScope = -1;
+static void (*g_orig_fuelCellUpdate)(GameObject *);
+static void hook_fuelCellUpdate(GameObject *obj) {
+    int previous = g_sharedFuelScope;
+    g_sharedFuelScope = -1;
+    if (obj && g_pickupPolicyKnown && ap_player_is_fox() && runtime_map() == 0x0A) {
+        void *placement = 0;
+        uint32_t ident = 0;
+        memcpy(&placement, (unsigned char *)obj + 0x58, sizeof(placement));
+        if (placement)
+            memcpy(&ident, (unsigned char *)placement + 0x14, sizeof(ident));
+        if (ident == 0x4CDA9 || ident == 0xA9CD0400)
+            g_sharedFuelScope = 0;
+        else if (ident == 0x4CDAD || ident == 0xADCD0400)
+            g_sharedFuelScope = 1;
+    }
+    g_orig_fuelCellUpdate(obj);
+    g_sharedFuelScope = previous;
+}
 static void (*g_orig_collectibleApplyPickup)(GameObject *);
 static int pickup_index(int bit) {
-    for (int i = 0; i < SFA_AP_PICKUP_COUNT; ++i)
+    for (int i = 0; i < SFA_AP_CHEST_PICKUP_COUNT; ++i)
         if (g_pickupBits[i] == bit)
             return i;
     return -1;
@@ -450,6 +470,10 @@ static int hook_magicUpgradeSeq(GameObject *obj, int unused, void *state) {
     return result;
 }
 static uint32_t hook_mainGetBit(int bit) {
+    if (g_sharedFuelScope >= 0 && bit == 0x6D5 + g_sharedFuelScope)
+        return ((g_pickupChecked | g_pickupEvents) >>
+                (SFA_AP_CHEST_PICKUP_COUNT + g_sharedFuelScope)) &
+               1u;
     int map = runtime_map();
     if (g_planetFlightArrivalScope && bit == 0xC85)
         return g_planetFlightArrivalScope > 0;
@@ -798,7 +822,7 @@ static int trace_start(void) {
     g_traceActive = 1;
     g_traceFrame = 0;
     memset(&g_traceLast, 0, sizeof(g_traceLast));
-    snprintf(head, sizeof(head), "SFA Archipelago 0.0.109 transition trace path=%s", path);
+    snprintf(head, sizeof(head), "SFA Archipelago 0.0.111 transition trace path=%s", path);
     trace_write(head);
     trace_capture(&t);
     trace_emit("START", &t);
@@ -881,11 +905,9 @@ static int preload_map(int map) {
     g_runtimeMap = map;
     return g_loadMapAndParent(map);
 }
-static void prepare_cave_resource_pack(int directory);
 static void hook_mapLoadDataFiles(int a) {
     trace_lifecycle("mapLoadDataFiles", "ENTER", a, 0);
     g_orig_mapLoadDataFiles(a);
-    prepare_cave_resource_pack(a);
     trace_lifecycle("mapLoadDataFiles", "EXIT", a, 0);
 }
 static void hook_beginLoadingMap(void) {
@@ -914,6 +936,11 @@ static void hook_Obj_ResetObjectSystem(void) {
 }
 
 static void hook_mainSetBits(int bit, int value) {
+    if (g_sharedFuelScope >= 0 && bit == 0x6D5 + g_sharedFuelScope) {
+        if (value)
+            g_pickupEvents |= 1u << (SFA_AP_CHEST_PICKUP_COUNT + g_sharedFuelScope);
+        return;
+    }
     if (!ap_player_is_fox()) {
         g_orig_mainSetBits(bit, value);
         return;
@@ -1295,7 +1322,7 @@ static void kp_diagnostic(const char *message) {
         snprintf(path, sizeof(path), "fh_kp_wind.log");
     FILE *file = fopen(path, "a");
     if (file) {
-        fprintf(file, "0.0.109 %s\n", message);
+        fprintf(file, "0.0.111 %s\n", message);
         fclose(file);
     }
 }
@@ -2422,7 +2449,7 @@ static void process_portal_cave_routing(void) {
     if (!inside && !g_portalCaveActive)
         return;
     if (inside) {
-        const int completed[] = {0x2C5, 0x23D, 0xA31, 0x23A};
+        const int completed[] = {0x2C5, 0x23C, 0x23D, 0xA31, 0x23A};
         for (size_t i = 0; i < sizeof(completed) / sizeof(completed[0]); ++i)
             if (!g_orig_mainGetBit(completed[i]))
                 g_orig_mainSetBits(completed[i], 1);
@@ -2489,24 +2516,30 @@ static void repair_queen_feeding_state(GameObject *obj) {
 }
 static int g_caveAssetStage;
 static void (*g_mapLoadDataFile)(int, int);
-static int *g_forceLoadImmediately;
+static int16_t *g_caveResourceOwners;
 static void load_cave_resources(int directory) {
     static const int actorFiles[] = {0x20, 0x21, 0x23, 0x24, 0x2F, 0x30, 0x2B, 0x2A, 0x0E, 0x0D};
     for (size_t i = 0; i < sizeof(actorFiles) / sizeof(actorFiles[0]); ++i)
         g_mapLoadDataFile(directory, actorFiles[i]);
 }
-static void prepare_cave_resource_pack(int directory) {
-    if (!ap_player_is_fox() || !g_mapLoadDataFile || !g_mapGetDirIdx || !g_forceLoadImmediately)
-        return;
-    int parent = g_mapGetDirIdx(7), child = g_mapGetDirIdx(8);
-    if (parent < 0 || parent > 127 || child < 0 || child > 127 || parent == child ||
-        directory != parent)
-        return;
-    int previous = *g_forceLoadImmediately;
-    *g_forceLoadImmediately = 1;
-    load_cave_resources(child);
-    *g_forceLoadImmediately = previous;
-    logi("Prepared queen-cave child resources during parent resource loading.");
+static int cave_resource_space_available(int directory) {
+    static const int pairs[][2] = {{0x20, 0x4B}, {0x21, 0x4C}, {0x23, 0x4D}, {0x24, 0x4E},
+                                   {0x2F, 0x49}, {0x30, 0x4A}, {0x2B, 0x46}, {0x2A, 0x45},
+                                   {0x0E, 0x56}, {0x0D, 0x55}};
+    if (!g_caveResourceOwners)
+        return 0;
+    int terrainResident =
+        (g_caveResourceOwners[0x25] == directory && g_caveResourceOwners[0x26] == directory) ||
+        (g_caveResourceOwners[0x47] == directory && g_caveResourceOwners[0x48] == directory);
+    if (!terrainResident)
+        return 0;
+    for (size_t i = 0; i < sizeof(pairs) / sizeof(pairs[0]); ++i) {
+        int first = g_caveResourceOwners[pairs[i][0]];
+        int second = g_caveResourceOwners[pairs[i][1]];
+        if (first != directory && second != directory && first != -1 && second != -1)
+            return 0;
+    }
+    return 1;
 }
 static void process_cave_assets(void) {
     int map = runtime_map();
@@ -2519,10 +2552,14 @@ static void process_cave_assets(void) {
     if (!g_routingEnabled || !ap_player_is_fox() || !g_mapLoadDataFile || !g_mapGetDirIdx ||
         !g_SaveGame_gplaySetObjGroupStatus)
         return;
+    int directory = g_mapGetDirIdx(8);
+    if (directory < 0 || directory > 127)
+        return;
+    if (g_caveAssetStage != 2 && !cave_resource_space_available(directory)) {
+        g_caveAssetStage = 0;
+        return;
+    }
     if (g_caveAssetStage == 0) {
-        int directory = g_mapGetDirIdx(8);
-        if (directory < 0 || directory > 127)
-            return;
         g_caveAssetStage = 1;
         load_cave_resources(directory);
         logi("Loading queen-cave resources before rebuilding its resident actors.");
@@ -3233,6 +3270,8 @@ static void handle_line(char *line) {
         memset(g_flagKnown, 0, sizeof(g_flagKnown));
         memset(g_flagOwned, 0, sizeof(g_flagOwned));
         g_pickupChecked = g_pickupEvents = 0;
+        g_pickupPolicyKnown = 0;
+        g_sharedFuelScope = -1;
         g_countPolicyKnown = g_seedPolicyKnown = 0;
         g_seedAllowed = 3;
         memset(g_apCounts, 0, sizeof(g_apCounts));
@@ -3241,6 +3280,7 @@ static void handle_line(char *line) {
     }
     if (sscanf(line, "sync_pickups %i", &value) == 1) {
         g_pickupChecked = (unsigned)value;
+        g_pickupPolicyKnown = 1;
         send_line("{\"ok\":true}");
         return;
     }
@@ -3378,7 +3418,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.109\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.111\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -3469,8 +3509,8 @@ static void handle_line(char *line) {
                 ? "true"
                 : "false",
             (g_playerSpellGameBits && g_orig_playerHasSpell) ? "true" : "false",
-            SFA_AP_PICKUP_COUNT, g_caveAssetStage == 3 ? "true" : "false",
-            g_choiceHooksReady ? "true" : "false");
+            g_orig_fuelCellUpdate ? SFA_AP_PICKUP_COUNT : SFA_AP_CHEST_PICKUP_COUNT,
+            g_caveAssetStage == 3 ? "true" : "false", g_choiceHooksReady ? "true" : "false");
         send_line(out);
         return;
     }
@@ -4076,7 +4116,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.109\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.111\"}");
         }
         return;
     }
@@ -4218,7 +4258,7 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
         g_pendingMapDataFileId = (int *)host->symbolAddress(mod, "gGameLoopPendingMapDataFileId");
         g_levelLockSlots = (int *)host->symbolAddress(mod, "gObjLevelLockSlots");
         g_assetInFlight = (volatile int *)host->symbolAddress(mod, "gAssetLoadInFlightFlags");
-        g_forceLoadImmediately = (int *)host->symbolAddress(mod, "gForceLoadImmediately");
+        g_caveResourceOwners = (int16_t *)host->symbolAddress(mod, "gObjMapBlockInfo");
         g_assetCompleted = (volatile int *)host->symbolAddress(mod, "gAssetLoadCompletedFlags");
         g_resourcePendingMapIds = (int *)host->symbolAddress(mod, "gResourcePendingMapIds");
         g_saveGameGetEnvState = (void *(*)(void))host->symbolAddress(mod, "saveGameGetEnvState");
@@ -4311,6 +4351,8 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
                        (void **)&g_orig_treasureChestInit);
     install_trace_hook("collectible_SeqFn", (void *)hook_collectibleSeq,
                        (void **)&g_orig_collectibleSeq);
+    install_trace_hook("FuelCell_update", (void *)hook_fuelCellUpdate,
+                       (void **)&g_orig_fuelCellUpdate);
     install_trace_hook("duster_init", (void *)hook_dusterInit, (void **)&g_orig_dusterInit);
     install_trace_hook("duster_update", (void *)hook_dusterUpdate, (void **)&g_orig_dusterUpdate);
     g_findObjectById =
@@ -4326,14 +4368,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     extension_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.109 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.111 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.109: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.111: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
@@ -4402,12 +4444,15 @@ FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
     g_seedAllowed = 3;
     memset(g_apCounts, 0, sizeof(g_apCounts));
     g_pickupChecked = g_pickupEvents = 0;
+    g_pickupPolicyKnown = 0;
+    g_sharedFuelScope = -1;
     g_pickupScope = g_magicRewardScope = 0;
     g_caveAssetStage = 0;
     g_mapLoadDataFile = 0;
     g_queenCaveActive = g_queenCavePreviousAct = 0;
     g_findObjectById = 0;
-    g_forceLoadImmediately = 0;
+    g_caveResourceOwners = 0;
+    g_orig_fuelCellUpdate = 0;
     g_orig_collectibleApplyPickup = 0;
     g_orig_magicUpgradeSeq = 0;
     g_orig_playerAddMaxMagic = 0;

@@ -17,7 +17,8 @@ os.environ["SKIP_REQUIREMENTS_UPDATE"] = "1"
 from BaseClasses import CollectionState, MultiWorld
 from Fill import distribute_items_restrictive
 from worlds.sfa import runtime_features as features
-from worlds.sfa.items import ALL_ITEMS_TABLE, SCARAB_REWARDS
+from worlds.sfa.items import ALL_ITEMS_TABLE, SCARAB_REWARDS, UT_GLITCH_LOGIC
+from BaseClasses import ItemClassification
 from worlds.sfa.locations import LOCATION_CHEAT_WELLS, LOCATION_TABLE
 from worlds.sfa.world import SFAWorld
 
@@ -94,6 +95,152 @@ class FeatureLogicTests(unittest.TestCase):
                     self.assertEqual(bool(options["scarab_rewards"]), scarabs)
                 distribute_items_restrictive(multiworld)
                 self.assertTrue(multiworld.can_beat_game())
+
+    def test_walled_city_far_side_requires_quake_and_two_tricky_upgrades(self):
+        multiworld = build_world(111)
+        world = multiworld.worlds[1]
+        state = multiworld.get_all_state(False)
+        far_side = (
+            "WC: BafomDad Across Bridge Dig Spot",
+            "WC: BafomDad Behind Sun Temple Cave",
+            "WC: BafomDad Near Bomb Plant Cave",
+            "WC: Super Ground Quake Upgrade",
+            "WC: Gold Tooth Chest",
+            "WC: Silver Tooth Chest",
+            "WC: Defeat Boss RedEye King",
+            "WC: Collect Sun Stone",
+            "WC: Collect Moon Stone",
+            "WC: Place Sun Stone",
+            "WC: Place Moon Stone",
+        )
+        for name in ("Ground Quake", "Tricky (Progressive)"):
+            while state.has(name, 1):
+                state.remove(world.create_item(name))
+        for quake, tricky in ((False, 0), (True, 0), (True, 1), (False, 2), (True, 2)):
+            for name in ("Ground Quake", "Tricky (Progressive)"):
+                while state.has(name, 1):
+                    state.remove(world.create_item(name))
+            if quake:
+                state.collect(world.create_item("Ground Quake"), prevent_sweep=True)
+            for _ in range(tricky):
+                state.collect(world.create_item("Tricky (Progressive)"), prevent_sweep=True)
+            for name in far_side:
+                with self.subTest(quake=quake, tricky=tricky, location=name):
+                    self.assertEqual(
+                        world.get_location(name).can_reach(state), quake and tricky == 2
+                    )
+            if quake:
+                self.assertTrue(
+                    world.get_location("WC: BafomDad Near Arwing Dig Spot").can_reach(state)
+                )
+
+    def test_walled_city_central_temple_routes_are_separate_from_bridge(self):
+        multiworld = build_world(112)
+        world = multiworld.worlds[1]
+        boss = world.get_location("WC: Defeat Boss RedEye King")
+        sun = world.get_location("WC: Place Sun Stone")
+        moon = world.get_location("WC: Place Moon Stone")
+        self.assertEqual(boss.parent_region.name, "Walled City - Central Temple")
+        self.assertEqual(sun.parent_region.name, "Walled City - Act 2 Central Temple")
+        self.assertEqual(moon.parent_region, sun.parent_region)
+        central = boss.parent_region
+        self.assertTrue(any(e.connected_region == sun.parent_region for e in central.exits))
+        state = multiworld.get_all_state(False)
+        while state.has("Moon Stone", 1):
+            state.remove(world.create_item("Moon Stone"))
+        self.assertTrue(sun.can_reach(state))
+        self.assertFalse(moon.can_reach(state))
+        state.collect(world.create_item("Moon Stone"), prevent_sweep=True)
+        self.assertTrue(moon.can_reach(state))
+
+    def test_vanilla_lightfoot_tree_code_is_tracker_glitch_access_only(self):
+        for mode in ("vanilla", "ap_item", "always_open"):
+            with self.subTest(mode=mode):
+                multiworld = build_world(112, lightfoot_entrance=mode)
+                world = multiworld.worlds[1]
+                state = CollectionState(multiworld)
+                for name in ("Dinosaur Planet Access", "Staff"):
+                    state.collect(world.create_item(name), prevent_sweep=True)
+                region = world.get_region("LightFoot Village - Main Area")
+                self.assertEqual(region.can_reach(state), mode == "always_open")
+                state.collect(world.create_item(UT_GLITCH_LOGIC), prevent_sweep=True)
+                self.assertEqual(region.can_reach(state), mode != "ap_item")
+                state.remove(world.create_item(UT_GLITCH_LOGIC))
+                self.assertEqual(region.can_reach(state), mode == "always_open")
+                state.collect(world.create_item("LightFoot Village Gate"), prevent_sweep=True)
+                self.assertTrue(region.can_reach(state))
+
+    def test_new_interaction_checks_keep_their_item_requirements(self):
+        multiworld = build_world(113)
+        world = multiworld.worlds[1]
+        state = multiworld.get_all_state(False)
+        handin = world.get_location("SHW: Give SnowHorn Golden Alpine Root")
+        door = world.get_location("TTH: Queen Cave Portal Device Door")
+        for name in ("SnowHorn Artifact", "Portal Device", "Tricky (Progressive)"):
+            while state.has(name, 1):
+                state.remove(world.create_item(name))
+        self.assertFalse(handin.can_reach(state))
+        self.assertFalse(door.can_reach(state))
+        state.collect(world.create_item("SnowHorn Artifact"), prevent_sweep=True)
+        self.assertTrue(handin.access_rule(state))
+        self.assertTrue(handin.can_reach(state))
+        self.assertFalse(state.has("Tricky (Progressive)", 1))
+        state.remove(world.create_item("Rock Candy"))
+        self.assertFalse(handin.can_reach(state))
+        state.collect(world.create_item("Rock Candy"), prevent_sweep=True)
+        self.assertTrue(handin.can_reach(state))
+        state.collect(world.create_item("Portal Device"), prevent_sweep=True)
+        self.assertTrue(door.can_reach(state))
+        for name in (
+            "Circle Block Platforms",
+            "Triangle Block Platforms",
+            "Square Block Platforms",
+        ):
+            self.assertTrue(world.create_item(name).classification & ItemClassification.progression)
+
+    def test_rock_candy_reaches_snowhorn_wastes_without_tricky(self):
+        multiworld = build_world(115)
+        world = multiworld.worlds[1]
+        state = CollectionState(multiworld)
+        state.collect(world.create_item("Dinosaur Planet Access"), prevent_sweep=True)
+        entrance = world.get_region("SnowHorn Wastes - Entrance")
+        handin = world.get_location("SHW: Give SnowHorn Golden Alpine Root")
+        self.assertFalse(entrance.can_reach(state))
+        state.collect(world.create_item("Rock Candy"), prevent_sweep=True)
+        self.assertTrue(entrance.can_reach(state))
+        self.assertFalse(handin.can_reach(state))
+        state.collect(world.create_item("SnowHorn Artifact"), prevent_sweep=True)
+        self.assertTrue(handin.can_reach(state))
+        self.assertFalse(world.get_location("SHW: Dig Alpine Root near Campfire").can_reach(state))
+        state.remove(world.create_item("Rock Candy"))
+        self.assertFalse(entrance.can_reach(state))
+        self.assertFalse(handin.can_reach(state))
+
+    def test_cape_claw_bribe_and_gold_handin_have_separate_requirements(self):
+        multiworld = build_world(114)
+        world = multiworld.worlds[1]
+        state = multiworld.get_all_state(False)
+        bribe = world.get_location("CC: BribeClaw")
+        handin = world.get_location("CC: Give HighTop Gold Bars")
+        while state.has("Staff Booster", 1):
+            state.remove(world.create_item("Staff Booster"))
+        self.assertTrue(bribe.can_reach(state))
+        self.assertTrue(handin.can_reach(state))
+        while state.has("Scarab Bag (Progressive)", 1):
+            state.remove(world.create_item("Scarab Bag (Progressive)"))
+        self.assertFalse(bribe.access_rule(state))
+        self.assertFalse(handin.access_rule(state))
+        state.collect(world.create_item("Staff Booster"), prevent_sweep=True)
+        self.assertFalse(bribe.access_rule(state))
+        self.assertTrue(handin.access_rule(state))
+        state.remove(world.create_item("Staff Booster"))
+        state.collect(world.create_item("Scarab Bag (Progressive)"), prevent_sweep=True)
+        self.assertTrue(bribe.access_rule(state))
+        self.assertTrue(handin.access_rule(state))
+        state.remove(world.create_item("Gold Bars"))
+        self.assertFalse(handin.access_rule(state))
+        state.collect(world.create_item("Staff Booster"), prevent_sweep=True)
+        self.assertFalse(handin.access_rule(state))
 
     def test_ice_mountain_well_shares_fuel_cell_access_plus_wallet(self):
         for plant_shuffle in (False, True):

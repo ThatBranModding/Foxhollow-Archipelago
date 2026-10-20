@@ -213,7 +213,7 @@ and receiving the item unlocks the plant."""
 
 LightfootEntrance.__doc__ = """Choose how to shuffle the entrance to LightFoot Village.
 
-vanilla: Gate can be opened out of logic with vanilla tree code, AP item will open the gate for logic
+vanilla: The AP Gate item provides normal access. The vanilla tree code is shown as glitched access in Universal Tracker.
 always_open: Gate is always open, no code required
 ap_item: Gate stays closed and can only be opened with the AP item"""
 

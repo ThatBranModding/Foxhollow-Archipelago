@@ -7,9 +7,11 @@ import tempfile
 import tokenize
 import unittest
 import zipfile
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import package
 from package import build_apworld, validate_package_members
 
 
@@ -100,6 +102,58 @@ sys.exit(not result.wasSuccessful())
             "assert not any(c.display_name == 'Star Fox Adventures Client' for c in components)"
         )
         subprocess.run([sys.executable, "-c", code], env=environment, check=True)
+
+    def test_release_contains_only_installable_folders_and_bundled_licenses(self):
+        for platform in package.PLATFORMS:
+            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                suffix = "dll" if platform == "windows-amd64" else "so"
+                executable = "sfa-client.exe" if platform == "windows-amd64" else "sfa-client"
+                files = {
+                    "foxhollow-compatibility.json": "{}",
+                    "versions.json": '{"native":"1.2.3","apworld":"4.5.6"}',
+                    "native/mod.json": '{"compatibility":{"port":{"min":"1.0.22"}}}',
+                    f"build/native/sfa-archipelago/lib/{platform}/mod.{suffix}": "native fixture",
+                    f"build/client-dist/sfa-client/{executable}": "client fixture",
+                    "worlds/sfa/__init__.py": "",
+                    "worlds/sfa/LICENSE": "world license",
+                    "LICENSE": "mod license",
+                    "THIRD-PARTY-NOTICES.md": "third-party notice",
+                    "native/FOXHOLLOW-LICENSE": "foxhollow license",
+                    "client/runtime/LICENSE": "archipelago license",
+                }
+                for name, text in files.items():
+                    target = root / name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text(text)
+                with patch.object(package, "ROOT", root), patch.object(
+                    package, "check_manifests"
+                ), patch.object(package, "collect_python_licenses"), patch.object(
+                    sys, "argv", ["package.py", "--platform", platform]
+                ):
+                    package.main()
+                outputs = list((root / "dist").iterdir())
+                self.assertEqual(len(outputs), 1)
+                self.assertEqual(outputs[0].suffix, ".zip")
+                with zipfile.ZipFile(outputs[0]) as archive:
+                    names = archive.namelist()
+                    self.assertEqual(
+                        {name.split("/")[0] for name in names}, {"Archipelago", "sfa-archipelago"}
+                    )
+                    self.assertEqual(
+                        [name for name in names if name.endswith(".apworld")],
+                        ["Archipelago/sfa.apworld"],
+                    )
+                    self.assertIn(f"sfa-archipelago/lib/{platform}/mod.{suffix}", names)
+                    self.assertEqual(
+                        archive.read("sfa-archipelago/licenses/LICENSE"), b"mod license"
+                    )
+                    for name in (
+                        "Archipelago-LICENSE",
+                        "Foxhollow-LICENSE",
+                        "THIRD-PARTY-NOTICES.md",
+                    ):
+                        self.assertIn(f"sfa-archipelago/licenses/{name}", names)
 
     def test_apworld_archive_contains_only_distribution_sources(self):
         with tempfile.TemporaryDirectory() as temporary:

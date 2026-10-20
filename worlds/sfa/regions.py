@@ -8,6 +8,7 @@ from rule_builder.options import OptionFilter
 from rule_builder.rules import CanReachLocation, Has, HasAll, HasAllCounts, HasAny, True_
 
 from .constants import SFAEvent, SFAFullGameEvent
+from .items import UT_GLITCH_LOGIC
 from .options import LightfootEntrance
 from .rules import CanBuy, CanExplodeBombPlant, CanGoDarkRoom, CanGrowMoonSeed, GoalRequirements
 
@@ -47,6 +48,9 @@ class SFARegion(Enum):
     CRF_POWERED = "CloudRunner Fortress - With Power"
     OFP_ENTRANCE = "Ocean Force Point - Entrance"
     WC = "Walled City"
+    WC_CENTRAL_TEMPLE = "Walled City - Central Temple"
+    WC_SECOND_TEMPLE = "Walled City - Act 2 Central Temple"
+    WC_ACROSS_BRIDGE = "Walled City - Across Bridge"
     WC_PALACES = "Walled City - Sun and Moon Palaces"
     SHW_KRAZOA4 = "SnowHorn Wastes - Krazoa Shrine 4"
     VFP_SECOND = "Volcano Force Point - Second SpellStone"
@@ -95,6 +99,9 @@ def connect_regions(world: SFAWorld) -> None:
     cloudrunner_fortress_powered = world.get_region(SFARegion.CRF_POWERED.value)
     ofp_entrance = world.get_region(SFARegion.OFP_ENTRANCE.value)
     walled_city = world.get_region(SFARegion.WC.value)
+    wc_central_temple = world.get_region(SFARegion.WC_CENTRAL_TEMPLE.value)
+    wc_second_temple = world.get_region(SFARegion.WC_SECOND_TEMPLE.value)
+    wc_across_bridge = world.get_region(SFARegion.WC_ACROSS_BRIDGE.value)
     wc_palaces = world.get_region(SFARegion.WC_PALACES.value)
     shw_krazoa4 = world.get_region(SFARegion.SHW_KRAZOA4.value)
     vfp_second = world.get_region(SFARegion.VFP_SECOND.value)
@@ -113,7 +120,7 @@ def connect_regions(world: SFAWorld) -> None:
     ice_mountain.connect(
         sw_water_spout,
         "Race down to SnowHorn Wastes",
-        Has("Tricky (Progressive)"),
+        True_(),
     )
 
     sw_water_spout.connect(
@@ -132,7 +139,9 @@ def connect_regions(world: SFAWorld) -> None:
     lfv_entrance.connect(
         lfv_main,
         "Enter LightFoot Village",
-        Has("LightFoot Village Gate") | OptionFilter(LightfootEntrance, "always_open"),
+        Has("LightFoot Village Gate")
+        | OptionFilter(LightfootEntrance, "always_open")
+        | Has(UT_GLITCH_LOGIC, options=[OptionFilter(LightfootEntrance, "vanilla")]),
     )
     thorntail_hollow.connect(
         moon_mountain_pass,
@@ -260,11 +269,26 @@ def connect_regions(world: SFAWorld) -> None:
         & Has("Freeze Blast"),
     )
     walled_city.connect(
+        wc_central_temple,
+        "Open Walled City Central Temple",
+        Has("Ground Quake") & Has("Tricky (Progressive)", 2),
+    )
+    wc_central_temple.connect(
+        wc_across_bridge,
+        "Raise Walled City Bridge by Talking to Tricky's Dad",
+        True_(),
+    )
+    wc_central_temple.connect(
+        wc_second_temple,
+        "Enter Walled City Act 2 Central Temple",
+        GoalRequirements(opening_endgame=True),
+    )
+    wc_across_bridge.connect(
         wc_palaces,
         "Open Walled City Sun and Moon Palaces",
         GoalRequirements(opening_endgame=True),
     )
-    wc_palaces.connect(
+    wc_second_temple.connect(
         wc_krazoa5,
         "Reach Krazoa Shrine 5",
         Has("Sun Stone")

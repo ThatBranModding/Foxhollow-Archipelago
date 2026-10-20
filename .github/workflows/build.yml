@@ -66,5 +66,5 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: foxhollow-archipelago-${{ matrix.platform }}
-          path: dist/*
+          path: dist/foxhollow-archipelago-*-${{ matrix.platform }}.zip
           if-no-files-found: error

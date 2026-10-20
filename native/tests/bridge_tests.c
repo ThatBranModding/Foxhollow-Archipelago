@@ -335,13 +335,73 @@ static void initialize_chest(GameObject *obj) {
     (void)obj;
     chest_opened = hook_mainGetBit(chest_test_bit);
 }
+static int shared_fuel_bit, shared_fuel_collect, shared_fuel_visible;
+static void update_shared_fuel(GameObject *obj) {
+    (void)obj;
+    shared_fuel_visible = !hook_mainGetBit(shared_fuel_bit);
+    if (shared_fuel_collect && shared_fuel_visible)
+        hook_mainSetBits(shared_fuel_bit, 1);
+}
+static void test_shw_fuel_cells_ignore_walled_city_reveal_flag(void) {
+    int saved_map = current_map;
+    void (*saved_update)(GameObject *) = g_orig_fuelCellUpdate;
+    unsigned char object[0x110] = {0}, placement[0x30] = {0};
+    void *record = placement;
+    memcpy(object + 0x58, &record, sizeof(record));
+    uint32_t ident = 0x4CDAD;
+    memcpy(placement + 0x14, &ident, sizeof(ident));
+    g_orig_fuelCellUpdate = update_shared_fuel;
+    g_orig_mainGetBit = get_bit;
+    g_orig_mainSetBits = set_bit;
+    save_data[0x20] = 1;
+    command("reset_inventory");
+    command("sync_pickups 0");
+    current_map = 0x0D;
+    shared_fuel_bit = 0x6D6;
+    hook_mainSetBits(shared_fuel_bit, 1);
+    CHECK(bits[shared_fuel_bit] && !g_pickupEvents);
+    current_map = 0x0A;
+    shared_fuel_collect = 0;
+    hook_fuelCellUpdate((GameObject *)object);
+    CHECK(shared_fuel_visible && !g_pickupEvents && g_sharedFuelScope == -1);
+    shared_fuel_collect = 1;
+    hook_fuelCellUpdate((GameObject *)object);
+    CHECK(g_pickupEvents == (1u << 11) && bits[shared_fuel_bit]);
+    hook_fuelCellUpdate((GameObject *)object);
+    CHECK(!shared_fuel_visible && g_pickupEvents == (1u << 11));
+    ident = 0xA9CD0400;
+    memcpy(placement + 0x14, &ident, sizeof(ident));
+    shared_fuel_bit = 0x6D5;
+    bits[shared_fuel_bit] = 0;
+    hook_fuelCellUpdate((GameObject *)object);
+    CHECK(shared_fuel_visible && g_pickupEvents == ((1u << 10) | (1u << 11)));
+    CHECK(!bits[shared_fuel_bit] && bits[0x6D6]);
+    command("sync_pickups 3072");
+    g_pickupEvents = 0;
+    hook_fuelCellUpdate((GameObject *)object);
+    CHECK(!shared_fuel_visible && !g_pickupEvents);
+    command("sync_pickups 0");
+    current_map = 0x0D;
+    hook_fuelCellUpdate((GameObject *)object);
+    CHECK(bits[shared_fuel_bit] && !g_pickupEvents);
+    current_map = 0x0A;
+    ident = 0x1111;
+    memcpy(placement + 0x14, &ident, sizeof(ident));
+    bits[shared_fuel_bit] = 0;
+    hook_fuelCellUpdate((GameObject *)object);
+    CHECK(bits[shared_fuel_bit] && !g_pickupEvents);
+    command("reset_inventory");
+    CHECK(!g_pickupPolicyKnown && g_sharedFuelScope == -1);
+    g_orig_fuelCellUpdate = saved_update;
+    current_map = saved_map;
+}
 static void test_shared_pickup_chests(void) {
     current_map = 0x13;
     command("reset_inventory");
     command("sync_counts 00000000000000");
     g_orig_mainGetBit = get_bit;
     g_orig_treasureChestInit = initialize_chest;
-    for (int i = 0; i < SFA_AP_PICKUP_COUNT; ++i) {
+    for (int i = 0; i < SFA_AP_CHEST_PICKUP_COUNT; ++i) {
         chest_test_bit = g_pickupBits[i];
         g_flagKnown[chest_test_bit] = i < 5;
         g_flagOwned[chest_test_bit] = 1;
@@ -394,7 +454,7 @@ static void test_fort_cog_pickups(void) {
         CHECK(hook_mainGetBit(pickup_test_bit));
         --g_collectibleScope;
         CHECK(!hook_mainGetBit(pickup_test_bit));
-        command("sync_pickups 1024");
+        command("sync_pickups 4096");
         CHECK(g_pickupChecked == 255);
     }
     command("reset_inventory");
@@ -2485,12 +2545,12 @@ static void test_portal_cave_zone(void) {
     position_z = -807;
     acts[7] = 2;
     g_releasedSpirits = 0;
-    bits[0x5BD] = bits[0x23A] = bits[0xA31] = 0;
+    bits[0x5BD] = bits[0x23A] = bits[0xA31] = bits[0x23C] = bits[0x90] = 0;
     bits[0xA2F] = 1;
     process_portal_cave_routing();
     CHECK(acts[7] == 5 && g_portalCaveActive && g_portalCavePreviousAct == 2);
-    CHECK(bits[0x23A] && bits[0xA31] && bits[0x2C5] && bits[0x23D]);
-    CHECK(!bits[0xA2F] && !bits[0x5BD]);
+    CHECK(bits[0x23A] && bits[0xA31] && bits[0x2C5] && bits[0x23D] && bits[0x23C]);
+    CHECK(!bits[0xA2F] && !bits[0x5BD] && !bits[0x90]);
     int saved_last_map = g_routingLastMap;
     g_routingLastMap = -1;
     prepare_map_entry(7);
@@ -2647,7 +2707,7 @@ static void load_cave_model_resources(int directory) {
     cave_model_present = 0;
 }
 static void load_cave_actor_resource(int directory, int file) {
-    CHECK(directory == 8 && cave_model_sync == 1);
+    CHECK(directory == 8);
     switch (file) {
     case 0x20:
     case 0x21:
@@ -2673,38 +2733,47 @@ static void test_cave_model_cache_guard(void) {
     int saved_map = current_map, saved_pending = pending_map;
     void (*saved_loader)(int) = g_orig_mapLoadDataFiles;
     void (*saved_file_loader)(int, int) = g_mapLoadDataFile;
+    int16_t *saved_owners = g_caveResourceOwners;
+    int16_t owners[0x58];
+    for (int i = 0; i < 0x58; ++i)
+        owners[i] = -1;
+    g_caveResourceOwners = owners;
     g_orig_mapLoadDataFiles = load_cave_model_resources;
     g_mapLoadDataFile = load_cave_actor_resource;
-    g_forceLoadImmediately = &cave_model_sync;
     save_data[0x20] = 1;
     current_map = pending_map = 7;
+    owners[0x25] = owners[0x26] = 7;
     for (int visit = 0; visit < 2; visit++) {
-        cave_model_present = 0;
-        cave_model_sync = visit;
         hook_mapLoadDataFiles(7);
-        CHECK(cave_model_present && cave_model_loads == visit + 1 && cave_model_sync == visit);
+        CHECK(!cave_model_present && !cave_actor_requests);
         CHECK(character_position.mapDataFileId == 7 && cave_terrain_owner == 7);
-        CHECK(cave_actor_requests == 10 * (visit + 1));
+        CHECK(!cave_resource_space_available(8));
     }
+    owners[0x47] = owners[0x48] = 0x33;
     hook_mapLoadDataFiles(0x33);
-    CHECK(cave_terrain_owner == 0x33 && character_position.mapDataFileId == 0x33);
-    CHECK(cave_actor_requests == 20 && !cave_model_present);
-    prepare_cave_resource_pack(14);
-    save_data[0x20] = 0;
-    prepare_cave_resource_pack(7);
-    CHECK(!cave_model_present && cave_model_loads == 2);
-    save_data[0x20] = 1;
-    g_mapLoadDataFile = 0;
-    prepare_cave_resource_pack(7);
-    CHECK(cave_terrain_owner == 0x33 && cave_actor_requests == 20);
+    CHECK(cave_terrain_owner == 0x33 && !cave_actor_requests);
+    CHECK(!cave_resource_space_available(8));
+    owners[0x47] = owners[0x48] = 8;
+    CHECK(cave_resource_space_available(8));
+    owners[0x20] = 7;
+    owners[0x4B] = 0x33;
+    CHECK(!cave_resource_space_available(8));
+    owners[0x4B] = 8;
+    CHECK(cave_resource_space_available(8));
+    owners[0x4B] = -1;
+    CHECK(cave_resource_space_available(8));
+    owners[0x48] = -1;
+    CHECK(!cave_resource_space_available(8));
+    g_caveResourceOwners = 0;
+    CHECK(!cave_resource_space_available(8));
     g_caveAssetStage = 0;
     process_cave_assets();
-    CHECK(g_caveAssetStage == 0 && cave_actor_requests == 20);
+    CHECK(g_caveAssetStage == 0 && !cave_actor_requests);
     current_map = saved_map;
     pending_map = saved_pending;
     g_orig_mapLoadDataFiles = saved_loader;
     g_mapLoadDataFile = saved_file_loader;
-    g_forceLoadImmediately = 0;
+    g_caveResourceOwners = saved_owners;
 }
 static void refresh_cave_group(int map, int group, int enabled) {
     CHECK((map == 7 || map == 8) && group == 1);
@@ -2719,6 +2788,12 @@ static void refresh_cave_group(int map, int group, int enabled) {
 }
 static void test_cave_asset_loading(void) {
     int saved_map = current_map;
+    int16_t *saved_owners = g_caveResourceOwners;
+    int16_t owners[0x58];
+    for (int i = 0; i < 0x58; ++i)
+        owners[i] = -1;
+    owners[0x25] = owners[0x26] = 7;
+    g_caveResourceOwners = owners;
     void (*saved_loader)(int, int) = g_mapLoadDataFile;
     void (*saved_reload)(void) = g_mapReload;
     void (*saved_group)(int, int, int) = g_SaveGame_gplaySetObjGroupStatus;
@@ -2730,6 +2805,9 @@ static void test_cave_asset_loading(void) {
     g_routingEnabled = 1;
     g_caveAssetStage = 0;
     int previous_reloads = late_cave_reloads;
+    process_cave_assets();
+    CHECK(!cave_asset_loads && g_caveAssetStage == 0 && !cave_group_removals);
+    owners[0x47] = owners[0x48] = 8;
     process_cave_assets();
     CHECK(cave_asset_loads == 1 && g_caveAssetStage == 1);
     process_cave_assets();
@@ -2771,6 +2849,7 @@ static void test_cave_asset_loading(void) {
     process_cave_assets();
     CHECK(cave_asset_loads == 2);
     save_data[0x20] = 1;
+    g_caveResourceOwners = saved_owners;
     g_mapLoadDataFile = saved_loader;
     g_mapReload = saved_reload;
     g_SaveGame_gplaySetObjGroupStatus = saved_group;
@@ -2979,7 +3058,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.109"));
+    CHECK(strstr(response, "0.0.111"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3453,6 +3532,7 @@ int main(void) {
     test_fort_cog_pickups();
     test_tooth_pickups_and_hand_ins();
     test_shared_pickup_chests();
+    test_shw_fuel_cells_ignore_walled_city_reveal_flag();
     test_staff_inventory_cache();
     test_shop_purchases();
     test_bafomdad_pickups();

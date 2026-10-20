@@ -1,5 +1,4 @@
 import argparse
-import hashlib
 import importlib.metadata
 import json
 from pathlib import Path
@@ -84,9 +83,9 @@ def main():
     versions = read_json(ROOT / "versions.json")
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
-    apworld = dist / f"sfa-{versions['apworld']}.apworld"
-    build_apworld(apworld)
     if args.apworld_only:
+        apworld = dist / "sfa.apworld"
+        build_apworld(apworld)
         print(apworld)
         return
     if not args.platform:
@@ -113,19 +112,11 @@ def main():
     if not executable.is_file():
         raise ValueError("The bundled client executable is missing")
     (stage / "Archipelago").mkdir()
-    shutil.copy2(apworld, stage / "Archipelago/sfa.apworld")
-    for name in (
-        "README.md",
-        "FEATURES.md",
-        "LICENSE",
-        "THIRD-PARTY-NOTICES.md",
-        "foxhollow-compatibility.json",
-        "versions.json",
-        "integrations.json",
-    ):
-        shutil.copy2(ROOT / name, stage / name)
-    licenses = stage / "licenses"
+    build_apworld(stage / "Archipelago/sfa.apworld")
+    licenses = stage / "sfa-archipelago/licenses"
     licenses.mkdir()
+    for name in ("LICENSE", "THIRD-PARTY-NOTICES.md"):
+        shutil.copy2(ROOT / name, licenses / name)
     shutil.copy2(ROOT / "client/runtime/LICENSE", licenses / "Archipelago-LICENSE")
     shutil.copy2(ROOT / "native/FOXHOLLOW-LICENSE", licenses / "Foxhollow-LICENSE")
     collect_python_licenses(licenses / "python")
@@ -144,8 +135,6 @@ def main():
         if archive.testzip() is not None:
             raise ValueError("Archive integrity check failed")
         validate_package_members(archive.namelist())
-    digest = hashlib.sha256(output.read_bytes()).hexdigest()
-    output.with_suffix(output.suffix + ".sha256").write_text(f"{digest}  {output.name}\n")
     print(output)
 
 

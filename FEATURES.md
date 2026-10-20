@@ -19,3 +19,25 @@ The chooser temporarily wraps the active WarpStone callback during sequence upda
 The prison exit no longer needs its Fire Blaster target shot. The client keeps its opening switch active, including on existing saves after connection. The prison-to-main-area logic no longer requires Fire Blaster. Other fortress puzzles retain their own ability requirements.
 
 The Ice Mountain cheat-token well shares the access requirements of the adjacent Cheat Well Fuel Cell, plus a scarab bag for the 20-scarab purchase. It does not require Bomb Plant, Fire Blaster or Ground Quake.
+
+# Hollow connecting-area resources
+
+Queen-cave actor refresh waits until the engine has loaded the cave terrain and has room for its associated resources. Loading the Hollow no longer preloads a separate cave resource pack. This leaves texture and model slots available for the shop and other neighbouring areas.
+
+# Strength-gate fuel-cell isolation
+
+The two SHW fuel cells behind the Strength Shrine gate use native pickup events tied to their placements. The retail flag shared with the Walled City Arwing BafomDad reveal no longer awards the SHW check or hides its fuel cell. Both checks retain their existing location IDs and access rules. Use native 0.0.111 with the rebuilt companion. Previously submitted checks and delivered rewards remain unchanged.
+
+Walled City has a shared Across Bridge region requiring Ground Quake and two Progressive Tricky upgrades. The far-side BafomDads, both tooth chests, Super Ground Quake pedestal, boss and route to the Sun/Moon palaces inherit it. The Arwing-side dig spot retains its existing access rule.
+
+APWorld dev297 separates the central temple from the far side of the bridge. Ground Quake and Tricky x2 open the central temple, where talking to Tricky's dad raises the bridge. RedEye King uses the central temple region. Act 2 stone placements and the raised shrine route use the act 2 central temple region; Sun/Moon stone collection remains in the palace region. WC2 goal conditions are unchanged.
+
+Native 0.0.112 / APWorld dev298 adds CC: BribeClaw, SHW: Give SnowHorn Golden Alpine Root and TTH: Queen Cave Portal Device Door. The root hand-in requires SnowHorn Artifact after reaching SHW through its normal route, including Rock Candy. The portal door requires Portal Device. BribeClaw completion accepts the retail permanent paid/passed flag, including the game's Staff Booster bypass. Existing seeds keep their original locations; the three new checks require generation with dev298.
+
+Vanilla LightFoot Village tree-code access is available to Universal Tracker's glitch state without weakening normal generation or AP-item-only entrance mode. Block-platform items remain progression because they unlock checks. Portal-cave routing completes the old NPC follow-up conversation before its sequence can replay, retains the egg-game skip and restores the previous act on leaving. Unused legacy cave-act and egg-sequence constants have been removed.
+
+Release ZIPs contain only sfa-archipelago/ and Archipelago/sfa.apworld. License and attribution files are retained under sfa-archipelago/licenses/. Release artifacts exclude duplicate standalone APWorld archives, checksum sidecars and repository documentation or metadata. The separate --apworld-only command remains available for tracker-only packaging.
+
+APWorld dev299 removes the extra Tricky requirement from the SnowHorn Artifact hand-in while retaining its SHW entrance region requirements. CC BribeClaw requires paying 25 scarabs, without a Staff Booster alternative in normal logic. The HighTop hand-in requires all four Gold Bars plus either Staff Booster or the 25-scarab bribe (one Progressive Scarab Bag upgrade). The retail guard still opens normally after payment; no permanent closure is introduced. Regression coverage verifies the artifact hand-in needs no extra Tricky upgrade beyond the first Tricky item inherited from the SHW route and fails without Rock Candy; the bribe works without Booster; both Gold Bar access alternatives work and still require the fourth bar.
+
+APWorld dev300 removes the inherited Tricky requirement from the Ice Mountain to SnowHorn Wastes route. From ThornTail Hollow, Rock Candy alone provides this route. The SnowHorn Artifact hand-in requires the artifact after reaching SHW, with no Tricky upgrade required. Individual Tricky actions, such as digging Alpine Roots, keep their own Tricky requirements. A minimal inventory regression verifies this route and hand-in without Tricky, confirms digging stays blocked, and confirms removing Rock Candy blocks the route.

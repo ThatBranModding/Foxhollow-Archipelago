@@ -4,7 +4,7 @@ import os
 import sys
 from types import SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "build/client-runtime"))
@@ -27,6 +27,71 @@ class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
         backend.writes.clear()
         for data in backend.banks.values():
             data[:] = bytes(len(data))
+
+    async def test_walled_city_pickup_cannot_award_strength_gate_fuel_cells(self):
+        table = client.LOCATION_TABLE
+        left = table["SHW: Behind Strength Shrine Gate Fuel Cell Left"]
+        right = table["SHW: Behind Strength Shrine Gate Fuel Cell Right"]
+        bafomdad = table["WC: BafomDad Near Arwing Dig Spot"]
+        backend.state.update(runtime_map=13, pending_map=13, map_loaded=1, seq=0)
+        GameBit(0x88F).set_bit(True)
+        GameBit(0x890).set_bit(True)
+        GameBit(0x8F4).set_bit(True)
+        context = SimpleNamespace(
+            server_locations={left.id, right.id, bafomdad.id},
+            locations_checked=set(),
+            checked_locations=set(),
+            received_items_id=[],
+            foxhollow_state={"pickup_events": 0},
+            send_msgs=AsyncMock(),
+        )
+        with patch.object(client, "_persist_pending_checks"), patch.object(
+            client, "_wait_cutscene_end", AsyncMock()
+        ), patch.object(client, "sync_player_state"):
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {bafomdad.id})
+            backend.state.update(runtime_map=10, pending_map=10)
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {bafomdad.id})
+            context.foxhollow_state["pickup_events"] = 1 << 11
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {bafomdad.id, right.id})
+            context.foxhollow_state["pickup_events"] |= 1 << 10
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {bafomdad.id, right.id, left.id})
+
+    async def test_interaction_completion_flags_report_only_their_own_checks(self):
+        names = (
+            "CC: BribeClaw",
+            "SHW: Give SnowHorn Golden Alpine Root",
+            "TTH: Queen Cave Portal Device Door",
+        )
+        locations = [client.LOCATION_TABLE[name] for name in names]
+        context = SimpleNamespace(
+            server_locations={location.id for location in locations},
+            locations_checked=set(),
+            checked_locations=set(),
+            received_items_id=[],
+            foxhollow_state={"pickup_events": 0},
+            send_msgs=AsyncMock(),
+        )
+        backend.state.update(runtime_map=7, pending_map=7, map_loaded=1, seq=0)
+        GameBit(0x0060).set_bit(True)
+        ITEM_STAFF["Portal Device"].set_value(True)
+        GameBit(0x0039).set_bit(True)
+        with patch.object(client, "_persist_pending_checks"), patch.object(
+            client, "_wait_cutscene_end", AsyncMock()
+        ), patch.object(client, "sync_player_state"):
+            await client.locations_watcher(context)
+            self.assertFalse(context.locations_checked)
+            expected = set()
+            for location in locations:
+                location.game_bit.set_bit(True)
+                expected.add(location.id)
+                await client.locations_watcher(context)
+                self.assertEqual(context.locations_checked, expected)
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, expected)
 
     async def test_prison_exit_opens_without_granting_fire_blaster_or_checks(self):
         from worlds.sfa.game_flags import CRF_PRISON_EXIT_OPEN
