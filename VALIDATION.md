@@ -37,3 +37,7 @@ Native 0.0.108 corrects the WarpStone hand-sequence guard. Read-only inspection 
 Native package 0.0.109 and APWorld dev293 remove the CloudRunner Fortress prison-exit shot requirement. Retail placement data links projectile switch 0x43088, HitAnimator 0x4AF66 and CFWinPrison 0x43087 through native bit 0x939. The retail bit table maps that bit to bank 2 offset 0x02E0, which the client keeps active through force_gameflags. Logic removes only the prison-to-main-area Fire Blaster requirement. Regression coverage checks the actual runtime flag application without granting Fire Blaster or completing nearby checks, plus main-area access without Fire Blaster while the Green Crystal Chest still requires Freeze Blast. In-game traversal still requires confirmation.
 
 The combined update passed all 35 Python tests, including the real local-server features test, all four native suites, source validation and rebuilt frozen-client startup/dependency checks on Windows.
+
+APWorld dev294 removes the extra bomb-plant rule from the Ice Mountain cheat-token well. Both it and the adjacent fuel cell use the Ice Mountain region; only the well adds CanBuy(20). Regression coverage verifies shared region access, the wallet requirement, absence of combat/plant requirements with plant shuffle both enabled and disabled, and loss of access when Rock Candy is removed.
+
+All 36 Python tests pass for dev294, including the actual local AP server test. No native code or gameplay runtime changed.

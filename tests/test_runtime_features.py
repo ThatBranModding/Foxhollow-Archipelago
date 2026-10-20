@@ -58,7 +58,6 @@ class FeatureLogicTests(unittest.TestCase):
             "WC: Super Ground Quake Upgrade",
             "WC: Gold Tooth Chest",
             "WC: Defeat Boss RedEye King",
-            "IM: Bomb Wall Near Cannon Cheat Token Well",
         )
         for name in names:
             self.assertFalse(world.get_location(name).access_rule(state), name)
@@ -96,13 +95,34 @@ class FeatureLogicTests(unittest.TestCase):
                 distribute_items_restrictive(multiworld)
                 self.assertTrue(multiworld.can_beat_game())
 
+    def test_ice_mountain_well_shares_fuel_cell_access_plus_wallet(self):
+        for plant_shuffle in (False, True):
+            with self.subTest(plant_shuffle=plant_shuffle):
+                multiworld = build_world(1022, plant_shuffle=plant_shuffle)
+                world = multiworld.worlds[1]
+                state = CollectionState(multiworld)
+                fuel = world.get_location("IM: Cheat Well Fuel Cell")
+                well = world.get_location("IM: Bomb Wall Near Cannon Cheat Token Well")
+                self.assertFalse(fuel.can_reach(state))
+                self.assertFalse(well.can_reach(state))
+                for name in ("Dinosaur Planet Access", "Rock Candy"):
+                    state.collect(world.create_item(name), prevent_sweep=True)
+                self.assertTrue(fuel.can_reach(state))
+                self.assertFalse(well.can_reach(state))
+                state.collect(world.create_item("Scarab Bag (Progressive)"), prevent_sweep=True)
+                self.assertTrue(well.can_reach(state))
+                for name in ("Bomb Plant", "Fire Blaster", "Ground Quake"):
+                    self.assertFalse(state.has(name, 1))
+                state.remove(world.create_item("Rock Candy"))
+                self.assertFalse(fuel.can_reach(state))
+                self.assertFalse(well.can_reach(state))
+
     def test_wells_keep_their_local_access_requirements(self):
         multiworld = build_world(1021)
         state = multiworld.get_all_state(False)
         for prefix, item in (
             ("OFP:", "Portal Device"),
             ("CC:", "SharpClaw Disguise"),
-            ("IM:", "Bomb Plant"),
             ("LFV:", "Staff Booster"),
             ("MMP:", "Moon Seed"),
             ("VFP:", "Moon Seed"),

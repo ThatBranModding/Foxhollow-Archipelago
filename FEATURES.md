@@ -17,3 +17,5 @@ The chooser temporarily wraps the active WarpStone callback during sequence upda
 # CloudRunner Fortress prison exit
 
 The prison exit no longer needs its Fire Blaster target shot. The client keeps its opening switch active, including on existing saves after connection. The prison-to-main-area logic no longer requires Fire Blaster. Other fortress puzzles retain their own ability requirements.
+
+The Ice Mountain cheat-token well shares the access requirements of the adjacent Cheat Well Fuel Cell, plus a scarab bag for the 20-scarab purchase. It does not require Bomb Plant, Fire Blaster or Ground Quake.

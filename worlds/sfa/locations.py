@@ -1027,7 +1027,7 @@ LOCATION_CHEAT_WELLS: dict[str, SFALocationData] = {
         401, GameBit(0x62D), SFARegion.MMP_SHRINE, CanGrowMoonSeed() & CanBuy(20)
     ),
     "IM: Bomb Wall Near Cannon Cheat Token Well": SFALocationData(
-        402, GameBit(0x62E), SFARegion.IM, CanExplodeBombPlant() & CanBuy(20)
+        402, GameBit(0x62E), SFARegion.IM, CanBuy(20)
     ),
     "VFP: Moon Seed Ledge Cheat Token Well": SFALocationData(
         403, GameBit(0x62F), SFARegion.VFP_PAST_BRIDGE, CanGrowMoonSeed() & CanBuy(20)
