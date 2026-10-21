@@ -19,7 +19,12 @@ from Fill import distribute_items_restrictive
 from worlds.sfa import runtime_features as features
 from worlds.sfa.items import ALL_ITEMS_TABLE, SCARAB_REWARDS, UT_GLITCH_LOGIC
 from BaseClasses import ItemClassification
-from worlds.sfa.locations import LOCATION_CHEAT_WELLS, LOCATION_TABLE
+from worlds.sfa.locations import (
+    LOCATION_CHEAT_WELLS,
+    LOCATION_TABLE,
+    LOCATION_SHOP,
+    SFALocationTags,
+)
 from worlds.sfa.world import SFAWorld
 
 
@@ -215,6 +220,30 @@ class FeatureLogicTests(unittest.TestCase):
         state.remove(world.create_item("Rock Candy"))
         self.assertFalse(entrance.can_reach(state))
         self.assertFalse(handin.can_reach(state))
+
+    def test_shop_modes_generate_the_expected_checks_and_roundtrip_slot_data(self):
+        from worlds.sfa.items import PROGRESSION_ITEMS, SFAItemTags
+        from worlds.sfa.options import ShopLocations
+
+        maps = {name for name, data in LOCATION_SHOP.items() if SFALocationTags.MAP in data.tags}
+        for mode, count in (("all_items", 18), ("all", 18), ("no_map", 6), ("nothing", 0)):
+            with self.subTest(mode=mode):
+                multiworld = build_world(116, shop_locations=mode)
+                world = multiworld.worlds[1]
+                locations = {location.name for location in world.get_locations()}
+                shops = locations & LOCATION_SHOP.keys()
+                self.assertEqual(len(shops), count)
+                self.assertEqual(shops & maps, maps if count == 18 else set())
+                value = world.fill_slot_data()["options"]["shop_locations"]
+                self.assertEqual(
+                    ShopLocations.from_any(value).value, world.options.shop_locations.value
+                )
+                starting = {item.name for item in multiworld.precollected_items[1]}
+                for name, data in PROGRESSION_ITEMS.items():
+                    if SFAItemTags.SHOP in data.tags:
+                        self.assertEqual(name in starting, mode == "nothing", name)
+                distribute_items_restrictive(multiworld)
+                self.assertTrue(multiworld.can_beat_game())
 
     def test_cape_claw_bribe_and_gold_handin_have_separate_requirements(self):
         multiworld = build_world(114)

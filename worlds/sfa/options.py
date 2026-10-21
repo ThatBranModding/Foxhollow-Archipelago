@@ -73,6 +73,7 @@ class ShopLocations(Choice):
     display_name = "Shop Locations"
 
     option_all_items = "all"
+    alias_all = "all"
     option_no_map = "no_map"
     option_nothing = "nothing"
 
@@ -200,9 +201,10 @@ RequiredSpirits.__doc__ = """Required number of distinct Krazoa Spirits (2-6), u
 
 ShopLocations.__doc__ = """Choose which objects appear in the shop as locations.
 
-all_items: All shop items and maps are randomized
-no_map: Only the shop items are randomized, the maps are bought from the start
-nothing: Nothing in the shop is randomized, all items and maps are bought from the start"""
+All maps are available from the start in every mode.
+all_items: All shop item and map slots award randomized checks when purchased
+no_map: Only the six normal shop item slots award randomized checks
+nothing: No shop checks; normal shop items are also obtained from the start"""
 
 
 PlantShuffle.__doc__ = """Shuffle plant items.

@@ -93,6 +93,56 @@ class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
             await client.locations_watcher(context)
             self.assertEqual(context.locations_checked, expected)
 
+    async def test_free_maps_remain_separate_from_shop_purchase_checks(self):
+        from worlds.sfa.locations import LOCATION_SHOP, SFALocationTags
+        from worlds.sfa.shop_maps import sync_shop_maps
+        from worlds.sfa.addresses import ITEM_MAP_ADDRESS
+
+        maps = [
+            location for location in LOCATION_SHOP.values() if SFALocationTags.MAP in location.tags
+        ]
+        items = [
+            location
+            for location in LOCATION_SHOP.values()
+            if SFALocationTags.MAP not in location.tags
+        ]
+        for mode, enabled in (("all_items", items + maps), ("no_map", items), ("nothing", [])):
+            with self.subTest(mode=mode):
+                context = SimpleNamespace(
+                    server_locations={location.id for location in enabled},
+                    checked_locations=set(),
+                    locations_checked=set(),
+                    _shop_policy_ready=True,
+                    foxhollow_state={"shop_events": 0},
+                )
+                backend.write_bytes(ITEM_MAP_ADDRESS, bytes(3))
+                client._capture_native_shop_checks(context)
+                self.assertFalse(context.locations_checked)
+                sync_shop_maps(context)
+                for location in maps:
+                    self.assertTrue(location.get_bit())
+                self.assertEqual(client._shop_masks(context), ((1 << len(enabled)) - 1, 0))
+                self.assertFalse(context.locations_checked)
+                if mode == "all_items":
+                    for index, location in enumerate(LOCATION_SHOP.values()):
+                        context.foxhollow_state["shop_events"] |= 1 << index
+                        client._capture_native_shop_checks(context)
+                        sync_shop_maps(context)
+                        self.assertIn(location.id, context.locations_checked)
+                        for map_location in maps:
+                            self.assertTrue(map_location.get_bit())
+                    self.assertEqual(len(context.locations_checked), 18)
+                    context.checked_locations = context.locations_checked.copy()
+                    context.locations_checked.clear()
+                    sync_shop_maps(context)
+                    self.assertTrue(all(location.get_bit() for location in maps))
+                else:
+                    context.foxhollow_state["shop_events"] = (1 << 18) - 1
+                    client._capture_native_shop_checks(context)
+                    self.assertEqual(
+                        context.locations_checked, {location.id for location in enabled}
+                    )
+
     async def test_prison_exit_opens_without_granting_fire_blaster_or_checks(self):
         from worlds.sfa.game_flags import CRF_PRISON_EXIT_OPEN
         from worlds.sfa.locations import LOCATION_ANY

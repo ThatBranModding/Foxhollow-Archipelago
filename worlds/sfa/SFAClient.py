@@ -5,6 +5,7 @@ from pathlib import Path
 from . import overlay_chat
 from . import runtime_features
 from .goal_settings import resolve_goal_modes
+from .shop_maps import sync_shop_maps
 import json
 import sys
 import traceback
@@ -16,8 +17,6 @@ from .addresses import (
     DARKICE_TOP_ID,
     FEAR_SHRINE_ID,
     ICE_MOUNTAIN_BOTTOM_ID,
-    ITEM_MAP_ADDRESS,
-    ITEM_MAP_INIT_VALUE,
     KNOWLEDGE_SHRINE_ID,
     KRAZOA_PALACE_ID,
     LIGHTFOOT_VILLAGE_ID,
@@ -1156,7 +1155,7 @@ def apply_intro_speedups(ctx: SFAContext) -> None:
 
 async def set_starting_flags(ctx: SFAContext) -> None:
     logger.debug("Set starting flags")
-    set_on_or_bytes(ITEM_MAP_ADDRESS, ITEM_MAP_INIT_VALUE, 3)
+    sync_shop_maps(ctx)
     set_on_or_bytes(SKIP_TUTO_ADDRESS, SKIP_TUTO_VALUE, 2)
     for item in STARTING_FLAGS:
         item.set_bit(item.state)
@@ -1585,6 +1584,7 @@ async def foxhollow_sync_task(ctx: SFAContext) -> None:
                     if not upgrade_reply or not json.loads(upgrade_reply).get("ok"):
                         raise ConnectionError("Native staff pedestal policy rejected")
                 if ctx.slot is not None and getattr(ctx, "_fh_inventory_ready", False):
+                    sync_shop_maps(ctx)
                     enabled, checked = _shop_masks(ctx)
                     writer.write(f"sync_shop {enabled} {checked}\n".encode())
                     await writer.drain()

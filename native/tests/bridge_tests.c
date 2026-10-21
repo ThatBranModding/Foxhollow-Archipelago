@@ -1246,6 +1246,15 @@ static void test_vanilla_capacity_rewards(void) {
     g_orig_playerAddMaxMagic = 0;
 }
 static int shop_row, shop_charges, shop_owned;
+static int shop_item_updates, shop_beam_updates, shop_item_hidden, shop_beam_hidden;
+static void fake_shop_item_update(GameObject *obj) {
+    ++shop_item_updates;
+    shop_item_hidden = hook_shopIsItemBought(obj, shop_row);
+}
+static void fake_shop_beam_update(GameObject *obj) {
+    ++shop_beam_updates;
+    shop_beam_hidden = hook_shopIsItemBought(obj, shop_row);
+}
 static int fake_shop_index(GameObject *obj) {
     (void)obj;
     return shop_row;
@@ -1265,17 +1274,29 @@ static void test_shop_purchases(void) {
     g_shopGetItemIndex = fake_shop_index;
     g_orig_shopIsItemBought = fake_shop_bought;
     g_orig_shopBuyItem = fake_shop_buy;
+    g_orig_shopItemUpdate = fake_shop_item_update;
+    g_orig_shopBeamUpdate = fake_shop_beam_update;
     command("reset_shop");
+    shop_owned = 1;
+    hook_shopItemUpdate(0);
+    hook_shopBeamUpdate(0);
+    CHECK(shop_item_updates == 0 && shop_beam_updates == 0);
     command("sync_shop 262143 0");
     for (int i = 0; i < 18; ++i) {
         shop_row = g_shopRows[i];
         shop_owned = 1;
         CHECK(!hook_shopIsItemBought(0, shop_row));
+        hook_shopItemUpdate(0);
+        hook_shopBeamUpdate(0);
+        CHECK(!shop_item_hidden && !shop_beam_hidden);
         int before = shop_charges;
         hook_shopBuyItem(0, 20);
         CHECK(shop_charges == before + 1 && (g_shopEvents & (1u << i)));
         shop_owned = 0;
         CHECK(hook_shopIsItemBought(0, shop_row));
+        hook_shopItemUpdate(0);
+        hook_shopBeamUpdate(0);
+        CHECK(shop_item_hidden && shop_beam_hidden);
         hook_shopBuyItem(0, 20);
         CHECK(shop_charges == before + 1);
     }
@@ -1293,10 +1314,16 @@ static void test_shop_purchases(void) {
     shop_row = 0;
     hook_shopBuyItem(0, 3);
     CHECK(shop_charges == 19);
+    CHECK(shop_item_updates == 36 && shop_beam_updates == 36);
     command("reset_shop");
+    hook_shopItemUpdate(0);
+    hook_shopBeamUpdate(0);
+    CHECK(shop_item_updates == 36 && shop_beam_updates == 36);
     g_shopGetItemIndex = 0;
     g_orig_shopIsItemBought = 0;
     g_orig_shopBuyItem = 0;
+    g_orig_shopItemUpdate = 0;
+    g_orig_shopBeamUpdate = 0;
 }
 static int bafomdad_checks;
 static void bafomdad_update(GameObject *obj) {

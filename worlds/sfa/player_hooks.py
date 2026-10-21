@@ -52,7 +52,6 @@ from .locations import (
     LOCATION_SHOP,
     LOCATION_TABLE,
     LOCATION_UPGRADE,
-    SFALocationTags,
 )
 
 if TYPE_CHECKING:
@@ -116,9 +115,6 @@ async def _handle_shop_transition(ctx: "SFAContext", entered_map: int, from_map:
             ]
         )
         ctx.shop_visited = True
-    for loc_data in LOCATION_SHOP.values():
-        if loc_data.id not in ctx.server_locations and SFALocationTags.MAP in loc_data.tags:
-            loc_data.set_bit(True)
     return
 
 

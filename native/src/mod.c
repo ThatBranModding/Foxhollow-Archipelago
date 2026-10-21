@@ -304,6 +304,16 @@ static int g_shopPolicyKnown;
 static int (*g_orig_shopIsItemBought)(GameObject *, int);
 static void (*g_orig_shopBuyItem)(GameObject *, int);
 static int (*g_shopGetItemIndex)(GameObject *);
+static void (*g_orig_shopItemUpdate)(GameObject *);
+static void (*g_orig_shopBeamUpdate)(GameObject *);
+static void hook_shopItemUpdate(GameObject *obj) {
+    if (g_shopPolicyKnown)
+        g_orig_shopItemUpdate(obj);
+}
+static void hook_shopBeamUpdate(GameObject *obj) {
+    if (g_shopPolicyKnown)
+        g_orig_shopBeamUpdate(obj);
+}
 static const int g_shopRows[] = {25, 27, 20, 23, 21, 22, 41, 49, 48,
                                  47, 42, 43, 46, 40, 45, 44, 50, 51};
 static int shop_index(int row) {
@@ -3361,7 +3371,8 @@ static void handle_line(char *line) {
         return;
     }
     if (sscanf(line, "sync_shop %i %i", &id, &value) == 2) {
-        if (!g_orig_shopIsItemBought || !g_orig_shopBuyItem || !g_shopGetItemIndex) {
+        if (!g_orig_shopIsItemBought || !g_orig_shopBuyItem || !g_shopGetItemIndex ||
+            !g_orig_shopItemUpdate || !g_orig_shopBeamUpdate) {
             send_line("{\"ok\":false}");
             return;
         }
@@ -4333,6 +4344,10 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
         install_trace_hook("shop_isItemBought", (void *)hook_shopIsItemBought,
                            (void **)&g_orig_shopIsItemBought);
         install_trace_hook("shop_buyItem", (void *)hook_shopBuyItem, (void **)&g_orig_shopBuyItem);
+        install_trace_hook("shopitem_update", (void *)hook_shopItemUpdate,
+                           (void **)&g_orig_shopItemUpdate);
+        install_trace_hook("spitembeam_update", (void *)hook_shopBeamUpdate,
+                           (void **)&g_orig_shopBeamUpdate);
     }
     install_trace_hook("playerAddMaxMagic", (void *)hook_playerAddMaxMagic,
                        (void **)&g_orig_playerAddMaxMagic);
@@ -4470,6 +4485,8 @@ FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
     g_orig_collectibleSetPosition = 0;
     g_orig_shopBuyItem = 0;
     g_orig_shopIsItemBought = 0;
+    g_orig_shopItemUpdate = 0;
+    g_orig_shopBeamUpdate = 0;
     g_shopGetItemIndex = 0;
     g_pendingNav.active = g_retailGoto.active = g_kpWarp.active = g_pendingActReload.active = 0;
     g_androssAfterKp6 = g_androssSettleFrames = 0;
