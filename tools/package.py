@@ -39,6 +39,7 @@ def collect_python_licenses(destination):
         "MarkupSafe",
         "pathspec",
         "platformdirs",
+        "certifi",
         "typing_extensions",
     }
     for name in sorted(names):
