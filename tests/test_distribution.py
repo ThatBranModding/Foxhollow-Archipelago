@@ -1,4 +1,5 @@
 import ast
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -146,6 +147,8 @@ sys.exit(not result.wasSuccessful())
                     "LICENSE": "mod license",
                     "THIRD-PARTY-NOTICES.md": "third-party notice",
                     "native/FOXHOLLOW-LICENSE": "foxhollow license",
+                    "native/assets/LICENSE.txt": "archipelago artwork license",
+                    "native/assets/ap-color.rgba8": "artwork fixture",
                     "client/runtime/LICENSE": "archipelago license",
                 }
                 for name, text in files.items():
@@ -174,10 +177,12 @@ sys.exit(not result.wasSuccessful())
                     self.assertEqual(
                         archive.read("sfa-archipelago/licenses/LICENSE"), b"mod license"
                     )
+                    self.assertIn("sfa-archipelago/assets/ap-color.rgba8", names)
                     for name in (
                         "Archipelago-LICENSE",
                         "Foxhollow-LICENSE",
                         "THIRD-PARTY-NOTICES.md",
+                        "Archipelago-artwork-LICENSE.txt",
                     ):
                         self.assertIn(f"sfa-archipelago/licenses/{name}", names)
 
@@ -188,6 +193,11 @@ sys.exit(not result.wasSuccessful())
             with zipfile.ZipFile(output) as archive:
                 self.assertIsNone(archive.testzip())
                 self.assertIn("sfa/world.py", archive.namelist())
+                from Utils import tuplize_version
+
+                manifest = json.loads(archive.read("sfa/archipelago.json"))
+                self.assertEqual(len(tuplize_version(manifest["world_version"])), 3)
+                self.assertEqual(manifest["compatible_version"], 7)
                 source = archive.read("sfa/__init__.py").decode()
                 initializer = ast.parse(source)
                 self.assertEqual(len(initializer.body), 1)

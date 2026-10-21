@@ -1,3 +1,4 @@
+from . import item_appearance
 import asyncio
 import hashlib
 from collections import deque
@@ -298,6 +299,8 @@ class SFAContext(SuperContext):
         if cmd == "RoomInfo":
             self.server_seed_name = args["seed_name"]
         if cmd == "Connected":
+            self._appearance_sent = {}
+            self._appearance_scout_identity = None
             self.slot_data = args["slot_data"]
             self.options = self.slot_data["options"]
             self._fh_endgame_policy = None
@@ -338,6 +341,7 @@ class SFAContext(SuperContext):
                 fhb.refreshes.clear()
                 FOXHOLLOW_DEBUG_COMMANDS.put_nowait("reset_boss_events")
                 FOXHOLLOW_DEBUG_COMMANDS.put_nowait("reset_shop")
+                FOXHOLLOW_DEBUG_COMMANDS.put_nowait("reset_appearance")
                 FOXHOLLOW_DEBUG_COMMANDS.put_nowait("reset_blocks")
                 FOXHOLLOW_DEBUG_COMMANDS.put_nowait("reset_inventory")
             self._sfa_session_identity = identity
@@ -1509,6 +1513,7 @@ async def foxhollow_sync_task(ctx: SFAContext) -> None:
                 "Connected to Foxhollow native bridge v%s; enabling native GameBit/player-state backend.",
                 ctx.foxhollow_version,
             )
+            ctx._appearance_sent = {}
             writer.write(b"capabilities\n")
             await writer.drain()
             cap_raw = await asyncio.wait_for(reader.readline(), 3.0)
@@ -1517,6 +1522,7 @@ async def foxhollow_sync_task(ctx: SFAContext) -> None:
             cap = json.loads(cap_raw)
             required = (
                 "chat_overlay",
+                "item_appearance",
                 "inventory_policy",
                 "staff_inventory",
                 "trial_events",
@@ -1708,6 +1714,15 @@ async def foxhollow_sync_task(ctx: SFAContext) -> None:
                     ctx._native_policy_ready = True
                 if ctx.slot is not None and getattr(ctx, "_native_policy_ready", False):
                     await runtime_features.sync(ctx, reader, writer)
+                await item_appearance.request_scouts(ctx)
+                if getattr(ctx, "_native_policy_ready", False):
+                    for location, command in item_appearance.pending_appearances(ctx):
+                        writer.write((command + "\n").encode("utf-8"))
+                        await writer.drain()
+                        response = json.loads(await asyncio.wait_for(reader.readline(), 3.0))
+                        if response.get("ok") is not True:
+                            raise ConnectionError("The native mod could not apply item appearances")
+                        ctx._appearance_sent[location] = command
                 writer.write(b"chat_state 1\n")
                 await writer.drain()
                 chat_ack = await asyncio.wait_for(reader.readline(), 3.0)

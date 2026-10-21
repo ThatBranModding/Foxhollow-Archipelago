@@ -34,6 +34,17 @@ typedef int SOCKET;
 #endif
 
 typedef void GameObject;
+enum ApAppearanceKind {
+    AP_APPEARANCE_FUEL_CELL,
+    AP_APPEARANCE_BAFOMDAD,
+    AP_APPEARANCE_COLLECTIBLE,
+    AP_APPEARANCE_SHOP_ITEM,
+    AP_APPEARANCE_UPGRADE,
+    AP_APPEARANCE_MAGIC_UPGRADE
+};
+static void appearance_track(GameObject *, int);
+static int appearance_shop_ready(GameObject *);
+static void appearance_reset(void);
 typedef struct SfaSnowBikeFlags {
     unsigned char reset : 1, path : 1, prompt : 1, impulse : 1;
     unsigned char active : 1, disabled : 1, attached : 1, anchored : 1;
@@ -307,8 +318,10 @@ static int (*g_shopGetItemIndex)(GameObject *);
 static void (*g_orig_shopItemUpdate)(GameObject *);
 static void (*g_orig_shopBeamUpdate)(GameObject *);
 static void hook_shopItemUpdate(GameObject *obj) {
-    if (g_shopPolicyKnown)
+    if (g_shopPolicyKnown && appearance_shop_ready(obj)) {
+        appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
         g_orig_shopItemUpdate(obj);
+    }
 }
 static void hook_shopBeamUpdate(GameObject *obj) {
     if (g_shopPolicyKnown)
@@ -367,6 +380,7 @@ static void hook_collectibleSetPosition(GameObject *obj, float x, float y, float
     --g_collectibleScope;
 }
 static void hook_collectibleUpdate(GameObject *obj) {
+    appearance_track(obj, AP_APPEARANCE_COLLECTIBLE);
     ++g_collectibleScope;
     g_orig_collectibleUpdate(obj);
     --g_collectibleScope;
@@ -406,6 +420,7 @@ static int g_pickupPolicyKnown;
 static int g_sharedFuelScope = -1;
 static void (*g_orig_fuelCellUpdate)(GameObject *);
 static void hook_fuelCellUpdate(GameObject *obj) {
+    appearance_track(obj, AP_APPEARANCE_FUEL_CELL);
     int previous = g_sharedFuelScope;
     g_sharedFuelScope = -1;
     if (obj && g_pickupPolicyKnown && ap_player_is_fox() && runtime_map() == 0x0A) {
@@ -557,6 +572,7 @@ static uint32_t hook_mainGetBit(int bit) {
     return g_orig_mainGetBit(bit);
 }
 static void hook_mcupgradeUpdate(GameObject *obj) {
+    appearance_track(obj, AP_APPEARANCE_UPGRADE);
     if (!ap_player_is_fox()) {
         g_orig_mcupgradeUpdate(obj);
         return;
@@ -1025,7 +1041,7 @@ static void hook_androssUpdate(GameObject *obj) {
     g_orig_androssUpdate(obj);
     g_bossScope = old;
 }
-static void *g_hook_targets[64];
+static void *g_hook_targets[128];
 static size_t g_hook_count = 0;
 static void install_trace_hook(const char *name, void *replacement, void **original) {
     void *target;
@@ -1077,6 +1093,7 @@ static void hook_dusterInit(GameObject *obj, void *placement) {
 }
 static void (*g_orig_dusterUpdate)(GameObject *) = 0;
 static void hook_dusterUpdate(GameObject *obj) {
+    appearance_track(obj, AP_APPEARANCE_BAFOMDAD);
     unsigned char *state = active_player_state();
     int intro_check = g_introCheckEnabled && obj && obj == g_introBafomdad;
     if (!state || (!intro_check && (!g_upgradePolicyKnown || !ap_player_is_fox()))) {
@@ -2657,6 +2674,7 @@ static int socket_nonblocking(SOCKET fd) {
 #endif
 }
 static void disconnect_client(void) {
+    appearance_reset();
     if (g_client != INVALID_SOCKET)
         closesocket(g_client);
     g_client = INVALID_SOCKET;
@@ -2924,9 +2942,16 @@ static void process_region_routing(void) {
     }
 }
 
+#include "item_appearance.inc"
 #include "runtime_features.inc"
 
 static int valid_command(const char *line) {
+    if (!strcmp(line, "reset_appearance") || !strcmp(line, "appearance_state"))
+        return 1;
+    if (!strncmp(line, "appearance ", 11)) {
+        ApAppearance entry = {0};
+        return appearance_parse(line, &entry);
+    }
     char command[32], args[5][1024], extra[2];
     int count = sscanf(line, "%31s %1023s %1023s %1023s %1023s %1023s %1s", command, args[0],
                        args[1], args[2], args[3], args[4], extra);
@@ -3155,6 +3180,33 @@ static void process_group_refreshes(void) {
     }
 }
 static void handle_line(char *line) {
+    if (!strcmp(line, "appearance_state")) {
+        char response[512];
+        unsigned tracked = 0;
+        for (unsigned i = 0; i < AP_TRACKED_OBJECTS; ++i)
+            tracked += g_appearanceObjects[i].object &&
+                       g_appearanceFrame - g_appearanceObjects[i].frame <= 2;
+        snprintf(response, sizeof(response),
+                 "{\"type\":\"appearance_state\",\"ready\":%s,\"known\":%u,\"tracked\":%u,"
+                 "\"local_draws\":%llu,\"foreign_draws\":%llu,\"draw_failures\":%llu,\"last_"
+                 "location\":%d}",
+                 g_appearanceReady ? "true" : "false", g_appearanceCount, tracked,
+                 (unsigned long long)g_appearanceLocalDraws,
+                 (unsigned long long)g_appearanceForeignDraws,
+                 (unsigned long long)g_appearanceDrawFailures, g_appearanceLastLocation);
+        send_line(response);
+        return;
+    }
+
+    if (!strcmp(line, "reset_appearance")) {
+        appearance_reset();
+        send_line("{\"ok\":true}");
+        return;
+    }
+    if (!strncmp(line, "appearance ", 11)) {
+        send_line(appearance_store(line) ? "{\"ok\":true}" : "{\"ok\":false}");
+        return;
+    }
     char out[2048];
     int id, value;
     if (!valid_command(line)) {
@@ -3431,7 +3483,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.111\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.120\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -3485,7 +3537,7 @@ static void handle_line(char *line) {
             "write\":%s,\"live_position\":%s,\"boss_events\":%s,\"routing\":%s,\"save_state\":%s,"
             "\"upgrade_events\":%s,\"chat_overlay\":true,\"inventory_policy\":%s,\"trial_events\":%"
             "s,\"staff_inventory\":%s,\"pickup_count\":%d,\"cave_assets_ready\":%s,\"spirit_"
-            "choice\":%s}",
+            "choice\":%s,\"item_appearance\":%s}",
             g_Obj_GetPlayerObject ? "true" : "false", g_playerGetCurMagic ? "true" : "false",
             g_playerGetMaxMagic ? "true" : "false", g_playerAddRemoveMagic ? "true" : "false",
             g_playerAddMaxMagic ? "true" : "false", g_playerGetCurHealth ? "true" : "false",
@@ -3523,7 +3575,8 @@ static void handle_line(char *line) {
                 : "false",
             (g_playerSpellGameBits && g_orig_playerHasSpell) ? "true" : "false",
             g_orig_fuelCellUpdate ? SFA_AP_PICKUP_COUNT : SFA_AP_CHEST_PICKUP_COUNT,
-            g_caveAssetStage == 3 ? "true" : "false", g_choiceHooksReady ? "true" : "false");
+            g_caveAssetStage == 3 ? "true" : "false", g_choiceHooksReady ? "true" : "false",
+            g_appearanceReady ? "true" : "false");
         send_line(out);
         return;
     }
@@ -4129,7 +4182,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.111\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.120\"}");
         }
         return;
     }
@@ -4383,16 +4436,17 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
                        (void **)&g_orig_androssUpdate);
     spirit_choice_install(mod, host);
     extension_install(mod, host);
+    appearance_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.111 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.120 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.111: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.120: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
@@ -4405,6 +4459,7 @@ FH_MOD_EXPORT void fh_mod_update(FhMod *mod) {
     (void)mod;
     if (!g_host)
         return;
+    appearance_tick();
     ap_chat_update();
     ipc_update();
     process_spirit_choice();
@@ -4435,6 +4490,7 @@ FH_MOD_EXPORT void fh_mod_update(FhMod *mod) {
 }
 
 FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
+    appearance_shutdown();
     clear_kp_arwing_marker();
     spirit_choice_reset();
     g_choiceHooksReady = 0;

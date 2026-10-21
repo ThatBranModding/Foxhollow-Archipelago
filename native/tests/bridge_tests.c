@@ -3127,7 +3127,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.111"));
+    CHECK(strstr(response, "0.0.120"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3504,6 +3504,277 @@ static void test_warpstone_spirit_choice(void) {
     choice_buttons = choice_option = 0;
 }
 
+static int appearance_model_draws, appearance_vertices, appearance_uvs, appearance_texture_frees;
+static int appearance_fuel_renders;
+static int appearance_fake_fuel_size(void) {
+    return sizeof(ApFuelCellState);
+}
+static void appearance_fake_fuel_render(GameObject *obj, int p2, int p3, int p4, int p5) {
+    CHECK(obj && p2 == 2 && p3 == 3 && p4 == 4 && p5 == 5);
+    ++appearance_fuel_renders;
+}
+static float appearance_vertex_positions[12];
+static ApTexture appearance_local_texture;
+static int appearance_matrix_cleared;
+static void appearance_fake_depth_location(unsigned char early) {
+    CHECK(!early);
+}
+static void appearance_fake_clear_matrix(void *matrix) {
+    CHECK(!matrix);
+    ++appearance_matrix_cleared;
+}
+static float appearance_view[12] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -200};
+static void appearance_fake_model(GameObject *obj, int p2, int p3, int p4, int p5, float scale) {
+    CHECK(p2 == 2 && p3 == 3 && p4 == 4 && p5 == 5 && scale == 1.0f);
+    (void)obj;
+    ++appearance_model_draws;
+}
+static void appearance_fake_transform(GameObject *obj, float *matrix, int flags) {
+    CHECK(flags == 0);
+    memset(matrix, 0, 16 * sizeof(float));
+    matrix[0] = matrix[5] = matrix[10] = 1;
+    matrix[3] = *(float *)((unsigned char *)obj + 0x18) - 8192;
+    matrix[7] = *(float *)((unsigned char *)obj + 0x1C);
+    matrix[11] = *(float *)((unsigned char *)obj + 0x20) - 4096;
+}
+static float *appearance_fake_view(void) {
+    return appearance_view;
+}
+static ApTexture *appearance_fake_alloc(uint16_t w, uint16_t h, int format, unsigned char a,
+                                        unsigned char b, unsigned char c, unsigned char d,
+                                        unsigned char e, unsigned char f) {
+    (void)format;
+    (void)a;
+    (void)b;
+    (void)c;
+    (void)d;
+    (void)e;
+    (void)f;
+    ApTexture *texture = calloc(1, sizeof(ApTexture) + w * h * 4);
+    CHECK(texture != 0);
+    texture->width = w;
+    texture->height = h;
+    return texture;
+}
+static ApTexture *appearance_fake_load(int asset) {
+    CHECK(asset == 0x3A8);
+    appearance_local_texture.width = appearance_local_texture.height = 32;
+    return &appearance_local_texture;
+}
+static void appearance_fake_free(ApTexture *texture) {
+    CHECK(texture == &appearance_local_texture);
+    ++appearance_texture_frees;
+}
+static void appearance_fake_setup(void *texture, unsigned char alpha, int16_t b, int c) {
+    CHECK(texture != 0 && alpha == 255 && b == 0 && c == 0);
+}
+static void appearance_fake_matrix(const float *matrix, unsigned slot) {
+    CHECK(matrix[0] == 1 && matrix[5] == 1 && matrix[10] == 1 && slot == 0);
+}
+static void appearance_fake_current(unsigned slot) {
+    CHECK(slot == 0);
+}
+static void appearance_fake_format(int fmt, int attr, int count, int type, unsigned char shift) {
+    CHECK(fmt == 7 && (attr == 9 || attr == 13) && count == 1 && type == 4 && shift == 0);
+}
+static void appearance_fake_get_format(int fmt, int attr, int *count, int *type,
+                                       unsigned char *shift) {
+    CHECK(fmt == 7 && (attr == 9 || attr == 13));
+    *count = 1;
+    *type = 4;
+    *shift = 0;
+}
+static void appearance_fake_begin(int primitive, int fmt, uint16_t count) {
+    CHECK(primitive == 0x80 && fmt == 7 && count == 4);
+    appearance_vertices = appearance_uvs = 0;
+}
+static void appearance_fake_vertex(float x, float y, float z) {
+    CHECK(appearance_vertices < 4);
+    appearance_vertex_positions[appearance_vertices * 3] = x;
+    appearance_vertex_positions[appearance_vertices * 3 + 1] = y;
+    appearance_vertex_positions[appearance_vertices * 3 + 2] = z;
+    ++appearance_vertices;
+}
+static void appearance_fake_uv(float u, float v) {
+    CHECK((u == 0 || u == 1) && (v == 0 || v == 1));
+    ++appearance_uvs;
+}
+static void appearance_fake_color(int stage, int a, int b, int c, int d) {
+    CHECK(stage == 0 && a == 15 && b == 15 && c == 15 && d == 8);
+}
+static void appearance_fake_depth(unsigned char enabled, int comparison, unsigned char write) {
+    CHECK(enabled == 1 && comparison == 3 && write == 1);
+}
+static void appearance_fake_alpha(int a, unsigned char b, int c, int d, unsigned char e) {
+    CHECK(a == 4 && b == 8 && c == 0 && d == 7 && e == 0);
+}
+static void appearance_fake_reset(void) {}
+static ApTextDefinition appearance_original_text;
+static void *appearance_fake_text(int id) {
+    (void)id;
+    return &appearance_original_text;
+}
+static void test_item_appearances(void) {
+    g_appearanceReady = 1;
+    appearance_reset();
+    CHECK(appearance_store("appearance 100 2 2373 1 936 53756e2053746f6e65 4c6f63616c20466f78"));
+    CHECK(appearance_store("appearance 200 2 300 1 -1 426f6d6220426167 4f7468657220466f78"));
+    CHECK(g_appearanceCount == 2 && !strcmp(g_appearances[1].name, "Bomb Bag"));
+    CHECK(!appearance_store("appearance 100 2 2373 1 936 00 41"));
+    CHECK(!appearance_store("appearance 100 2 2373 1 936 0a 41"));
+    CHECK(!appearance_store("appearance 100 2 2373 1 936 0 41"));
+    CHECK(!appearance_store("appearance 100 4 2373 1 936 41 41"));
+    CHECK(!appearance_store("appearance 999999999999999999 2 2373 1 936 41 41"));
+    CHECK(!appearance_store("appearance 100 2 99999 1 936 41 41"));
+    CHECK(!appearance_store("appearance 100 2 2373 1 936 41 41 trailing"));
+    CHECK(g_appearanceCount == 2);
+    unsigned char obj[0x210] = {0}, placement[0x40] = {0}, extra[0x100] = {0};
+    void *place_ptr = placement, *extra_ptr = extra;
+    memcpy(obj + 0x58, &place_ptr, sizeof(place_ptr));
+    memcpy(obj + 0x100, &extra_ptr, sizeof(extra_ptr));
+    uint16_t flags = 0x2000;
+    memcpy(obj + 6, &flags, 2);
+    int16_t bit = 0x300;
+    memcpy(placement + 0x1E, &bit, 2);
+    GameBitDef previous = table[bit];
+    table[bit].firstBit = 2373;
+    table[bit].flags = 2 << 6;
+    appearance_track(obj, 0);
+    CHECK(appearance_for_object(obj)->location == 100);
+    flags = 0;
+    memcpy(obj + 6, &flags, 2);
+    placement[0x1E] = 3;
+    placement[0x1F] = 0;
+    appearance_track(obj, 0);
+    CHECK(appearance_for_object(obj)->location == 100);
+    memcpy(extra + 0xC, &bit, 2);
+    appearance_track(obj, 1);
+    CHECK(appearance_for_object(obj)->location == 100);
+    placement[0x1E] = placement[0x1F] = 255;
+    placement[0x1C] = 3;
+    placement[0x1D] = 0;
+    appearance_track(obj, 2);
+    CHECK(appearance_for_object(obj)->location == 100);
+    placement[0x19] = 25;
+    g_shopEnabled = 1;
+    g_shopPolicyKnown = 1;
+    appearance_track(obj, 3);
+    CHECK(appearance_for_object(obj)->location == 200);
+    CHECK(appearance_shop_ready(obj));
+    placement[0x19] = 27;
+    g_shopEnabled = 3;
+    CHECK(!appearance_shop_ready(obj));
+    g_shopEnabled = 1;
+    CHECK(appearance_shop_ready(obj));
+    placement[0x19] = 25;
+    g_orig_appearanceText = appearance_fake_text;
+    appearance_original_text.count = 2;
+    appearance_original_text.box = 14;
+    int old_map = current_map;
+    current_map = 51;
+    ApTextDefinition *text = hook_appearanceText(0x52);
+    CHECK(text != &appearance_original_text && text->count == 2 && text->box == 14);
+    CHECK(!strcmp(text->strings[0], "Bomb Bag\nFor Other Fox"));
+    CHECK(hook_appearanceText(0x53) == &appearance_original_text);
+    CHECK(appearance_store("appearance 200 2 300 1 -1 53756e2053746f6e65 4f7468657220466f78"));
+    CHECK(text->count == 2 && text->strings[0] &&
+          !strcmp(text->strings[0], "Sun Stone\nFor Other Fox"));
+    current_map = old_map;
+    CHECK(hook_appearanceText(0x52) == &appearance_original_text);
+    g_appearanceTextureAlloc = appearance_fake_alloc;
+    g_appearanceTextureLoad = appearance_fake_load;
+    g_appearanceTextureFree = appearance_fake_free;
+    g_appearanceMemoryFree = free;
+    g_appearanceSetupQuad = appearance_fake_setup;
+    g_appearanceViewMatrix = appearance_fake_view;
+    g_appearanceBuildTransform = appearance_fake_transform;
+    appearance_view[3] = 8192;
+    appearance_view[11] = 3896;
+    g_appearanceLoadMatrix = appearance_fake_matrix;
+    g_appearanceSetCurrentMatrix = appearance_fake_current;
+    g_appearanceVertexFormat = appearance_fake_format;
+    g_appearanceGetVertexFormat = appearance_fake_get_format;
+    g_appearanceBegin = appearance_fake_begin;
+    g_appearanceVertex = appearance_fake_vertex;
+    g_appearanceTexCoord = appearance_fake_uv;
+    g_appearanceTevColor = appearance_fake_color;
+    g_appearanceDepth = appearance_fake_depth;
+    g_appearanceDepthLocation = appearance_fake_depth_location;
+    g_appearanceClearObjectMatrix = appearance_fake_clear_matrix;
+    g_appearanceAlphaCompare = appearance_fake_alpha;
+    g_appearanceInvalidate = g_appearanceResetStages = appearance_fake_reset;
+    g_orig_appearanceModel = appearance_fake_model;
+    obj[0x3B] = 255;
+    float pos[3] = {10, 20, 30};
+    memcpy(obj + 0x18, pos, sizeof(pos));
+    g_archipelagoPixelsReady = 1;
+    CHECK(appearance_draw(obj, appearance_by_location(200)));
+    CHECK(appearance_vertices == 4 && appearance_uvs == 4);
+    for (int vertex = 0; vertex < 4; ++vertex)
+        CHECK(appearance_vertex_positions[vertex * 3 + 1] > pos[1]);
+    CHECK(appearance_vertex_positions[0] == -4 && appearance_vertex_positions[1] == 50 &&
+          appearance_vertex_positions[2] == -170);
+    CHECK(!memcmp((unsigned char *)g_archipelagoTexture + sizeof(ApTexture), g_archipelagoPixels,
+                  sizeof(g_archipelagoPixels)));
+    float overrideMatrix[12] = {1, 0, 0, -8182, 0, 1, 0, 20, 0, 0, 1, -4066};
+    float *overridePointer = overrideMatrix;
+    g_appearanceMatrixOverride = &overridePointer;
+    CHECK(appearance_draw(obj, appearance_by_location(200)));
+    CHECK(appearance_vertex_positions[0] == -4 && appearance_vertex_positions[1] == 50 &&
+          appearance_vertex_positions[2] == -170);
+    g_appearanceMatrixOverride = 0;
+    CHECK(appearance_draw(obj, appearance_by_location(100)));
+    hook_appearanceModel(obj, 2, 3, 4, 5, 1.0f);
+    CHECK(appearance_matrix_cleared == 1 && appearance_model_draws == 0);
+    g_orig_appearanceFuelRender = appearance_fake_fuel_render;
+    g_appearanceFuelStateSize = appearance_fake_fuel_size;
+    memcpy(obj + 6, &flags, 2);
+    placement[0x1E] = 3;
+    placement[0x1F] = 0;
+    ApFuelCellState *fuel = (ApFuelCellState *)extra;
+    fuel->active = 1;
+    uint64_t fuelDraws = g_appearanceLocalDraws;
+    hook_appearanceFuelRender(obj, 2, 3, 4, 5);
+    CHECK(g_appearanceLocalDraws == fuelDraws + 1 && appearance_fuel_renders == 0);
+    fuel->active = 0;
+    hook_appearanceFuelRender(obj, 2, 3, 4, 5);
+    CHECK(g_appearanceLocalDraws == fuelDraws + 1 && appearance_fuel_renders == 0);
+    fuel->active = 1;
+    unsigned char shadow = 1;
+    g_appearanceShadowPass = &shadow;
+    hook_appearanceFuelRender(obj, 2, 3, 4, 5);
+    CHECK(g_appearanceLocalDraws == fuelDraws + 1 && appearance_fuel_renders == 0);
+    g_appearanceShadowPass = 0;
+    g_appearanceReady = 0;
+    hook_appearanceFuelRender(obj, 2, 3, 4, 5);
+    CHECK(appearance_fuel_renders == 1);
+    g_appearanceReady = 1;
+    placement[0x1E] = placement[0x1F] = 255;
+    appearance_reset();
+    hook_appearanceFuelRender(obj, 2, 3, 4, 5);
+    CHECK(appearance_fuel_renders == 2);
+    appearance_track(obj, 3);
+    CHECK(appearance_store("appearance 200 2 300 1 -1 53756e2053746f6e65 4f7468657220466f78"));
+    appearance_track(obj, 3);
+    g_orig_appearanceFuelRender = 0;
+    g_appearanceFuelStateSize = 0;
+    g_appearanceFrame += 3;
+    CHECK(appearance_for_object(obj));
+    ++placement[0x14];
+    CHECK(!appearance_for_object(obj));
+    hook_appearanceModel(obj, 2, 3, 4, 5, 1.0f);
+    CHECK(appearance_model_draws == 1);
+    for (int i = 0; i < 121; ++i)
+        appearance_tick();
+    CHECK(appearance_texture_frees == 1);
+    appearance_shutdown();
+    CHECK(g_appearanceCount == 0 && !g_archipelagoTexture && !g_appearanceReady);
+    table[bit] = previous;
+    g_shopPolicyKnown = 0;
+    g_orig_appearanceText = 0;
+    g_orig_appearanceModel = 0;
+}
+
 int main(void) {
     FhModHost host = {0};
     FhMod *mod = (FhMod *)&host;
@@ -3605,6 +3876,7 @@ int main(void) {
     test_shw_fuel_cells_ignore_walled_city_reveal_flag();
     test_staff_inventory_cache();
     test_shop_purchases();
+    test_item_appearances();
     test_bafomdad_pickups();
     test_staff_pedestals();
     test_boss_events();
@@ -3617,3 +3889,4 @@ int main(void) {
     puts("Bridge command, save, routing, navigation, socket and lifecycle tests passed.");
     return 0;
 }
+
