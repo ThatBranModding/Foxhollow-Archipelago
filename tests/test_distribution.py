@@ -16,6 +16,32 @@ from package import build_apworld, validate_package_members
 
 
 class DistributionTests(unittest.TestCase):
+    def test_runtime_version_matches_release_metadata(self):
+        import json
+
+        runtime = ROOT / "build/client-runtime"
+        environment = dict(os.environ, PYTHONPATH=str(runtime), SKIP_REQUIREMENTS_UPDATE="1")
+        expected = json.loads((ROOT / "versions.json").read_text())["archipelago_runtime"]
+        code = f"import Utils; assert Utils.__version__ == {expected!r}, Utils.__version__"
+        subprocess.run([sys.executable, "-c", code], env=environment, check=True)
+        manifest = json.loads((ROOT / "worlds/sfa/archipelago.json").read_text())
+        self.assertEqual(manifest["minimum_ap_version"], expected)
+
+    def test_secure_websocket_context_has_a_trusted_certificate_bundle(self):
+        runtime = ROOT / "build/client-runtime"
+        environment = dict(os.environ, PYTHONPATH=str(runtime), SKIP_REQUIREMENTS_UPDATE="1")
+        code = """
+import ssl
+from pathlib import Path
+import certifi
+from CommonClient import get_ssl_context
+context = get_ssl_context()
+assert context.verify_mode == ssl.CERT_REQUIRED
+assert context.check_hostname
+assert Path(certifi.where()).is_file()
+"""
+        subprocess.run([sys.executable, "-c", code], env=environment, check=True)
+
     def test_client_cache_dependency_is_available_on_every_platform(self):
         runtime = ROOT / "build/client-runtime"
         environment = dict(os.environ, PYTHONPATH=str(runtime), SKIP_REQUIREMENTS_UPDATE="1")

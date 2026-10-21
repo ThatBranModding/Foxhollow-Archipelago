@@ -9,3 +9,5 @@ The Foxhollow mod API originates in Foxhollow under CC0 1.0. Its license is pres
 The overlay and shared multiplayer-chat headers are interface consumers. The overlay provider and multiplayer implementation are separate projects and are not distributed here. Their own repositories and packages retain their implementation dependencies and licenses.
 
 Python dependency licenses are collected in `licenses/python` when packaging. PyInstaller's bootloader exception allows the bundled companion to retain its own license; the applicable notice and exception are included.
+
+Certifi provides Mozilla's CA certificate bundle for the companion's secure WebSocket connections. Its license is included under licenses/python/certifi in release packages.

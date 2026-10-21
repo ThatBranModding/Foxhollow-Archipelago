@@ -50,7 +50,7 @@ class FeatureLogicTests(unittest.TestCase):
     def test_super_ground_quake_requires_normal_ground_quake(self):
         multiworld = build_world(103, plant_shuffle=True)
         world = multiworld.worlds[1]
-        state = multiworld.get_all_state(False)
+        state = multiworld.get_all_state()
         for item in ("Ground Quake", "Fire Blaster"):
             while state.has(item, 1):
                 state.remove(world.create_item(item))
@@ -99,7 +99,7 @@ class FeatureLogicTests(unittest.TestCase):
     def test_walled_city_far_side_requires_quake_and_two_tricky_upgrades(self):
         multiworld = build_world(111)
         world = multiworld.worlds[1]
-        state = multiworld.get_all_state(False)
+        state = multiworld.get_all_state()
         far_side = (
             "WC: BafomDad Across Bridge Dig Spot",
             "WC: BafomDad Behind Sun Temple Cave",
@@ -145,7 +145,7 @@ class FeatureLogicTests(unittest.TestCase):
         self.assertEqual(moon.parent_region, sun.parent_region)
         central = boss.parent_region
         self.assertTrue(any(e.connected_region == sun.parent_region for e in central.exits))
-        state = multiworld.get_all_state(False)
+        state = multiworld.get_all_state()
         while state.has("Moon Stone", 1):
             state.remove(world.create_item("Moon Stone"))
         self.assertTrue(sun.can_reach(state))
@@ -173,7 +173,7 @@ class FeatureLogicTests(unittest.TestCase):
     def test_new_interaction_checks_keep_their_item_requirements(self):
         multiworld = build_world(113)
         world = multiworld.worlds[1]
-        state = multiworld.get_all_state(False)
+        state = multiworld.get_all_state()
         handin = world.get_location("SHW: Give SnowHorn Golden Alpine Root")
         door = world.get_location("TTH: Queen Cave Portal Device Door")
         for name in ("SnowHorn Artifact", "Portal Device", "Tricky (Progressive)"):
@@ -219,7 +219,7 @@ class FeatureLogicTests(unittest.TestCase):
     def test_cape_claw_bribe_and_gold_handin_have_separate_requirements(self):
         multiworld = build_world(114)
         world = multiworld.worlds[1]
-        state = multiworld.get_all_state(False)
+        state = multiworld.get_all_state()
         bribe = world.get_location("CC: BribeClaw")
         handin = world.get_location("CC: Give HighTop Gold Bars")
         while state.has("Staff Booster", 1):
@@ -266,7 +266,7 @@ class FeatureLogicTests(unittest.TestCase):
 
     def test_wells_keep_their_local_access_requirements(self):
         multiworld = build_world(1021)
-        state = multiworld.get_all_state(False)
+        state = multiworld.get_all_state()
         for prefix, item in (
             ("OFP:", "Portal Device"),
             ("CC:", "SharpClaw Disguise"),
