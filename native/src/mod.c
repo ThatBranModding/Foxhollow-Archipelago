@@ -153,6 +153,10 @@ static void hook_snowbikeFree(GameObject *obj) {
         g_dimSnowbike = 0;
     g_orig_snowbikeFree(obj);
 }
+static int cape_claw_early_water_bit(int bit) {
+    return g_routingEnabled && ap_player_is_fox() && runtime_map() == 0x1D && g_orig_mainGetBit &&
+           (bit == 0xDC5 || bit == 0xDF0) && !g_orig_mainGetBit(0xAA);
+}
 static int crf_entrance_gate_bit(int map, int bit) {
     return g_routingEnabled && map == 0x0C && (bit == 0x1F8 || bit == 0x209);
 }
@@ -498,6 +502,8 @@ static int hook_magicUpgradeSeq(GameObject *obj, int unused, void *state) {
     return result;
 }
 static uint32_t hook_mainGetBit(int bit) {
+    if (cape_claw_early_water_bit(bit))
+        return 0;
     if (g_sharedFuelScope >= 0 && bit == 0x6D5 + g_sharedFuelScope)
         return ((g_pickupChecked | g_pickupEvents) >>
                 (SFA_AP_CHEST_PICKUP_COUNT + g_sharedFuelScope)) &
@@ -978,6 +984,8 @@ static void hook_mainSetBits(int bit, int value) {
         g_orig_mainSetBits(bit, value);
         return;
     }
+    if (value && cape_claw_early_water_bit(bit))
+        value = 0;
     if (crf_entrance_gate_bit(runtime_map(), bit))
         value = 1;
     if (dim_entrance_gate_bit(runtime_map(), bit))
@@ -2487,6 +2495,7 @@ static void process_pending_act_reload(void) {
 
 static int g_routingConfigured = 0;
 static int g_routingLastMap = -1;
+static int g_capeClawLocalActive, g_capeClawReturnAct;
 static int g_portalCaveActive, g_portalCavePreviousAct;
 static int portal_cave_zone(int map, float x, float y, float z) {
     return map == 7 && x >= -5830 && x <= -4830 && y >= -850 && y <= -450 && z >= -1350 &&
@@ -2662,6 +2671,20 @@ static void restore_tth_cave_group(int map) {
         }
     }
 }
+static void repair_cape_claw_fire_gem_water(void) {
+    if (!cape_claw_early_water_bit(0xDC5) || !g_orig_mainSetBits)
+        return;
+    const int waterBits[] = {0xDC5, 0xDF0};
+    for (size_t index = 0; index < sizeof(waterBits) / sizeof(waterBits[0]); ++index)
+        if (g_orig_mainGetBit(waterBits[index]))
+            g_orig_mainSetBits(waterBits[index], 0);
+}
+static void repair_cape_claw_base_act(void) {
+    if (!g_routingEnabled || !ap_player_is_fox() || g_capeClawLocalActive || !g_getMapAct ||
+        !g_setMapAct || g_getMapAct(0x1D) == 2)
+        return;
+    set_map_act(0x1D, 2);
+}
 static void prepare_forcepoint_act(int map) {
     if (!g_routingEnabled || !ap_player_is_fox() || !g_getMapAct || !g_setMapAct ||
         !g_orig_mainGetBit || g_getMapAct(map) != 1)
@@ -2696,6 +2719,7 @@ static void process_forcepoint_acts(void) {
             prepare_forcepoint_act(0x04);
         if (g_forcepointLoadedPlacements & 2)
             prepare_forcepoint_act(0x32);
+        repair_cape_claw_base_act();
         g_forcepointRecoveryPending = 0;
     }
     if (g_forcepointExitTemple < 0 || map != g_forcepointExitDestination)
@@ -2703,10 +2727,39 @@ static void process_forcepoint_acts(void) {
     prepare_forcepoint_act(g_forcepointExitTemple);
     g_forcepointExitTemple = g_forcepointExitDestination = -1;
 }
+static void restore_cape_claw_local_act(void) {
+    if (!g_capeClawLocalActive)
+        return;
+    if (g_getMapAct && g_setMapAct && g_getMapAct(0x1D) == 1) {
+        set_map_act(0x1D, g_capeClawReturnAct);
+        if (g_SaveGame_mapUpdateObjGroups)
+            g_SaveGame_mapUpdateObjGroups(0x1D);
+    }
+    g_capeClawLocalActive = 0;
+    g_capeClawReturnAct = 0;
+}
+static void prepare_ocean_return_route(void) {
+    if (!g_routingEnabled || !ap_player_is_fox() || !g_orig_mainGetBit ||
+        !g_SaveGame_gplaySetObjGroupStatus || !g_orig_mainGetBit(0x162) ||
+        !g_orig_mainGetBit(g_progressBits[5]))
+        return;
+    prepare_forcepoint_act(0x32);
+    for (int group = 5; group <= 7; ++group)
+        g_SaveGame_gplaySetObjGroupStatus(0x32, group, 1);
+    if (g_SaveGame_mapUpdateObjGroups)
+        g_SaveGame_mapUpdateObjGroups(0x32);
+    request_map_streaming_refresh();
+}
 static void prepare_map_entry(int map) {
     if (!ap_player_is_fox())
         return;
+    if (map != 0x1D)
+        restore_cape_claw_local_act();
+    else
+        repair_cape_claw_base_act();
     prepare_forcepoint_act(map);
+    if (map == 0x32)
+        prepare_ocean_return_route();
     open_crf_entrance_gate(map);
     open_dim_entrance_gate(map);
     if (g_routingEnabled && map == 0x0D && g_setMapAct)
@@ -2750,6 +2803,7 @@ static int socket_nonblocking(SOCKET fd) {
 #endif
 }
 static void disconnect_client(void) {
+    restore_cape_claw_local_act();
     appearance_reset();
     if (g_client != INVALID_SOCKET)
         closesocket(g_client);
@@ -2962,7 +3016,7 @@ static int route_act(int map, float x, float y, float z) {
     case 0x0D:
         return g_endgamePolicyKnown && g_endgameReady ? 2 : 1;
     case 0x1D:
-        return 2;
+        return -1;
     case 0x12:
         return 2;
     case 0x0E:
@@ -2979,6 +3033,13 @@ static void process_region_routing(void) {
         (g_assetInFlight && *g_assetInFlight) || !read_player_position(&x, &y, &z))
         return;
     map = runtime_map();
+    if (map != 0x1D)
+        restore_cape_claw_local_act();
+    repair_cape_claw_base_act();
+    if (map == 0x1D)
+        repair_cape_claw_fire_gem_water();
+    if (map == 0x32 && g_routingLastMap != map)
+        prepare_ocean_return_route();
     if (map != 0x0B)
         g_kpVisitAct = 0;
     if (map == 0x0B && g_spiritPolicyKnown && (g_ownedSpirits & (1u << 5)) &&
@@ -2998,6 +3059,16 @@ static void process_region_routing(void) {
         !g_orig_mainGetBit(GAMEBIT_WM_RELATED_0D1F))
         g_orig_mainSetBits(GAMEBIT_WM_RELATED_0D1F, 1);
     act = route_act(map, x, y, z);
+    if (map == 0x1D) {
+        if (act > 0 && !g_capeClawLocalActive) {
+            g_capeClawReturnAct = g_getMapAct(map);
+            g_capeClawLocalActive = 1;
+        } else if (act < 0 && g_capeClawLocalActive) {
+            act = g_getMapAct(map) == 1 ? g_capeClawReturnAct : -1;
+            g_capeClawLocalActive = 0;
+            g_capeClawReturnAct = 0;
+        }
+    }
     if (map != 0x1D && map != 0x0B && map == g_routingLastMap)
         return;
     g_routingLastMap = map;
@@ -3563,7 +3634,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.125\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.127\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4262,7 +4333,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.125\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.127\"}");
         }
         return;
     }
@@ -4519,14 +4590,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     appearance_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.125 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.127 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.125: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.127: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
@@ -4571,6 +4642,7 @@ FH_MOD_EXPORT void fh_mod_update(FhMod *mod) {
 }
 
 FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
+    restore_cape_claw_local_act();
     appearance_shutdown();
     clear_kp_arwing_marker();
     spirit_choice_reset();

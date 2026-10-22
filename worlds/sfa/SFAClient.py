@@ -45,11 +45,6 @@ from .game_flags import (
     CC_GOLD_BARS_USED,
     DINO_CAVE,
     DIM_OBJGROUP_VALUE,
-    CC_OFP2_SHARPCLAW_DOOR,
-    CC_OFP2_WALL_NEAR,
-    CC_OFP2_WALL_FAR,
-    CC_OFP2_PRESSURE,
-    CC_OFP2_PORTAL_USED,
     STARTING_FLAGS,
     TRICKY_FOOD_COUNT,
 )
@@ -1167,41 +1162,14 @@ async def set_starting_flags(ctx: SFAContext) -> None:
 
 
 def _prepare_cape_claw_waterfall_state(ctx: SFAContext, map_value: int) -> None:
-    if map_value == CAPE_CLAW_ID:
+    if map_value in (CAPE_CLAW_ID, MAIN_MENU_ID):
         return
-    checked = ctx.checked_locations | ctx.locations_checked
-    water1_loc = LOCATION_ANY["OFP: Insert Water SpellStone 1"]
-    if water1_loc.id in checked:
-        return
-    hightop_loc = LOCATION_ANY["CC: Give HighTop Gold Bars"]
-    desired_act = 2 if hightop_loc.id in checked else 1
+    desired_act = 2
     current_act = CC_ACT_GAMEBIT.get_value()
     if current_act == desired_act:
         return
     CC_ACT_GAMEBIT.set_value(desired_act)
-    logger.info(
-        "Cape Claw progression: HighTop Gold Bars %s; prepared act %d for next entry.",
-        "complete" if desired_act == 2 else "not complete",
-        desired_act,
-    )
-
-
-def _arm_ofp2_after_safe_exit(ctx: SFAContext, entered_map: int, from_map: int) -> None:
-    if from_map != CAPE_CLAW_ID or entered_map != LIGHTFOOT_VILLAGE_ID:
-        return
-    water1_loc = LOCATION_ANY["OFP: Insert Water SpellStone 1"]
-    if water1_loc.id not in ctx.checked_locations | ctx.locations_checked:
-        return
-    if CC_OFP2_PORTAL_USED.get_bit():
-        return
-    CC_ACT_GAMEBIT.set_value(2)
-    CC_OFP2_SHARPCLAW_DOOR.set_bit(True)
-    CC_OFP2_WALL_NEAR.set_bit(False)
-    CC_OFP2_WALL_FAR.set_bit(False)
-    CC_OFP2_PRESSURE.set_bit(False)
-    logger.info(
-        "OFP1 safely exited into outside LFV: armed Cape Claw OFP2 route for the next visit (CC2 collectibles preserved)."
-    )
+    logger.info("Cape Claw: prepared act 2 for the next visit.")
 
 
 def _arm_k2_warpstone_scarab_bag_reward(ctx: SFAContext, entered_map: int) -> None:
@@ -1269,7 +1237,6 @@ async def native_map_watcher(ctx: SFAContext) -> None:
         _arm_k2_warpstone_scarab_bag_reward(ctx, map_value)
         if previous != MAGIC_CAVE_ID:
             _safeguard_thorntail_hollow_act(ctx, map_value)
-        _arm_ofp2_after_safe_exit(ctx, map_value, previous)
         await ctx.hooks.run_map_transition(map_value, previous)
         ctx.stored_map = map_value
         logger.info("Foxhollow map transition %02X -> %02X", previous, map_value)

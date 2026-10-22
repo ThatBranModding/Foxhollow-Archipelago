@@ -59,3 +59,11 @@ Item appearances share the renderer with Play as Krystal and use the current map
 After the post-placement exit teleport arrives outside a Force Point Temple, placing its first SpellStone prepares act 2 for the next visit. Fire and Ocean use the same rule without changing the act during placement or awarding the second placement. Re-entering also repairs older saves left in act 1 after their first placement.
 
 Force Point recovery also handles loading a save directly at the temple entrance, including when the AP client connects after the area has loaded. Previously completed first placements prepare act 2 and refresh the native entrance objects.
+
+# Cape Claw main and temporary acts
+
+Cape Claw starts in act 2. After the first Ocean SpellStone placement, leaving Cape Claw prepares act 3 for the next visit; the second placement keeps that later state. Its local act-1 zones capture and restore the interrupted act instead of forcing act 2. The former act-2 Ocean entrance workaround is removed. The waterfall Fire Gem check retains its own water-level event and is never completed by this routing.
+
+# Reusable Ocean entrance and Cape Claw water state
+
+Cape Claw now keeps act 2 as its main act for both Ocean visits. Existing local act-1 zones still restore their interrupted act. Once the original Ocean entrance is opened and Water SpellStone 1 is placed, it can be reused for the second visit. Return entry restores the three temple object groups disabled by the exit sequence without clearing other groups or puzzle progress. The waterfall Fire Gem check controls its normal water event: premature flood/completion flags are suppressed and repaired while that check remains incomplete. No check or Fire Gem is granted by the repair.

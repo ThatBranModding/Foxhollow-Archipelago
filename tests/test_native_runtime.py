@@ -28,6 +28,36 @@ class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
         for data in backend.banks.values():
             data[:] = bytes(len(data))
 
+    async def test_cape_claw_base_act_stays_two_for_both_ocean_visits(self):
+        first = client.LOCATION_ANY["OFP: Insert Water SpellStone 1"].id
+        second = client.LOCATION_ANY["OFP: Insert Water SpellStone 2"].id
+        hightop = client.LOCATION_ANY["CC: Give HighTop Gold Bars"].id
+        waterfall = client.LOCATION_ANY["CC: Fire Gem behind Waterfall"].id
+        room_flags = [GameBit(offset) for offset in (0x257, 0x258, 0x25F, 0x267, 0x269)]
+        for flag in room_flags:
+            flag.set_bit(False)
+        context = SimpleNamespace(checked_locations=set(), locations_checked=set())
+        cases = ((set(), 2), ({hightop}, 2), ({first}, 2), ({first, second}, 2), ({second}, 2))
+        for checked, expected in cases:
+            context.checked_locations = checked.copy()
+            client.CC_ACT_GAMEBIT.set_value(1)
+            client._prepare_cape_claw_waterfall_state(context, client.CAPE_CLAW_ID)
+            self.assertEqual(client.CC_ACT_GAMEBIT.get_value(), 1)
+            client._prepare_cape_claw_waterfall_state(context, client.MAIN_MENU_ID)
+            self.assertEqual(client.CC_ACT_GAMEBIT.get_value(), 1)
+            client._prepare_cape_claw_waterfall_state(context, client.LIGHTFOOT_VILLAGE_ID)
+            self.assertEqual(client.CC_ACT_GAMEBIT.get_value(), expected)
+            self.assertEqual(context.checked_locations, checked)
+            self.assertNotIn(waterfall, context.checked_locations | context.locations_checked)
+            self.assertFalse(any(flag.get_bit() for flag in room_flags))
+        context.checked_locations = set()
+        context.locations_checked = {first}
+        client.CC_ACT_GAMEBIT.set_value(2)
+        client._prepare_cape_claw_waterfall_state(context, client.CAPE_CLAW_ID)
+        self.assertEqual(client.CC_ACT_GAMEBIT.get_value(), 2)
+        client._prepare_cape_claw_waterfall_state(context, client.WORLD_MAP_ID)
+        self.assertEqual(client.CC_ACT_GAMEBIT.get_value(), 2)
+
     async def test_walled_city_pickup_cannot_award_strength_gate_fuel_cells(self):
         table = client.LOCATION_TABLE
         left = table["SHW: Behind Strength Shrine Gate Fuel Cell Left"]
