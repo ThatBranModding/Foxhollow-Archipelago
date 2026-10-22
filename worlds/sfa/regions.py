@@ -152,7 +152,7 @@ def connect_regions(world: SFAWorld) -> None:
     world_map.connect(
         dim_entrance,
         "Fly to DarkIce Mines",
-        Has("DarkIce Mines Access") & Has("Fuel Cell", 5),
+        Has("DarkIce Mines Access"),
     )
 
     dim_entrance.connect(
@@ -207,7 +207,7 @@ def connect_regions(world: SFAWorld) -> None:
     world_map.connect(
         cloudrunner_fortress_landing,
         "Fly to CloudRunner Fortress",
-        Has("CloudRunner Fortress Access") & Has("Fuel Cell", 10),
+        Has("CloudRunner Fortress Access"),
     )
     cloudrunner_fortress_landing.connect(
         cloudrunner_fortress_prison, "Enter CloudRunner Fortress Prison", True_()
@@ -239,7 +239,7 @@ def connect_regions(world: SFAWorld) -> None:
     world_map.connect(
         walled_city,
         "Fly to Walled City",
-        Has("Walled City Access") & Has("Fuel Cell", 12),
+        Has("Walled City Access"),
     )
     sw_gate.connect(
         shw_krazoa4,
@@ -258,7 +258,7 @@ def connect_regions(world: SFAWorld) -> None:
     world_map.connect(
         dragon_rock,
         "Fly to Dragon Rock",
-        Has("Dragon Rock Access") & Has("Fuel Cell", 15),
+        Has("Dragon Rock Access"),
     )
     ofp_entrance.connect(
         ofp_second,

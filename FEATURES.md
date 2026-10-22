@@ -53,3 +53,7 @@ Native 0.0.116 / APWorld dev304 grants every map from the start in all shop mode
 Native 0.0.117 / APWorld dev305 previews scouted rewards on physical pickups and shop stock. Rewards for other players, including other SFA slots, use the colour Archipelago emblem. Local rewards use native game icons, including individual staff powers, the Tricky head and Sun/Moon Stones. Enabled shop descriptions show the reward and recipient. Scouting does not create hints. Pickup collision, prices, purchase checks and inventory ownership retain their existing rules. Native icon textures are released after they stop being used.
 
 Item appearances share the renderer with Play as Krystal and use the current map transform, including parented objects and matrix overrides. HD text and texture packs remain supported.
+
+# Fuel-free Arwing travel
+
+Flights require only the matching area access item. Fuel Cells have filler classification and no travel or progression requirement. The usual 42 Fuel Cells remain in the item pool and retain their inventory display. Dinosaur Planet Access remains a starting item; no random starting-area option is added. Existing item and location IDs are unchanged. New seeds use the new access-only rules with existing YAML files.

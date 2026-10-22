@@ -209,11 +209,7 @@ def create_all_items(world: SFAWorld) -> None:
         else:
             itempool.append(world.create_item(name))
 
-    for index in range(42):
-        fuel_cell = world.create_item("Fuel Cell")
-        if index >= 15:
-            fuel_cell.classification = ItemClassification.useful
-        itempool.append(fuel_cell)
+    itempool.extend(world.create_item("Fuel Cell") for _ in range(42))
 
     itempool.append(world.create_item("MP Upgrade"))
     itempool.append(world.create_item("MP Upgrade"))
@@ -656,7 +652,7 @@ FILLER_ITEMS: dict[str, SFAItemData] = {
         1001,
         "Fuel Cell",
         GameBit(0x0935, bit_size=8),
-        ItemClassification.progression,
+        ItemClassification.filler,
         max_count=255,
     ),
     "Health Refill": SFAResourceItemData(
