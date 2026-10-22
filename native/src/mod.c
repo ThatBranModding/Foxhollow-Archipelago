@@ -66,6 +66,7 @@ static int g_bossScope = 0;
 static int g_redeyeDefeated = 0, g_drakorDefeated = 0, g_androssDefeated = 0;
 static unsigned g_progressEvents;
 static int g_forcepointExitTemple = -1, g_forcepointExitDestination = -1;
+static int g_forcepointRecoveryPending = 1, g_forcepointLoadedPlacements = -1;
 static int g_planetFlightArrivalScope;
 static const int g_progressBits[13] = {0x311, 0xBC3, 0x564, 0x7AE, 0x4E9, 0x5F3, 0x63C,
                                        0x5F4, 0x29A, 0x8A0, 0xC70, 0xCB5, 0xCB7};
@@ -2676,9 +2677,28 @@ static void prepare_forcepoint_act(int map) {
         set_map_act(map, 2);
 }
 static void process_forcepoint_acts(void) {
-    if (!nav_is_safe() || navigation_busy() || (g_assetInFlight && *g_assetInFlight))
+    int map = runtime_map();
+    if (map <= 0 || map == 0x3F) {
+        g_forcepointRecoveryPending = 1;
+        g_forcepointLoadedPlacements = -1;
         return;
-    if (g_forcepointExitTemple < 0 || runtime_map() != g_forcepointExitDestination)
+    }
+    if (!ap_player_is_fox() || !g_orig_mainGetBit)
+        return;
+    if (g_forcepointLoadedPlacements < 0)
+        g_forcepointLoadedPlacements = (g_orig_mainGetBit(g_progressBits[4]) ? 1 : 0) |
+                                       (g_orig_mainGetBit(g_progressBits[5]) ? 2 : 0);
+    if (!g_routingEnabled || !nav_is_safe() || navigation_busy() ||
+        (g_assetInFlight && *g_assetInFlight))
+        return;
+    if (g_forcepointRecoveryPending) {
+        if (g_forcepointLoadedPlacements & 1)
+            prepare_forcepoint_act(0x04);
+        if (g_forcepointLoadedPlacements & 2)
+            prepare_forcepoint_act(0x32);
+        g_forcepointRecoveryPending = 0;
+    }
+    if (g_forcepointExitTemple < 0 || map != g_forcepointExitDestination)
         return;
     prepare_forcepoint_act(g_forcepointExitTemple);
     g_forcepointExitTemple = g_forcepointExitDestination = -1;
@@ -2744,6 +2764,8 @@ static void disconnect_client(void) {
     g_routingConfigured = 0;
     g_routingLastMap = -1;
     g_forcepointExitTemple = g_forcepointExitDestination = -1;
+    g_forcepointRecoveryPending = 1;
+    g_forcepointLoadedPlacements = -1;
     runtime_features_disconnect();
 }
 static void flush_output(void) {
@@ -3541,7 +3563,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.124\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.125\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4240,7 +4262,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.124\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.125\"}");
         }
         return;
     }
@@ -4497,14 +4519,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     appearance_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.124 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.125 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.124: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.125: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
@@ -4566,6 +4588,8 @@ FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
     g_redeyeDefeated = g_drakorDefeated = g_androssDefeated = g_bossScope = 0;
     g_progressEvents = 0;
     g_forcepointExitTemple = g_forcepointExitDestination = -1;
+    g_forcepointRecoveryPending = 1;
+    g_forcepointLoadedPlacements = -1;
     g_planetFlightArrivalScope = 0;
     g_orig_arwarwingSeq = 0;
     g_upgradeChecked = g_upgradeEvents = 0;

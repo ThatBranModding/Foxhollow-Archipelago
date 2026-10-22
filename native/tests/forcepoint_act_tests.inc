@@ -25,6 +25,8 @@ static void test_forcepoint_acts(void) {
     g_orig_warpToMap = warp;
     g_orig_loadMapAndParent = load_map;
     g_routingEnabled = 1;
+    g_forcepointRecoveryPending = 0;
+    g_forcepointLoadedPlacements = 0;
     const int temples[] = {0x04, 0x32};
     const int placed[] = {0x4E9, 0x5F3};
     const int secondPlaced[] = {0x63C, 0x5F4};
@@ -117,4 +119,72 @@ static void test_forcepoint_acts(void) {
     tab_map = savedTab;
     warp_count = savedWarps;
     last_warp = savedLastWarp;
+}
+
+static void test_forcepoint_save_load_without_entry_hook(void) {
+    int savedMap = current_map, savedPending = pending_map;
+    int savedRouting = g_routingEnabled;
+    uint32_t (*savedGet)(int) = g_orig_mainGetBit;
+    int (*savedSequence)(void) = g_getCurSeqNo;
+    unsigned char *savedStreaming = g_mapStreamingDeferred;
+    unsigned char streaming = 0;
+    configure_game();
+    g_orig_mainGetBit = get_bit;
+    g_getCurSeqNo = get_test_sequence;
+    g_mapStreamingDeferred = &streaming;
+    save_data[0x20] = 1;
+    loaded = 0;
+    process_forcepoint_acts();
+    loaded = 1;
+    test_sequence = 0;
+    reload_flag = load_flag = unload_flag = in_flight = 0;
+    g_forcepointExitTemple = g_forcepointExitDestination = -1;
+    const int maps[] = {4, 0x32, 0x12, 0x1D};
+    const int temples[] = {4, 0x32, 4, 0x32};
+    const int firstPlaced[] = {0x4E9, 0x5F3, 0x4E9, 0x5F3};
+    const int secondPlaced[] = {0x63C, 0x5F4, 0x63C, 0x5F4};
+    unsigned char oldActs[sizeof(acts)];
+    uint32_t oldBits[sizeof(bits) / sizeof(bits[0])];
+    memcpy(oldActs, acts, sizeof(acts));
+    memcpy(oldBits, bits, sizeof(bits));
+    for (int index = 0; index < 4; ++index) {
+        loaded = 0;
+        process_forcepoint_acts();
+        loaded = 1;
+        current_map = pending_map = maps[index];
+        acts[temples[index]] = 1;
+        bits[firstPlaced[index]] = 1;
+        bits[secondPlaced[index]] = 0;
+        g_routingEnabled = 0;
+        process_forcepoint_acts();
+        CHECK(acts[temples[index]] == 1);
+        g_routingEnabled = 1;
+        test_sequence = 1;
+        process_forcepoint_acts();
+        CHECK(acts[temples[index]] == 1);
+        test_sequence = 0;
+        streaming = 0;
+        process_forcepoint_acts();
+        CHECK(acts[temples[index]] == 2 && streaming == 1);
+        CHECK(bits[firstPlaced[index]] == 1 && bits[secondPlaced[index]] == 0);
+    }
+    loaded = 0;
+    process_forcepoint_acts();
+    loaded = 1;
+    current_map = pending_map = 4;
+    acts[4] = 1;
+    bits[0x4E9] = 0;
+    process_forcepoint_acts();
+    CHECK(acts[4] == 1);
+    bits[0x4E9] = 1;
+    process_forcepoint_acts();
+    CHECK(acts[4] == 1);
+    memcpy(acts, oldActs, sizeof(acts));
+    memcpy(bits, oldBits, sizeof(bits));
+    g_mapStreamingDeferred = savedStreaming;
+    g_orig_mainGetBit = savedGet;
+    g_getCurSeqNo = savedSequence;
+    g_routingEnabled = savedRouting;
+    current_map = savedMap;
+    pending_map = savedPending;
 }

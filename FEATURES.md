@@ -57,3 +57,5 @@ Item appearances share the renderer with Play as Krystal and use the current map
 # Force Point Temple act progression
 
 After the post-placement exit teleport arrives outside a Force Point Temple, placing its first SpellStone prepares act 2 for the next visit. Fire and Ocean use the same rule without changing the act during placement or awarding the second placement. Re-entering also repairs older saves left in act 1 after their first placement.
+
+Force Point recovery also handles loading a save directly at the temple entrance, including when the AP client connects after the area has loaded. Previously completed first placements prepare act 2 and refresh the native entrance objects.
