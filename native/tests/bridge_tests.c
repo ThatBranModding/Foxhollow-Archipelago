@@ -3200,7 +3200,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.121"));
+    CHECK(strstr(response, "0.0.123"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3848,6 +3848,8 @@ static void test_item_appearances(void) {
     g_orig_appearanceModel = 0;
 }
 
+#include "moon_seed_combat_tests.inc"
+
 int main(void) {
     FhModHost host = {0};
     FhMod *mod = (FhMod *)&host;
@@ -3955,6 +3957,7 @@ int main(void) {
     test_staff_pedestals();
     test_boss_events();
     test_gameplay_progress_is_separate_from_ap_checks();
+    test_moon_seed_planting_and_flame_during_combat();
     fh_mod_shutdown(mod);
     CHECK(removed == 1 && g_listen == INVALID_SOCKET && !g_host && !g_routingEnabled);
     CHECK(fh_mod_initialize(mod, &host) == FH_MOD_OK);
