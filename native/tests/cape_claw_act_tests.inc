@@ -139,13 +139,13 @@ static void test_open_ocean_entrance_can_be_reused_for_water_two(void) {
     ocean_return_groups = 1u << 11;
     acts[0x32] = 1;
     bits[0x162] = 0;
-    bits[0x5F3] = 1;
+    bits[0x5F3] = 0;
     bits[0x5F4] = 0;
-    prepare_ocean_return_route();
+    prepare_forcepoint_return_route(0x32);
     CHECK(acts[0x32] == 1 && ocean_return_groups == (1u << 11));
     bits[0x162] = 1;
     bits[0x5F3] = 0;
-    prepare_ocean_return_route();
+    prepare_forcepoint_return_route(0x32);
     CHECK(acts[0x32] == 1 && ocean_return_groups == (1u << 11));
     bits[0x5F3] = 1;
     CHECK(hook_loadMapAndParent(0x32) == 0x32);
@@ -153,19 +153,19 @@ static void test_open_ocean_entrance_can_be_reused_for_water_two(void) {
     CHECK(bits[0x162] == 1 && bits[0x5F3] == 1 && bits[0x5F4] == 0);
     for (int visit = 0; visit < 3; ++visit) {
         ocean_return_groups = 1u << 11;
-        prepare_ocean_return_route();
+        prepare_forcepoint_return_route(0x32);
         CHECK(ocean_return_groups == ((1u << 11) | 0xE0));
     }
     bits[0x5F4] = 1;
-    prepare_ocean_return_route();
+    prepare_forcepoint_return_route(0x32);
     CHECK(acts[0x32] == 2 && bits[0x5F4] == 1);
     ocean_return_groups = 0;
     g_routingEnabled = 0;
-    prepare_ocean_return_route();
+    prepare_forcepoint_return_route(0x32);
     CHECK(ocean_return_groups == 0);
     g_routingEnabled = 1;
     save_data[0x20] = 0;
-    prepare_ocean_return_route();
+    prepare_forcepoint_return_route(0x32);
     CHECK(ocean_return_groups == 0);
     save_data[0x20] = 1;
     g_orig_mainGetBit = savedGet;

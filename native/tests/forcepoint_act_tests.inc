@@ -10,12 +10,14 @@ static void test_forcepoint_acts(void) {
     void (*savedWarp)(int, signed char) = g_orig_warpToMap;
     int (*savedSequence)(void) = g_getCurSeqNo;
     int (*savedLoad)(int) = g_orig_loadMapAndParent;
+    void (*savedGroups)(int, int, int) = g_SaveGame_gplaySetObjGroupStatus;
     unsigned char savedCharacter = save_data[0x20];
     unsigned char savedActs[sizeof(acts)];
     uint32_t savedBits[sizeof(bits) / sizeof(bits[0])];
     memcpy(savedActs, acts, sizeof(acts));
     memcpy(savedBits, bits, sizeof(bits));
     configure_game();
+    g_SaveGame_gplaySetObjGroupStatus = 0;
     save_data[0x20] = 1;
     loaded = 1;
     reload_flag = load_flag = unload_flag = in_flight = 0;
@@ -41,7 +43,8 @@ static void test_forcepoint_acts(void) {
         bits[secondPlaced[index]] = 1;
         current_map = pending_map = destinations[index];
         prepare_map_entry(temple);
-        CHECK(acts[temple] == 1);
+        CHECK(acts[temple] == 2);
+        acts[temple] = 1;
         bits[secondPlaced[index]] = 0;
         current_map = pending_map = temple;
         tab_map = destinations[index];
@@ -112,6 +115,7 @@ static void test_forcepoint_acts(void) {
     g_orig_warpToMap = savedWarp;
     g_getCurSeqNo = savedSequence;
     g_orig_loadMapAndParent = savedLoad;
+    g_SaveGame_gplaySetObjGroupStatus = savedGroups;
     save_data[0x20] = savedCharacter;
     g_routingEnabled = savedRouting;
     current_map = savedMap;

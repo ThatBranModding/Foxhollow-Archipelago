@@ -67,3 +67,7 @@ Cape Claw starts in act 2. After the first Ocean SpellStone placement, leaving C
 # Reusable Ocean entrance and Cape Claw water state
 
 Cape Claw now keeps act 2 as its main act for both Ocean visits. Existing local act-1 zones still restore their interrupted act. Once the original Ocean entrance is opened and Water SpellStone 1 is placed, it can be reused for the second visit. Return entry restores the three temple object groups disabled by the exit sequence without clearing other groups or puzzle progress. The waterfall Fire Gem check controls its normal water event: premature flood/completion flags are suppressed and repaired while that check remains incomplete. No check or Fire Gem is granted by the repair.
+
+# Permanent Force Point entrance access
+
+Once opened, both Force Point entrance gates stay open after either SpellStone hand-in. Older saves with completed hand-ins recover their entrance gate. Returning after the second placement restores the usable second temple act and its entry object groups without resetting puzzle completion or granting another SpellStone. Initial unopened entrances retain their normal opening requirements.
