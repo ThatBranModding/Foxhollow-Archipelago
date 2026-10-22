@@ -53,3 +53,7 @@ Native 0.0.116 / APWorld dev304 grants every map from the start in all shop mode
 Native 0.0.117 / APWorld dev305 previews scouted rewards on physical pickups and shop stock. Rewards for other players, including other SFA slots, use the colour Archipelago emblem. Local rewards use native game icons, including individual staff powers, the Tricky head and Sun/Moon Stones. Enabled shop descriptions show the reward and recipient. Scouting does not create hints. Pickup collision, prices, purchase checks and inventory ownership retain their existing rules. Native icon textures are released after they stop being used.
 
 Item appearances share the renderer with Play as Krystal and use the current map transform, including parented objects and matrix overrides. HD text and texture packs remain supported.
+
+# Force Point Temple act progression
+
+After the post-placement exit teleport arrives outside a Force Point Temple, placing its first SpellStone prepares act 2 for the next visit. Fire and Ocean use the same rule without changing the act during placement or awarding the second placement. Re-entering also repairs older saves left in act 1 after their first placement.

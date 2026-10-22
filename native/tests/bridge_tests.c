@@ -3200,7 +3200,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.121"));
+    CHECK(strstr(response, "0.0.124"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3848,6 +3848,8 @@ static void test_item_appearances(void) {
     g_orig_appearanceModel = 0;
 }
 
+#include "forcepoint_act_tests.inc"
+
 int main(void) {
     FhModHost host = {0};
     FhMod *mod = (FhMod *)&host;
@@ -3914,6 +3916,7 @@ int main(void) {
     test_kp_warpstone_priority_and_final_safeguards();
     test_k5_warpstone_native_transit_handoff();
     test_native_flight_preload_and_warp_share_route();
+    test_forcepoint_acts();
     test_routing();
     test_endgame_goal_policy();
     test_navigation();

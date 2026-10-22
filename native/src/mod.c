@@ -65,6 +65,7 @@ static void logi(const char *s);
 static int g_bossScope = 0;
 static int g_redeyeDefeated = 0, g_drakorDefeated = 0, g_androssDefeated = 0;
 static unsigned g_progressEvents;
+static int g_forcepointExitTemple = -1, g_forcepointExitDestination = -1;
 static int g_planetFlightArrivalScope;
 static const int g_progressBits[13] = {0x311, 0xBC3, 0x564, 0x7AE, 0x4E9, 0x5F3, 0x63C,
                                        0x5F4, 0x29A, 0x8A0, 0xC70, 0xCB5, 0xCB7};
@@ -2101,6 +2102,25 @@ static int galdon_exit_warp(int map, int warp) {
     return g_routingEnabled && ap_player_is_fox() && galdon_check_complete() &&
            ((map == 0x1B && warp == 0x5C) || (map == 0x1C && warp == 0x37));
 }
+static void track_forcepoint_exit(int warp) {
+    if (!g_routingEnabled || !ap_player_is_fox() || !g_orig_mainGetBit)
+        return;
+    int map = runtime_map(), temple = -1, placedBit = -1;
+    if (warp == 0x7C && (map == 0x04 || map == 0x46)) {
+        temple = 0x04;
+        placedBit = g_progressBits[4];
+    } else if (warp == 0x73 && map == 0x32) {
+        temple = 0x32;
+        placedBit = g_progressBits[5];
+    }
+    if (temple < 0 || !g_orig_mainGetBit(placedBit))
+        return;
+    int destination = resolve_warptab_map(warp, 0, 0, 0, 0);
+    if (destination < 0 || destination == temple)
+        return;
+    g_forcepointExitTemple = temple;
+    g_forcepointExitDestination = destination;
+}
 static void hook_warpToMap(int warp, signed char transition) {
     trace_lifecycle("warpToMap", "ENTER", warp, transition);
     if (g_planetFlightArrivalScope > 0 && (warp == 0x22 || warp == 0x4E || warp == 0x6C) &&
@@ -2163,6 +2183,7 @@ static void hook_warpToMap(int warp, signed char transition) {
         }
         return;
     }
+    track_forcepoint_exit(warp);
     g_orig_warpToMap(warp, transition);
 }
 static void process_dim_exit(void) {
@@ -2640,9 +2661,32 @@ static void restore_tth_cave_group(int map) {
         }
     }
 }
+static void prepare_forcepoint_act(int map) {
+    if (!g_routingEnabled || !ap_player_is_fox() || !g_getMapAct || !g_setMapAct ||
+        !g_orig_mainGetBit || g_getMapAct(map) != 1)
+        return;
+    int placedBit;
+    if (map == 0x04)
+        placedBit = g_progressBits[4];
+    else if (map == 0x32)
+        placedBit = g_progressBits[5];
+    else
+        return;
+    if (g_orig_mainGetBit(placedBit))
+        set_map_act(map, 2);
+}
+static void process_forcepoint_acts(void) {
+    if (!nav_is_safe() || navigation_busy() || (g_assetInFlight && *g_assetInFlight))
+        return;
+    if (g_forcepointExitTemple < 0 || runtime_map() != g_forcepointExitDestination)
+        return;
+    prepare_forcepoint_act(g_forcepointExitTemple);
+    g_forcepointExitTemple = g_forcepointExitDestination = -1;
+}
 static void prepare_map_entry(int map) {
     if (!ap_player_is_fox())
         return;
+    prepare_forcepoint_act(map);
     open_crf_entrance_gate(map);
     open_dim_entrance_gate(map);
     if (g_routingEnabled && map == 0x0D && g_setMapAct)
@@ -2699,6 +2743,7 @@ static void disconnect_client(void) {
     g_routingEnabled = 0;
     g_routingConfigured = 0;
     g_routingLastMap = -1;
+    g_forcepointExitTemple = g_forcepointExitDestination = -1;
     runtime_features_disconnect();
 }
 static void flush_output(void) {
@@ -3460,6 +3505,7 @@ static void handle_line(char *line) {
     }
     if (!strcmp(line, "reset_boss_events")) {
         g_progressEvents = 0;
+        g_forcepointExitTemple = g_forcepointExitDestination = -1;
         g_upgradeEvents = 0;
         g_upgradePolicyKnown = 0;
         g_redeyeDefeated = g_drakorDefeated = g_androssDefeated = 0;
@@ -3495,7 +3541,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.121\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.124\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4194,7 +4240,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.121\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.124\"}");
         }
         return;
     }
@@ -4451,14 +4497,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     appearance_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.121 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.124 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.121: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.124: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
@@ -4492,6 +4538,7 @@ FH_MOD_EXPORT void fh_mod_update(FhMod *mod) {
     process_pending_act_reload();
     if (nav_is_safe() && !navigation_busy())
         restore_tth_cave_group(runtime_map());
+    process_forcepoint_acts();
     process_region_routing();
     process_kp_diagnostic();
     process_group_refreshes();
@@ -4518,6 +4565,7 @@ FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
     g_hook_count = 0;
     g_redeyeDefeated = g_drakorDefeated = g_androssDefeated = g_bossScope = 0;
     g_progressEvents = 0;
+    g_forcepointExitTemple = g_forcepointExitDestination = -1;
     g_planetFlightArrivalScope = 0;
     g_orig_arwarwingSeq = 0;
     g_upgradeChecked = g_upgradeEvents = 0;
