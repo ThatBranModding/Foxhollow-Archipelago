@@ -1735,6 +1735,79 @@ static void test_all_spirit_release_zones_and_cached_modes(void) {
     current_map = pending_map = 0x1D;
 }
 
+static int k2_platform_prompt;
+static void k2_platform_fixture(GameObject *obj) {
+    unsigned char *state;
+    int16_t prompt;
+    memcpy(&state, (unsigned char *)obj + 0x100, sizeof(state));
+    memcpy(&prompt, state + 0x0C, sizeof(prompt));
+    k2_platform_prompt = state[0x13] == 2 && hook_mainGetBit(prompt);
+    if (k2_platform_prompt)
+        ((unsigned char *)obj)[0xF7] &= ~0x20;
+    else
+        ((unsigned char *)obj)[0xF7] |= 0x20;
+}
+static void test_k2_platform_after_midpoint_return(void) {
+    void (*saved_update)(GameObject *) = g_orig_spiritPlaceUpdate;
+    uint32_t (*saved_get)(int) = g_orig_mainGetBit;
+    int saved_map = current_map, saved_pending = pending_map, saved_act = acts[11];
+    unsigned char saved_character = save_data[0x20];
+    unsigned saved_owned = g_ownedSpirits, saved_released = g_releasedSpirits;
+    int saved_routing = g_routingEnabled, saved_policy = g_spiritPolicyKnown;
+    uint32_t saved_found = bits[0x1FC];
+    g_orig_spiritPlaceUpdate = k2_platform_fixture;
+    g_orig_mainGetBit = get_bit;
+    g_routingEnabled = g_spiritPolicyKnown = 1;
+    g_ownedSpirits = 124;
+    g_releasedSpirits = (1u << 4) | (1u << 5);
+    save_data[0x20] = 1;
+    bits[0x1FC] = 0;
+    unsigned char obj[0x110] = {0}, state[0x18] = {0};
+    unsigned char *ptr = state;
+    int16_t prompt = 0x1FC;
+    memcpy(obj + 0x100, &ptr, sizeof(ptr));
+    memcpy(state + 0x0C, &prompt, sizeof(prompt));
+    for (int visit = 0; visit < 3; ++visit) {
+        current_map = pending_map = 7;
+        CHECK(!hook_mainGetBit(0x1FC));
+        CHECK(kp_visit_act() == 2);
+        current_map = pending_map = 11;
+        acts[11] = 2;
+        state[0x13] = visit ? 2 : 5;
+        obj[0xF7] = visit ? 0x20 : 0x28;
+        hook_spiritPlaceUpdate(obj);
+        CHECK(k2_platform_prompt && !(obj[0xF7] & 0x28));
+        CHECK(!hook_mainGetBit(0x1FC) && !bits[0x1FC]);
+        CHECK(g_releasedSpirits == ((1u << 4) | (1u << 5)));
+    }
+    g_releasedSpirits |= 1u << 2;
+    hook_spiritPlaceUpdate(obj);
+    CHECK(!k2_platform_prompt && (obj[0xF7] & 0x20));
+    g_releasedSpirits &= ~(1u << 2);
+    g_ownedSpirits &= ~(1u << 2);
+    hook_spiritPlaceUpdate(obj);
+    CHECK(!k2_platform_prompt);
+    g_ownedSpirits |= 1u << 2;
+    save_data[0x20] = 0;
+    hook_spiritPlaceUpdate(obj);
+    CHECK(!k2_platform_prompt);
+    save_data[0x20] = 1;
+    g_routingEnabled = 0;
+    hook_spiritPlaceUpdate(obj);
+    CHECK(!k2_platform_prompt);
+    bits[0x1FC] = saved_found;
+    g_orig_spiritPlaceUpdate = saved_update;
+    g_orig_mainGetBit = saved_get;
+    current_map = saved_map;
+    pending_map = saved_pending;
+    acts[11] = saved_act;
+    save_data[0x20] = saved_character;
+    g_ownedSpirits = saved_owned;
+    g_releasedSpirits = saved_released;
+    g_routingEnabled = saved_routing;
+    g_spiritPolicyKnown = saved_policy;
+}
+
 static int warpstone_menu_fixture(void) {
     return 27;
 }
@@ -3127,7 +3200,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.120"));
+    CHECK(strstr(response, "0.0.121"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3837,6 +3910,7 @@ int main(void) {
     test_previous_wind_lifts_cannot_cancel_the_current_lift();
     test_kp_arwing_offers_an_early_world_map_exit();
     test_kp_midpoint_exit_needs_no_spirit_release();
+    test_k2_platform_after_midpoint_return();
     test_kp_warpstone_priority_and_final_safeguards();
     test_k5_warpstone_native_transit_handoff();
     test_native_flight_preload_and_warp_share_route();
@@ -3889,4 +3963,3 @@ int main(void) {
     puts("Bridge command, save, routing, navigation, socket and lifecycle tests passed.");
     return 0;
 }
-

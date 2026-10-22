@@ -238,6 +238,7 @@ static const uint32_t g_trialPads[5] = {0x2BA7, 0x46A40, 0x497F4, 0x4800C, 0x4A5
 static const int g_trialReleased[5] = {0x29A, 0x8A0, 0xC70, 0xCB5, 0xCB7};
 static const int g_trialReturnReady[5] = {0x29B, 0x8A2, 0xC71, 0xCB6, 0xCB8};
 static int g_transporterTrialScope = -1;
+static int g_k2ReleasePromptScope;
 static void (*g_orig_transporterInit)(GameObject *, void *);
 static void hook_transporterInit(GameObject *obj, void *placement) {
     int previous = g_transporterTrialScope;
@@ -511,6 +512,8 @@ static uint32_t hook_mainGetBit(int bit) {
     }
     if (map == 0 || map == 0x3F || !ap_player_is_fox())
         return g_orig_mainGetBit(bit);
+    if (g_k2ReleasePromptScope && bit == 0x1FC)
+        return ap_spirit_available(0);
     if (bit == 0xF44 && map == 0x0B && g_routingEnabled && ap_player_is_fox())
         return 1;
     if ((bit == 0xE53 || bit == 0xA94 || bit == 0xA98 || bit == 0xA99) &&
@@ -1518,16 +1521,25 @@ static void materialize_kp_spirit(int act) {
 
 static void (*g_orig_spiritPlaceUpdate)(GameObject *);
 static void hook_spiritPlaceUpdate(GameObject *obj) {
+    int previous = g_k2ReleasePromptScope;
+    g_k2ReleasePromptScope = 0;
     if (obj && g_routingEnabled && g_spiritPolicyKnown && ap_player_is_fox() &&
         runtime_map() == 0x0B && g_getMapAct) {
         unsigned char *state;
         memcpy(&state, (unsigned char *)obj + 0x100, sizeof(state));
-        if (state && state[0x13] != g_getMapAct(0x0B)) {
-            state[0x13] = g_getMapAct(0x0B);
-            ((unsigned char *)obj)[0xF7] &= 0xF7;
+        if (state) {
+            int act = g_getMapAct(0x0B);
+            int16_t prompt;
+            memcpy(&prompt, state + 0x0C, sizeof(prompt));
+            if (state[0x13] != act) {
+                state[0x13] = (unsigned char)act;
+                ((unsigned char *)obj)[0xF7] &= 0xF7;
+            }
+            g_k2ReleasePromptScope = act == 2 && prompt == 0x1FC;
         }
     }
     g_orig_spiritPlaceUpdate(obj);
+    g_k2ReleasePromptScope = previous;
 }
 
 static int g_spiritAct = 0, g_spiritFrames = 0;
@@ -3483,7 +3495,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.120\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.121\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4182,7 +4194,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.120\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.121\"}");
         }
         return;
     }
@@ -4439,14 +4451,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     appearance_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.120 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.121 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.120: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.121: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
