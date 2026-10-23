@@ -2073,6 +2073,7 @@ static void hook_targetReticle(GameObject *fallback, int unused, unsigned arg2, 
     g_orig_targetReticle(fallback, unused, arg2, arg3, arg4, arg5);
     memcpy((unsigned char *)target + 0xB0, &original, sizeof(original));
 }
+#include "moon_seed_combat.inc"
 static void hook_targetFeedback(void) {
     g_orig_targetFeedback();
     finish_kp_arwing_marker_pose();
@@ -4629,6 +4630,13 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
         g_setTargetReticleOverride =
             (void (*)(GameObject *))host->symbolAddress(mod, "Camera_setTargetReticleOverride");
         g_cameraState = (void **)host->symbolAddress(mod, "gCamcontrolCamera");
+        g_seedGetObjectsOfType =
+            (GameObject * *(*)(int, int *)) host->symbolAddress(mod, "objGetAllOfType");
+        g_seedFindBestTarget = (GameObject * (*)(void *, GameObject *))
+                                   host->symbolAddress(mod, "camcontrol_findBestTarget");
+        g_seedTargetClassMask = (uint16_t *)host->symbolAddress(mod, "gCamcontrolTargetClassMask");
+        g_seedCameraMode = (int (*)(void))host->symbolAddress(mod, "Camera_getMode");
+        g_seedItemBeingUsed = (int (*)(int))host->symbolAddress(mod, "GameUI_isItemBeingUsed");
         g_targetReticle = (GameObject **)host->symbolAddress(mod, "gCamcontrolTargetReticle");
         g_setMoveProgress =
             (int (*)(GameObject *, float))host->symbolAddress(mod, "ObjAnim_SetMoveProgress");
@@ -4755,6 +4763,10 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
                        (void **)&g_orig_aIconTexture);
     install_trace_hook("camcontrol_updateTargetReticle", (void *)hook_targetReticle,
                        (void **)&g_orig_targetReticle);
+    install_trace_hook("Camera_update", (void *)hook_seedCameraUpdate,
+                       (void **)&g_orig_seedCameraUpdate);
+    install_trace_hook("trickyFindNearestUsableBaddie", (void *)hook_seedFindBaddie,
+                       (void **)&g_orig_seedFindBaddie);
     install_trace_hook("camcontrol_updateTargetFeedback", (void *)hook_targetFeedback,
                        (void **)&g_orig_targetFeedback);
     install_trace_hook("hudDrawButtons", (void *)hook_hudDrawButtons,
@@ -4958,6 +4970,13 @@ FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
     g_setMoveProgress = 0;
     g_orig_targetFeedback = 0;
     g_orig_targetReticle = 0;
+    g_seedGetObjectsOfType = 0;
+    g_seedFindBestTarget = 0;
+    g_seedTargetClassMask = 0;
+    g_seedCameraMode = 0;
+    g_seedItemBeingUsed = 0;
+    g_orig_seedFindBaddie = 0;
+    g_orig_seedCameraUpdate = 0;
     g_orig_aIconTexture = 0;
     g_showFuelCellTokenConfirmMenu = 0;
     g_pauseMenuGetTokenConfirmFlag = 0;

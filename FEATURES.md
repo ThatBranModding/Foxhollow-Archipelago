@@ -10,7 +10,7 @@ The K5 wind lift size fix
 
 # WarpStone spirit selection
 
-Native 0.0.108 provides a controller menu when choosing Krazoa Palace from the WarpStone's hand. It lists owned, unreleased K2–K5. Use the control stick or D-pad Up/Down, A to travel and B to cancel. Choosing K5 works while another spirit is still waiting for its release prerequisites. The existing K2–K4 arrivals and K5 Arwing arrival remain in use. A separate return-for-General-Scales choice remains available after K5 release until that check is completed. K6 is excluded and retains its WC2 endgame requirements. This native-only change works with existing seeds and uses the Overlay API for a fixed, borderless panel with highlighted rows and no window title bar. The panel does not capture controller input.
+Native 0.0.108 provides a controller menu when choosing Krazoa Palace from the WarpStone's hand. It lists owned, unreleased K2â€“K5. Use the control stick or D-pad Up/Down, A to travel and B to cancel. Choosing K5 works while another spirit is still waiting for its release prerequisites. The existing K2â€“K4 arrivals and K5 Arwing arrival remain in use. A separate return-for-General-Scales choice remains available after K5 release until that check is completed. K6 is excluded and retains its WC2 endgame requirements. This native-only change works with existing seeds and uses the Overlay API for a fixed, borderless panel with highlighted rows and no window title bar. The panel does not capture controller input.
 
 The chooser temporarily wraps the active WarpStone callback during sequence updates, so it can coexist with Cutscene Skip without requiring the WarpStone callback to have an exported name. It restores both callbacks before returning to the engine.
 
@@ -83,3 +83,6 @@ Crossing the Volcano Force Point doorway explicitly restores the exterior object
 Returning outside VFP restores doorway groups 1, 2 and 22 and disables interior group 3, correcting the reported 0x40000C state to exterior 0x400006 while preserving unrelated groups.
 
 VFP exterior groups also recover during ordinary safe gameplay updates near the outer doorway, without relying on a trigger crossing. The doorway position is retained if its anchor object unloads.
+# Fuel-free Arwing travel
+
+Flights require only the matching area access item. Fuel Cells have filler classification and no travel or progression requirement. The usual 42 Fuel Cells remain in the item pool and retain their inventory display. Dinosaur Planet Access remains a starting item; no random starting-area option is added. Existing item and location IDs are unchanged. New seeds use the new access-only rules with existing YAML files.

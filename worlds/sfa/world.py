@@ -26,7 +26,7 @@ class SFAWorld(World):
 
     game = "Star Fox Adventures"
 
-    data_version = 8
+    data_version = 9
 
     web = SFAWebWorld()
 

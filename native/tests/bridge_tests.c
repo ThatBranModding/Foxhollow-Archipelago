@@ -3851,6 +3851,7 @@ static void test_item_appearances(void) {
 #include "cape_claw_act_tests.inc"
 #include "forcepoint_act_tests.inc"
 #include "forcepoint_gate_tests.inc"
+#include "moon_seed_combat_tests.inc"
 
 int main(void) {
     FhModHost host = {0};
@@ -3971,6 +3972,7 @@ int main(void) {
     test_staff_pedestals();
     test_boss_events();
     test_gameplay_progress_is_separate_from_ap_checks();
+    test_moon_seed_planting_and_flame_during_combat();
     fh_mod_shutdown(mod);
     CHECK(removed == 1 && g_listen == INVALID_SOCKET && !g_host && !g_routingEnabled);
     CHECK(fh_mod_initialize(mod, &host) == FH_MOD_OK);
