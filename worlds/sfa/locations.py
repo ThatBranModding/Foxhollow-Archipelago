@@ -72,6 +72,16 @@ class SFALocationData:
 
 
 @dataclass
+class SFATimedLocationData(SFALocationData):
+
+    max_time: int = 65535
+
+    def is_checked(self) -> bool:
+
+        return 0 < self.game_bit.get_value() <= self.max_time
+
+
+@dataclass
 class SFAUpgradeLocationData(SFALocationData):
 
     linked_item: int = 0
@@ -531,7 +541,7 @@ LOCATION_ANY: dict[str, SFALocationData] = {
         True_(options=[OptionFilter(LightfootQuests, True)]),
         [SFALocationTags.SIDE_QUEST],
     ),
-    "LFV: Tracking Test": SFALocationData(
+    "LFV: Tracking Test": SFATimedLocationData(
         60,
         GameBit(0x0143, bit_size=16),
         SFARegion.LFV_MAIN,
@@ -542,8 +552,9 @@ LOCATION_ANY: dict[str, SFALocationData] = {
             options=[OptionFilter(LightfootQuests, True)],
         ),
         [SFALocationTags.SIDE_QUEST],
+        max_time=14999,
     ),
-    "LFV: Test of Strength": SFALocationData(
+    "LFV: Test of Strength": SFATimedLocationData(
         61,
         GameBit(0x010F, bit_size=16),
         SFARegion.LFV_MAIN,

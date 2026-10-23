@@ -28,6 +28,56 @@ class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
         for data in backend.banks.values():
             data[:] = bytes(len(data))
 
+    async def test_lightfoot_results_use_full_recorded_times(self):
+        tracking = client.LOCATION_TABLE["LFV: Tracking Test"]
+        strength = client.LOCATION_TABLE["LFV: Test of Strength"]
+        cases = (
+            (tracking, ((0, False), (8548, True), (8549, True), (14999, True),
+                        (15000, False), (15001, False), (65535, False))),
+            (strength, ((0, False), (198, True), (199, True), (200, True))),
+        )
+        for location, times in cases:
+            for value, expected in times:
+                with self.subTest(location=location.id, time=value):
+                    location.game_bit.set_value(value)
+                    backend.writes.clear()
+                    self.assertEqual(location.is_checked(), expected)
+                    self.assertEqual(location.game_bit.get_value(), value)
+                    self.assertFalse(backend.writes)
+
+    async def test_lightfoot_saved_results_send_without_replaying(self):
+        tracking = client.LOCATION_TABLE["LFV: Tracking Test"]
+        strength = client.LOCATION_TABLE["LFV: Test of Strength"]
+        context = SimpleNamespace(
+            server_locations={tracking.id, strength.id},
+            locations_checked=set(),
+            checked_locations=set(),
+            received_items_id=[],
+            foxhollow_state={"pickup_events": 0},
+            send_msgs=AsyncMock(),
+        )
+        backend.state.update(runtime_map=10, pending_map=10, map_loaded=1, seq=0)
+        with patch.object(client, "_persist_pending_checks"), patch.object(
+            client, "_wait_cutscene_end", AsyncMock()
+        ), patch.object(client, "sync_player_state"):
+            await client.locations_watcher(context)
+            self.assertFalse(context.locations_checked)
+            tracking.game_bit.set_value(15001)
+            await client.locations_watcher(context)
+            self.assertFalse(context.locations_checked)
+            tracking.game_bit.set_value(8548)
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {tracking.id})
+            strength.game_bit.set_value(200)
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {tracking.id, strength.id})
+            context.checked_locations.update(context.locations_checked)
+            context.send_msgs.reset_mock()
+            await client.locations_watcher(context)
+            self.assertFalse(context.send_msgs.called)
+            self.assertEqual(tracking.game_bit.get_value(), 8548)
+            self.assertEqual(strength.game_bit.get_value(), 200)
+
     async def test_cape_claw_base_act_stays_two_for_both_ocean_visits(self):
         first = client.LOCATION_ANY["OFP: Insert Water SpellStone 1"].id
         second = client.LOCATION_ANY["OFP: Insert Water SpellStone 2"].id

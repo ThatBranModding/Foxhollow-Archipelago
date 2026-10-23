@@ -86,3 +86,8 @@ VFP exterior groups also recover during ordinary safe gameplay updates near the 
 # Fuel-free Arwing travel
 
 Flights require only the matching area access item. Fuel Cells have filler classification and no travel or progression requirement. The usual 42 Fuel Cells remain in the item pool and retain their inventory display. Dinosaur Planet Access remains a starting item; no random starting-area option is added. Existing item and location IDs are unchanged. New seeds use the new access-only rules with existing YAML files.
+
+
+# LightFoot test completion
+
+Tracking Test and Test of Strength read their full 16-bit saved results. Tracking requires a nonzero time below 2 minutes 30 seconds; Strength requires a recorded win time. Saved passing results are recognised after reconnecting without replaying either challenge. IDs and generation requirements are unchanged.
