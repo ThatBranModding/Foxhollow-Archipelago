@@ -1,8 +1,9 @@
 {
   "game": "Star Fox Adventures",
   "minimum_ap_version": "0.6.8",
-  "world_version": "0.2.14-dev304",
+  "world_version": "0.2.17",
   "authors": [
     "ThatBran"
-  ]
+  ],
+  "compatible_version": 7
 }

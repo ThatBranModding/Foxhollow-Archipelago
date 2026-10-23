@@ -11,7 +11,7 @@ from rule_builder.rules import Has, HasAll, HasAllCounts, HasAny, Rule, True_
 from .addresses import T0_ADDRESS, T1_ADDRESS
 from .bit_helper import GameBit
 from .constants import SFAEvent, SFAFullGameEvent
-from .items import ITEM_STAFF
+from .items import ITEM_STAFF, UT_GLITCH_LOGIC
 from .options import LightfootQuests
 from .regions import SFARegion
 from .rules import GoalRequirements, CanBuy, CanExplodeBombPlant, CanGoDarkRoom, CanGrowMoonSeed
@@ -851,13 +851,22 @@ LOCATION_FUEL_CELL: dict[str, SFALocationData] = {
         172, GameBit(0x0981), SFARegion.VFP_SECOND, True_()
     ),
     "CC: Transition Bottom Platform Fuel Cell": SFALocationData(
-        152, GameBit(0x0983), SFARegion.CC_TRANSITION, Has("Staff Booster")
+        152,
+        GameBit(0x0983),
+        SFARegion.CC_TRANSITION,
+        Has("Staff Booster") | Has(UT_GLITCH_LOGIC),
     ),
     "CC: Transition Bottom Waterfall Fuel Cell": SFALocationData(
-        153, GameBit(0x0982), SFARegion.CC_TRANSITION, Has("Staff Booster")
+        153,
+        GameBit(0x0982),
+        SFARegion.CC_TRANSITION,
+        Has("Staff Booster") | Has(UT_GLITCH_LOGIC),
     ),
     "CC: Transition Bottom Weeds Fuel Cell": SFALocationData(
-        154, GameBit(0x0986), SFARegion.CC_TRANSITION, Has("Staff Booster")
+        154,
+        GameBit(0x0986),
+        SFARegion.CC_TRANSITION,
+        Has("Staff Booster") | Has(UT_GLITCH_LOGIC),
     ),
     "CC: Drop from Bridge Fuel Cell": SFALocationData(
         155, GameBit(0x0964), SFARegion.CC_OPEN, True_()

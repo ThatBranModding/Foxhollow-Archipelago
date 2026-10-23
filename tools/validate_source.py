@@ -1,4 +1,5 @@
 import ast
+import re
 from pathlib import Path
 
 from check_foxhollow_release import check_manifests, read_json
@@ -13,6 +14,8 @@ def main():
         raise ValueError("Native version mismatch")
     if read_json(ROOT / "worlds/sfa/archipelago.json")["world_version"] != versions["apworld"]:
         raise ValueError("APWorld version mismatch")
+    if not re.fullmatch(r"\d+\.\d+\.\d+", versions["apworld"]):
+        raise ValueError("Archipelago requires a numeric three-part APWorld version")
     initializer = ast.parse((ROOT / "worlds/sfa/__init__.py").read_text())
     if len(initializer.body) != 1 or not isinstance(initializer.body[0], ast.ImportFrom):
         raise ValueError("The APWorld initializer must register only its world")

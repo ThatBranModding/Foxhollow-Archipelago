@@ -105,6 +105,9 @@ def main():
         manifest["compatibility"]["port"]["min"] = args.local_test_min
     (stage / "sfa-archipelago/mod.json").write_text(json.dumps(manifest, indent=2) + "\n")
     shutil.copytree(ROOT / "build/client-dist/sfa-client", stage / "sfa-archipelago/client")
+    assets = stage / "sfa-archipelago/assets"
+    assets.mkdir()
+    shutil.copy2(ROOT / "native/assets/ap-color.rgba8", assets / "ap-color.rgba8")
     executable = (
         stage
         / "sfa-archipelago/client"
@@ -120,6 +123,7 @@ def main():
         shutil.copy2(ROOT / name, licenses / name)
     shutil.copy2(ROOT / "client/runtime/LICENSE", licenses / "Archipelago-LICENSE")
     shutil.copy2(ROOT / "native/FOXHOLLOW-LICENSE", licenses / "Foxhollow-LICENSE")
+    shutil.copy2(ROOT / "native/assets/LICENSE.txt", licenses / "Archipelago-artwork-LICENSE.txt")
     collect_python_licenses(licenses / "python")
     for filename in ("LICENSE.txt", "LICENSE"):
         python_license = Path(sys.base_prefix) / filename

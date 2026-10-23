@@ -11,3 +11,5 @@ The overlay and shared multiplayer-chat headers are interface consumers. The ove
 Python dependency licenses are collected in `licenses/python` when packaging. PyInstaller's bootloader exception allows the bundled companion to retain its own license; the applicable notice and exception are included.
 
 Certifi provides Mozilla's CA certificate bundle for the companion's secure WebSocket connections. Its license is included under licenses/python/certifi in release packages.
+
+The colour Archipelago icon is copyright 2022 Krista Corkos and Christopher Wilson, licensed under Creative Commons Attribution-NonCommercial 4.0 International (https://creativecommons.org/licenses/by-nc/4.0/). Original assets and the supplied licence are in native/assets. The in-game texture is a resized, padded GX RGBA8 conversion of color-icon.png.

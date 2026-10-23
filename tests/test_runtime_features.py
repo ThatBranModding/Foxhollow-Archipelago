@@ -158,6 +158,33 @@ class FeatureLogicTests(unittest.TestCase):
         state.collect(world.create_item("Moon Stone"), prevent_sweep=True)
         self.assertTrue(moon.can_reach(state))
 
+    def test_cape_claw_transition_bottom_cells_allow_tracker_save_quit_route(self):
+        multiworld = build_world(104)
+        world = multiworld.worlds[1]
+        names = (
+            "CC: Transition Bottom Platform Fuel Cell",
+            "CC: Transition Bottom Waterfall Fuel Cell",
+            "CC: Transition Bottom Weeds Fuel Cell",
+        )
+        for cape_access, booster, glitched in itertools.product((False, True), repeat=3):
+            with self.subTest(cape_access=cape_access, booster=booster, glitched=glitched):
+                state = CollectionState(multiworld)
+                for name in ("Dinosaur Planet Access", "Staff", "Scarab Bag (Progressive)"):
+                    state.collect(world.create_item(name), prevent_sweep=True)
+                if cape_access:
+                    state.collect(world.create_item("Scarab Bag (Progressive)"), prevent_sweep=True)
+                if booster:
+                    state.collect(world.create_item("Staff Booster"), prevent_sweep=True)
+                if glitched:
+                    state.collect(world.create_item(UT_GLITCH_LOGIC), prevent_sweep=True)
+                for name in names:
+                    self.assertEqual(
+                        world.get_location(name).can_reach(state),
+                        cape_access and (booster or glitched),
+                        name,
+                    )
+        self.assertFalse(any(item.name == UT_GLITCH_LOGIC for item in multiworld.itempool))
+
     def test_vanilla_lightfoot_tree_code_is_tracker_glitch_access_only(self):
         for mode in ("vanilla", "ap_item", "always_open"):
             with self.subTest(mode=mode):

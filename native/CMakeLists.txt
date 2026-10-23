@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 if(APPLE AND NOT DEFINED CMAKE_OSX_ARCHITECTURES)
   set(CMAKE_OSX_ARCHITECTURES arm64 CACHE STRING "Target architecture")
 endif()
-project(sfa_archipelago VERSION 0.0.116 LANGUAGES C CXX)
+project(sfa_archipelago VERSION 0.0.123 LANGUAGES C CXX)
 
 if(WIN32)
   if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
@@ -48,7 +48,9 @@ if(APPLE)
 endif()
 add_custom_command(TARGET sfa_archipelago POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
-  "${CMAKE_CURRENT_SOURCE_DIR}/mod.json" "${MOD_OUTPUT_DIR}/mod.json")
+  "${CMAKE_CURRENT_SOURCE_DIR}/mod.json" "${MOD_OUTPUT_DIR}/mod.json"
+  COMMAND ${CMAKE_COMMAND} -E copy_directory
+  "${CMAKE_CURRENT_SOURCE_DIR}/assets" "${MOD_OUTPUT_DIR}/assets")
 
 include(CTest)
 if(BUILD_TESTING)
