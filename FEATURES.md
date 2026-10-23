@@ -10,7 +10,7 @@ The K5 wind lift size fix
 
 # WarpStone spirit selection
 
-Native 0.0.108 provides a controller menu when choosing Krazoa Palace from the WarpStone's hand. It lists owned, unreleased K2–K5. Use the control stick or D-pad Up/Down, A to travel and B to cancel. Choosing K5 works while another spirit is still waiting for its release prerequisites. The existing K2–K4 arrivals and K5 Arwing arrival remain in use. A separate return-for-General-Scales choice remains available after K5 release until that check is completed. K6 is excluded and retains its WC2 endgame requirements. This native-only change works with existing seeds and uses the Overlay API for a fixed, borderless panel with highlighted rows and no window title bar. The panel does not capture controller input.
+Native 0.0.108 provides a controller menu when choosing Krazoa Palace from the WarpStone's hand. It lists owned, unreleased K2â€“K5. Use the control stick or D-pad Up/Down, A to travel and B to cancel. Choosing K5 works while another spirit is still waiting for its release prerequisites. The existing K2â€“K4 arrivals and K5 Arwing arrival remain in use. A separate return-for-General-Scales choice remains available after K5 release until that check is completed. K6 is excluded and retains its WC2 endgame requirements. This native-only change works with existing seeds and uses the Overlay API for a fixed, borderless panel with highlighted rows and no window title bar. The panel does not capture controller input.
 
 The chooser temporarily wraps the active WarpStone callback during sequence updates, so it can coexist with Cutscene Skip without requiring the WarpStone callback to have an exported name. It restores both callbacks before returning to the engine.
 
@@ -54,6 +54,35 @@ Native 0.0.117 / APWorld dev305 previews scouted rewards on physical pickups and
 
 Item appearances share the renderer with Play as Krystal and use the current map transform, including parented objects and matrix overrides. HD text and texture packs remain supported.
 
+# Force Point Temple act progression
+
+After the post-placement exit teleport arrives outside a Force Point Temple, placing its first SpellStone prepares act 2 for the next visit. Fire and Ocean use the same rule without changing the act during placement or awarding the second placement. Re-entering also repairs older saves left in act 1 after their first placement.
+
+Force Point recovery also handles loading a save directly at the temple entrance, including when the AP client connects after the area has loaded. Previously completed first placements prepare act 2 and refresh the native entrance objects.
+
+# Cape Claw main and temporary acts
+
+Cape Claw starts in act 2. After the first Ocean SpellStone placement, leaving Cape Claw prepares act 3 for the next visit; the second placement keeps that later state. Its local act-1 zones capture and restore the interrupted act instead of forcing act 2. The former act-2 Ocean entrance workaround is removed. The waterfall Fire Gem check retains its own water-level event and is never completed by this routing.
+
+# Reusable Ocean entrance and Cape Claw water state
+
+Cape Claw now keeps act 2 as its main act for both Ocean visits. Existing local act-1 zones still restore their interrupted act. Once the original Ocean entrance is opened and Water SpellStone 1 is placed, it can be reused for the second visit. Return entry restores the three temple object groups disabled by the exit sequence without clearing other groups or puzzle progress. The waterfall Fire Gem check controls its normal water event: premature flood/completion flags are suppressed and repaired while that check remains incomplete. No check or Fire Gem is granted by the repair.
+
+# Permanent Force Point entrance access
+
+Once opened, both Force Point entrance gates stay open after either SpellStone hand-in. Older saves with completed hand-ins recover their entrance gate. Returning after the second placement restores the usable second temple act and its entry object groups without resetting puzzle completion or granting another SpellStone. Initial unopened entrances retain their normal opening requirements.
+
+Cape Claw water height stays at its pre-check state until the waterfall Fire Gem check is completed. The saved water flag remains available outside Cape Claw for Krazoa Palace act 6; completing the check restores normal water animation behavior.
+
+After the first Fire SpellStone placement, the Volcano Force Point entrance uses the standard A interaction without consuming another stone. Ocean Force Point reuses its original automatic entrance after the first Water SpellStone placement. Revisits keep the first interior act until the second SpellStone is held; completed second placements retain access to act 2.
+
+The reusable Volcano Force Point entrance displays the A-button marker after the first Fire SpellStone placement, matching its interaction. First-entry SpellStone markers are retained.
+
+Crossing the Volcano Force Point doorway explicitly restores the exterior object group on the outside and unloads it on the inside, independent of its previous saved or streamed state.
+
+Returning outside VFP restores doorway groups 1, 2 and 22 and disables interior group 3, correcting the reported 0x40000C state to exterior 0x400006 while preserving unrelated groups.
+
+VFP exterior groups also recover during ordinary safe gameplay updates near the outer doorway, without relying on a trigger crossing. The doorway position is retained if its anchor object unloads.
 # Fuel-free Arwing travel
 
 Flights require only the matching area access item. Fuel Cells have filler classification and no travel or progression requirement. The usual 42 Fuel Cells remain in the item pool and retain their inventory display. Dinosaur Planet Access remains a starting item; no random starting-area option is added. Existing item and location IDs are unchanged. New seeds use the new access-only rules with existing YAML files.

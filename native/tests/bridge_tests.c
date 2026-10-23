@@ -2498,7 +2498,7 @@ static void test_routing(void) {
     g_ownedSpirits = (1u << 2) | (1u << 3) | (1u << 5) | (1u << 6);
     CHECK(route_act(0x1D, 3400, 0, -3500) == 1);
     CHECK(route_act(0x1D, 2500, 0, -2000) == 1);
-    CHECK(route_act(0x1D, 1000, 0, -3500) == 2);
+    CHECK(route_act(0x1D, 1000, 0, -3500) == -1);
     CHECK(route_act(0x0B, 11876, 1316, 2239) == 2);
     CHECK(route_act(0x0B, 12470, 536, 3016) == 3);
     CHECK(route_act(0x0B, 12390, 719, 2700) == -1);
@@ -3200,7 +3200,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.123"));
+    CHECK(strstr(response, "0.0.134"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3848,6 +3848,9 @@ static void test_item_appearances(void) {
     g_orig_appearanceModel = 0;
 }
 
+#include "cape_claw_act_tests.inc"
+#include "forcepoint_act_tests.inc"
+#include "forcepoint_gate_tests.inc"
 #include "moon_seed_combat_tests.inc"
 
 int main(void) {
@@ -3916,6 +3919,18 @@ int main(void) {
     test_kp_warpstone_priority_and_final_safeguards();
     test_k5_warpstone_native_transit_handoff();
     test_native_flight_preload_and_warp_share_route();
+    test_forcepoint_gates_remain_open_after_both_placements();
+    test_fire_entrance_uses_a_button_after_first_placement();
+    test_fire_return_prompt_matches_a_button();
+    test_fire_door_exterior_restores_from_either_group_state();
+    test_fire_exterior_repairs_without_doorway_callback();
+    test_forcepoint_acts();
+    test_forcepoint_save_load_without_entry_hook();
+    test_cape_claw_water_waits_for_fire_gem_check();
+    test_cape_claw_water_height_preserves_palace_state();
+    test_open_ocean_entrance_can_be_reused_for_water_two();
+    test_cape_claw_base_act_recovers_legacy_saves();
+    test_cape_claw_local_acts_restore_the_interrupted_act();
     test_routing();
     test_endgame_goal_policy();
     test_navigation();
