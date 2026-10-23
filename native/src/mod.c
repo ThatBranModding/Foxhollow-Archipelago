@@ -157,15 +157,22 @@ static int forcepoint_gate_stays_open(int bit) {
     if (!g_routingEnabled || !ap_player_is_fox() || !g_orig_mainGetBit || runtime_map() <= 0 ||
         runtime_map() == 0x3F)
         return 0;
-    if (bit == 0x4EC)
-        return g_orig_mainGetBit(bit) || g_orig_mainGetBit(0x4E9) || g_orig_mainGetBit(0x63C);
     if (bit == 0x162)
         return g_orig_mainGetBit(bit) || g_orig_mainGetBit(0x5F3) || g_orig_mainGetBit(0x5F4);
     return 0;
 }
+static int forcepoint_fire_gate_unlocked(int bit) {
+    return bit == 0x4EC && g_routingEnabled && ap_player_is_fox() && g_orig_mainGetBit &&
+           runtime_map() > 0 && runtime_map() != 0x3F &&
+           (g_orig_mainGetBit(0x4E9) || g_orig_mainGetBit(0x63C));
+}
 static int cape_claw_early_water_bit(int bit) {
     return g_routingEnabled && ap_player_is_fox() && runtime_map() == 0x1D && g_orig_mainGetBit &&
            (bit == 0xDC5 || bit == 0xDF0) && !g_orig_mainGetBit(0xAA);
+}
+static int cape_claw_water_height_masked(int bit) {
+    return (bit == 0x164 || bit == 0x165) && g_routingEnabled && ap_player_is_fox() &&
+           runtime_map() == 0x1D && g_orig_mainGetBit && !g_orig_mainGetBit(0xAA);
 }
 static int crf_entrance_gate_bit(int map, int bit) {
     return g_routingEnabled && map == 0x0C && (bit == 0x1F8 || bit == 0x209);
@@ -226,6 +233,59 @@ static void hook_doorUpdate(GameObject *obj) {
             g_orig_doorInit(obj, g_dimEntrancePlacement);
     }
     g_orig_doorUpdate(obj);
+}
+static void (*g_orig_doorLockInit)(GameObject *, void *);
+static void (*g_orig_doorLockUpdate)(GameObject *);
+static void prepare_fire_return_lock(GameObject *obj, void *placement) {
+    if (!placement)
+        return;
+    uint32_t ident;
+    memcpy(&ident, (unsigned char *)placement + 0x14, sizeof(ident));
+    int outer = ident == 0x4B291 || ident == 0x4C0A0;
+    int inner = ident == 0x4B2B2 || ident == 0x4C0A1;
+    if (!outer && !inner)
+        return;
+    int reusable = g_routingEnabled && ap_player_is_fox() && g_orig_mainGetBit &&
+                   (g_orig_mainGetBit(0x4E9) || g_orig_mainGetBit(0x63C));
+    unsigned char *data = placement;
+    int trigger = reusable ? 0xFFFF : (ident == 0x4B291 || ident == 0x4B2B2 ? 0x123 : 0x83B);
+    int required = reusable || inner ? 0xFFFF : 0x4EC;
+    uint16_t objectFlags = 0;
+    if (obj)
+        memcpy(&objectFlags, (unsigned char *)obj + 6, sizeof(objectFlags));
+    if (objectFlags & 0x2000) {
+        int16_t nativeTrigger = (int16_t)trigger, nativeRequired = (int16_t)required;
+        memcpy(data + 0x1E, &nativeTrigger, sizeof(nativeTrigger));
+        memcpy(data + 0x22, &nativeRequired, sizeof(nativeRequired));
+    } else {
+        data[0x1E] = (unsigned char)(trigger >> 8);
+        data[0x1F] = (unsigned char)trigger;
+        data[0x22] = (unsigned char)(required >> 8);
+        data[0x23] = (unsigned char)required;
+    }
+    data[0x1B] = reusable || outer ? 0 : 8;
+}
+static int fire_return_lock_available(GameObject *obj) {
+    if (!obj || !g_routingEnabled || !ap_player_is_fox() || !g_orig_mainGetBit ||
+        (!g_orig_mainGetBit(0x4E9) && !g_orig_mainGetBit(0x63C)))
+        return 0;
+    void *placement = 0;
+    uint32_t ident = 0;
+    memcpy(&placement, (unsigned char *)obj + 0x58, sizeof(placement));
+    if (placement)
+        memcpy(&ident, (unsigned char *)placement + 0x14, sizeof(ident));
+    return ident == 0x4B291 || ident == 0x4B2B2 || ident == 0x4C0A0 || ident == 0x4C0A1;
+}
+static void hook_doorLockInit(GameObject *obj, void *placement) {
+    prepare_fire_return_lock(obj, placement);
+    g_orig_doorLockInit(obj, placement);
+}
+static void hook_doorLockUpdate(GameObject *obj) {
+    void *placement = 0;
+    if (obj)
+        memcpy(&placement, (unsigned char *)obj + 0x58, sizeof(placement));
+    prepare_fire_return_lock(obj, placement);
+    g_orig_doorLockUpdate(obj);
 }
 static GameObject *g_tthSnowhornLever;
 static int g_tthLeverInteraction;
@@ -512,9 +572,11 @@ static int hook_magicUpgradeSeq(GameObject *obj, int unused, void *state) {
     return result;
 }
 static uint32_t hook_mainGetBit(int bit) {
+    if (forcepoint_fire_gate_unlocked(bit))
+        return 0;
     if (forcepoint_gate_stays_open(bit))
         return 1;
-    if (cape_claw_early_water_bit(bit))
+    if (cape_claw_early_water_bit(bit) || cape_claw_water_height_masked(bit))
         return 0;
     if (g_sharedFuelScope >= 0 && bit == 0x6D5 + g_sharedFuelScope)
         return ((g_pickupChecked | g_pickupEvents) >>
@@ -996,8 +1058,12 @@ static void hook_mainSetBits(int bit, int value) {
         g_orig_mainSetBits(bit, value);
         return;
     }
+    if (forcepoint_fire_gate_unlocked(bit))
+        value = 0;
     if (!value && forcepoint_gate_stays_open(bit))
         value = 1;
+    if (cape_claw_water_height_masked(bit))
+        return;
     if (value && cape_claw_early_water_bit(bit))
         value = 0;
     if (crf_entrance_gate_bit(runtime_map(), bit))
@@ -1893,6 +1959,7 @@ static void **g_cameraState;
 static GameObject **g_targetReticle;
 static int (*g_setMoveProgress)(GameObject *, float);
 static void (*g_orig_targetFeedback)(void);
+static void (*g_orig_targetReticle)(GameObject *, int, unsigned, unsigned, unsigned, unsigned);
 static int (*g_orig_aIconTexture)(GameObject *, void *, unsigned);
 static union {
     uint64_t align;
@@ -1984,6 +2051,27 @@ static void finish_kp_arwing_marker_pose(void) {
     if (g_arwingMarkerShip && current_reticle_override() == (GameObject *)g_arwingMarker.data &&
         g_targetReticle && *g_targetReticle && g_setMoveProgress)
         g_setMoveProgress(*g_targetReticle, 0.999f);
+}
+static void hook_targetReticle(GameObject *fallback, int unused, unsigned arg2, unsigned arg3,
+                               unsigned arg4, unsigned arg5) {
+    GameObject *target = current_reticle_override();
+    if (!target)
+        target = fallback;
+    unsigned char *original = 0;
+    if (fire_return_lock_available(target))
+        memcpy(&original, (unsigned char *)target + 0xB0, sizeof(original));
+    if (!original) {
+        g_orig_targetReticle(fallback, unused, arg2, arg3, arg4, arg5);
+        return;
+    }
+    unsigned char bounds[256 * 5];
+    unsigned index = ((unsigned char *)target)[0x154];
+    memcpy(bounds, original, (index + 1) * 5);
+    bounds[index * 5 + 4] = (bounds[index * 5 + 4] & 0xF0u) | 3u;
+    unsigned char *replacement = bounds;
+    memcpy((unsigned char *)target + 0xB0, &replacement, sizeof(replacement));
+    g_orig_targetReticle(fallback, unused, arg2, arg3, arg4, arg5);
+    memcpy((unsigned char *)target + 0xB0, &original, sizeof(original));
 }
 static void hook_targetFeedback(void) {
     g_orig_targetFeedback();
@@ -2703,20 +2791,25 @@ static void prepare_forcepoint_act(int map) {
     if (!g_routingEnabled || !ap_player_is_fox() || !g_getMapAct || !g_setMapAct ||
         !g_orig_mainGetBit)
         return;
-    int firstBit, secondBit;
+    int firstBit, secondBit, heldBit;
     if (map == 0x04) {
         firstBit = g_progressBits[4];
         secondBit = g_progressBits[6];
+        heldBit = g_stoneHeld[2];
     } else if (map == 0x32) {
         firstBit = g_progressBits[5];
         secondBit = g_progressBits[7];
+        heldBit = g_stoneHeld[3];
     } else {
         return;
     }
     int act = g_getMapAct(map);
     int secondPlaced = g_orig_mainGetBit(secondBit) != 0;
-    if ((g_orig_mainGetBit(firstBit) || secondPlaced) && (act == 1 || (act == 3 && secondPlaced)))
-        set_map_act(map, 2);
+    if (!g_orig_mainGetBit(firstBit) && !secondPlaced)
+        return;
+    int desired = secondPlaced || g_orig_mainGetBit(heldBit) ? 2 : 1;
+    if ((act == 1 || act == 2 || (act == 3 && secondPlaced)) && act != desired)
+        set_map_act(map, desired);
 }
 static void process_forcepoint_acts(void) {
     int map = runtime_map();
@@ -2779,8 +2872,9 @@ static void prepare_forcepoint_return_route(int map) {
     }
     if (!g_orig_mainGetBit(firstBit) && !g_orig_mainGetBit(secondBit))
         return;
-    if (g_orig_mainSetBits && !g_orig_mainGetBit(gateBit))
-        g_orig_mainSetBits(gateBit, 1);
+    int openValue = map == 0x04 ? 0 : 1;
+    if (g_orig_mainSetBits && g_orig_mainGetBit(gateBit) != (uint32_t)openValue)
+        g_orig_mainSetBits(gateBit, openValue);
     prepare_forcepoint_act(map);
     for (int index = 0; index < 3; ++index)
         g_SaveGame_gplaySetObjGroupStatus(map, groups[index], 1);
@@ -3063,6 +3157,92 @@ static int route_act(int map, float x, float y, float z) {
         return -1;
     }
 }
+static void restore_fire_door_exterior_groups(void) {
+    if (!g_SaveGame_gplaySetObjGroupStatus)
+        return;
+    const uint32_t mask = (1u << 1) | (1u << 2) | (1u << 3) | (1u << 22);
+    const uint32_t exterior = (1u << 1) | (1u << 2) | (1u << 22);
+    uint32_t current = g_SaveGame_mapGetObjGroups ? g_SaveGame_mapGetObjGroups(4) : 0;
+    uint32_t saved = current;
+    if (g_SaveGame_getMapObjGroupBit && g_orig_mainGetBit) {
+        int bit = g_SaveGame_getMapObjGroupBit(4);
+        if (bit)
+            saved = g_orig_mainGetBit(bit);
+    }
+    if (g_SaveGame_mapGetObjGroups && (current & mask) == exterior && (saved & mask) == exterior)
+        return;
+    const int groups[] = {1, 2, 3, 22};
+    for (int index = 0; index < 4; ++index)
+        g_SaveGame_gplaySetObjGroupStatus(4, groups[index], groups[index] != 3);
+    if (g_SaveGame_mapUpdateObjGroups)
+        g_SaveGame_mapUpdateObjGroups(4);
+    request_map_streaming_refresh();
+}
+static void (*g_orig_interpretTrigger)(GameObject *, GameObject *, signed char, int);
+static void hook_interpretTrigger(GameObject *obj, GameObject *target, signed char leg, int range) {
+    void *placement = 0;
+    uint32_t ident = 0;
+    if (obj)
+        memcpy(&placement, (unsigned char *)obj + 0x58, sizeof(placement));
+    if (placement)
+        memcpy(&ident, (unsigned char *)placement + 0x14, sizeof(ident));
+    float x, y, z, doorX, doorY, doorZ;
+    if (ident != 0x4B276 || !g_routingEnabled || !ap_player_is_fox() || runtime_map() != 4 ||
+        (leg != 1 && leg != -1) || !g_getPlayerWorldPosition || !read_player_position(&x, &y, &z)) {
+        g_orig_interpretTrigger(obj, target, leg, range);
+        return;
+    }
+    g_getPlayerWorldPosition(obj, &doorX, &doorY, &doorZ);
+    if (!isfinite(doorX) || !isfinite(doorY) || fabsf(y - doorY) > 120.0f) {
+        g_orig_interpretTrigger(obj, target, leg, range);
+        return;
+    }
+    unsigned char *commands = (unsigned char *)placement + 0x18;
+    int changed = -1;
+    for (int index = 0; index < 8; ++index) {
+        unsigned char *command = commands + index * 4;
+        if (command[1] == 0x22 && command[2] == 0 && command[3] == 22) {
+            changed = index * 4 + 1;
+            commands[changed] = x >= doorX ? 0x13 : 0x14;
+            break;
+        }
+    }
+    g_orig_interpretTrigger(obj, target, leg, range);
+    if (changed >= 0) {
+        commands[changed] = 0x22;
+        if (x >= doorX)
+            restore_fire_door_exterior_groups();
+    }
+}
+static int g_fireDoorAnchorValid;
+static float g_fireDoorAnchorX, g_fireDoorAnchorY, g_fireDoorAnchorZ;
+static void check_fire_door_exterior_groups(float x, float y, float z) {
+    if (runtime_map() != 4) {
+        g_fireDoorAnchorValid = 0;
+        return;
+    }
+    if (!g_getPlayerWorldPosition)
+        return;
+    const uint32_t anchors[] = {0x4B276, 0x4B291, 0x4C0A0};
+    for (unsigned index = 0; g_findObjectById && index < sizeof(anchors) / sizeof(anchors[0]);
+         ++index) {
+        GameObject *door = g_findObjectById(anchors[index]);
+        if (!door)
+            continue;
+        float doorX, doorY, doorZ;
+        g_getPlayerWorldPosition(door, &doorX, &doorY, &doorZ);
+        if (!isfinite(doorX) || !isfinite(doorY) || !isfinite(doorZ))
+            continue;
+        g_fireDoorAnchorX = doorX - (index ? 33.0f : 0.0f);
+        g_fireDoorAnchorY = doorY;
+        g_fireDoorAnchorZ = doorZ;
+        g_fireDoorAnchorValid = 1;
+        break;
+    }
+    if (g_fireDoorAnchorValid && x >= g_fireDoorAnchorX + 8.0f &&
+        fabsf(y - g_fireDoorAnchorY) <= 180.0f && fabsf(z - g_fireDoorAnchorZ) <= 512.0f)
+        restore_fire_door_exterior_groups();
+}
 static void process_region_routing(void) {
     float x, y, z;
     int map, act;
@@ -3071,6 +3251,7 @@ static void process_region_routing(void) {
         (g_assetInFlight && *g_assetInFlight) || !read_player_position(&x, &y, &z))
         return;
     map = runtime_map();
+    check_fire_door_exterior_groups(x, y, z);
     if (map != 0x1D)
         restore_cape_claw_local_act();
     repair_cape_claw_base_act();
@@ -3672,7 +3853,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.128\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.134\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4371,7 +4552,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.128\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.134\"}");
         }
         return;
     }
@@ -4562,11 +4743,18 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     install_trace_hook("staffactivated_setGameBitMirror", (void *)hook_staffActivatedSet,
                        (void **)&g_orig_staffActivatedSet);
     install_trace_hook("Door_update", (void *)hook_doorUpdate, (void **)&g_orig_doorUpdate);
+    install_trace_hook("objInterpretSeq", (void *)hook_interpretTrigger,
+                       (void **)&g_orig_interpretTrigger);
+    install_trace_hook("DoorLock_init", (void *)hook_doorLockInit, (void **)&g_orig_doorLockInit);
+    install_trace_hook("DoorLock_update", (void *)hook_doorLockUpdate,
+                       (void **)&g_orig_doorLockUpdate);
     install_trace_hook("playerHasKrazoaSpirit", (void *)hook_playerHasKrazoaSpirit,
                        (void **)&g_orig_playerHasKrazoaSpirit);
     install_trace_hook("arwarwing_SeqFn", (void *)hook_arwarwingSeq, (void **)&g_orig_arwarwingSeq);
     install_trace_hook("camcontrol_aButtonIconTextureCallback", (void *)hook_aIconTexture,
                        (void **)&g_orig_aIconTexture);
+    install_trace_hook("camcontrol_updateTargetReticle", (void *)hook_targetReticle,
+                       (void **)&g_orig_targetReticle);
     install_trace_hook("camcontrol_updateTargetFeedback", (void *)hook_targetFeedback,
                        (void **)&g_orig_targetFeedback);
     install_trace_hook("hudDrawButtons", (void *)hook_hudDrawButtons,
@@ -4628,14 +4816,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     appearance_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.128 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.134 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.128: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.134: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
@@ -4769,6 +4957,7 @@ FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
     g_targetReticle = 0;
     g_setMoveProgress = 0;
     g_orig_targetFeedback = 0;
+    g_orig_targetReticle = 0;
     g_orig_aIconTexture = 0;
     g_showFuelCellTokenConfirmMenu = 0;
     g_pauseMenuGetTokenConfirmFlag = 0;

@@ -36,6 +36,7 @@ static void test_forcepoint_acts(void) {
     const int destinations[] = {0x46, 0x1D};
     for (int index = 0; index < 2; ++index) {
         int temple = temples[index], other = temples[1 - index];
+        bits[g_stoneHeld[index + 2]] = 1;
         g_forcepointExitTemple = g_forcepointExitDestination = -1;
         g_progressEvents = 0;
         acts[temple] = acts[other] = 1;
@@ -101,6 +102,7 @@ static void test_forcepoint_acts(void) {
     }
     acts[4] = 1;
     bits[0x4E9] = 1;
+    bits[0x83B] = 1;
     current_map = pending_map = 0x46;
     tab_map = 0x46;
     hook_warpToMap(0x7C, 0);
@@ -158,6 +160,7 @@ static void test_forcepoint_save_load_without_entry_hook(void) {
         current_map = pending_map = maps[index];
         acts[temples[index]] = 1;
         bits[firstPlaced[index]] = 1;
+        bits[temples[index] == 4 ? 0x83B : 0x83C] = 1;
         bits[secondPlaced[index]] = 0;
         g_routingEnabled = 0;
         process_forcepoint_acts();

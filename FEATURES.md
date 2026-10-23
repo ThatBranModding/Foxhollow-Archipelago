@@ -71,3 +71,15 @@ Cape Claw now keeps act 2 as its main act for both Ocean visits. Existing local 
 # Permanent Force Point entrance access
 
 Once opened, both Force Point entrance gates stay open after either SpellStone hand-in. Older saves with completed hand-ins recover their entrance gate. Returning after the second placement restores the usable second temple act and its entry object groups without resetting puzzle completion or granting another SpellStone. Initial unopened entrances retain their normal opening requirements.
+
+Cape Claw water height stays at its pre-check state until the waterfall Fire Gem check is completed. The saved water flag remains available outside Cape Claw for Krazoa Palace act 6; completing the check restores normal water animation behavior.
+
+After the first Fire SpellStone placement, the Volcano Force Point entrance uses the standard A interaction without consuming another stone. Ocean Force Point reuses its original automatic entrance after the first Water SpellStone placement. Revisits keep the first interior act until the second SpellStone is held; completed second placements retain access to act 2.
+
+The reusable Volcano Force Point entrance displays the A-button marker after the first Fire SpellStone placement, matching its interaction. First-entry SpellStone markers are retained.
+
+Crossing the Volcano Force Point doorway explicitly restores the exterior object group on the outside and unloads it on the inside, independent of its previous saved or streamed state.
+
+Returning outside VFP restores doorway groups 1, 2 and 22 and disables interior group 3, correcting the reported 0x40000C state to exterior 0x400006 while preserving unrelated groups.
+
+VFP exterior groups also recover during ordinary safe gameplay updates near the outer doorway, without relying on a trigger crossing. The doorway position is retained if its anchor object unloads.

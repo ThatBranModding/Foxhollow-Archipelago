@@ -129,7 +129,7 @@ static void test_open_ocean_entrance_can_be_reused_for_water_two(void) {
     void (*savedGroups)(int, int, int) = g_SaveGame_gplaySetObjGroupStatus;
     int (*savedLoad)(int) = g_orig_loadMapAndParent;
     int savedRouting = g_routingEnabled, savedAct = acts[0x32];
-    uint32_t door = bits[0x162], first = bits[0x5F3], second = bits[0x5F4];
+    uint32_t door = bits[0x162], first = bits[0x5F3], second = bits[0x5F4], held = bits[0x83C];
     configure_game();
     save_data[0x20] = 1;
     g_routingEnabled = 1;
@@ -148,6 +148,7 @@ static void test_open_ocean_entrance_can_be_reused_for_water_two(void) {
     prepare_forcepoint_return_route(0x32);
     CHECK(acts[0x32] == 1 && ocean_return_groups == (1u << 11));
     bits[0x5F3] = 1;
+    bits[0x83C] = 1;
     CHECK(hook_loadMapAndParent(0x32) == 0x32);
     CHECK(ocean_return_groups == ((1u << 11) | 0xE0));
     CHECK(bits[0x162] == 1 && bits[0x5F3] == 1 && bits[0x5F4] == 0);
@@ -176,6 +177,7 @@ static void test_open_ocean_entrance_can_be_reused_for_water_two(void) {
     bits[0x162] = door;
     bits[0x5F3] = first;
     bits[0x5F4] = second;
+    bits[0x83C] = held;
 }
 static void test_cape_claw_water_waits_for_fire_gem_check(void) {
     uint32_t (*savedGet)(int) = g_orig_mainGetBit;
@@ -221,4 +223,61 @@ static void test_cape_claw_water_waits_for_fire_gem_check(void) {
     bits[0xAA] = source;
     bits[0xDC5] = water;
     bits[0xDF0] = sequence;
+}
+
+static void test_cape_claw_water_height_preserves_palace_state(void) {
+    uint32_t (*savedGet)(int) = g_orig_mainGetBit;
+    void (*savedSet)(int, int) = g_orig_mainSetBits;
+    int savedMap = current_map, savedPending = pending_map, savedRouting = g_routingEnabled;
+    uint32_t source = bits[0xAA], height = bits[0x164], completed = bits[0x165];
+    configure_game();
+    g_orig_mainGetBit = get_bit;
+    g_orig_mainSetBits = set_bit;
+    g_routingEnabled = 1;
+    save_data[0x20] = 1;
+    bits[0xAA] = 0;
+    for (int stored = 0; stored <= 1; ++stored) {
+        current_map = pending_map = 0x0B;
+        hook_mainSetBits(0x164, stored);
+        hook_mainSetBits(0x165, stored);
+        CHECK(bits[0x164] == (uint32_t)stored && bits[0x165] == (uint32_t)stored);
+        for (int visit = 0; visit < 3; ++visit) {
+            current_map = pending_map = 0x1D;
+            CHECK(hook_mainGetBit(0x164) == 0 && hook_mainGetBit(0x165) == 0);
+            hook_mainSetBits(0x164, 1);
+            hook_mainSetBits(0x164, 0);
+            hook_mainSetBits(0x165, 1);
+            hook_mainSetBits(0x165, 0);
+            repair_cape_claw_fire_gem_water();
+            CHECK(bits[0x164] == (uint32_t)stored && bits[0x165] == (uint32_t)stored);
+            CHECK(bits[0xAA] == 0);
+            current_map = pending_map = 0x0B;
+            CHECK(hook_mainGetBit(0x164) == (uint32_t)stored);
+            CHECK(hook_mainGetBit(0x165) == (uint32_t)stored);
+        }
+    }
+    current_map = pending_map = 0x1D;
+    bits[0xAA] = 1;
+    CHECK(hook_mainGetBit(0x164) == 1 && hook_mainGetBit(0x165) == 1);
+    hook_mainSetBits(0x164, 0);
+    hook_mainSetBits(0x165, 0);
+    CHECK(hook_mainGetBit(0x164) == 0 && hook_mainGetBit(0x165) == 0);
+    hook_mainSetBits(0x164, 1);
+    hook_mainSetBits(0x165, 1);
+    CHECK(hook_mainGetBit(0x164) == 1 && hook_mainGetBit(0x165) == 1);
+    bits[0xAA] = 0;
+    g_routingEnabled = 0;
+    CHECK(hook_mainGetBit(0x164) == 1 && hook_mainGetBit(0x165) == 1);
+    g_routingEnabled = 1;
+    save_data[0x20] = 0;
+    CHECK(hook_mainGetBit(0x164) == 1 && hook_mainGetBit(0x165) == 1);
+    save_data[0x20] = 1;
+    g_orig_mainGetBit = savedGet;
+    g_orig_mainSetBits = savedSet;
+    current_map = savedMap;
+    pending_map = savedPending;
+    g_routingEnabled = savedRouting;
+    bits[0xAA] = source;
+    bits[0x164] = height;
+    bits[0x165] = completed;
 }
