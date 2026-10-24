@@ -3200,7 +3200,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.135"));
+    CHECK(strstr(response, "0.0.140"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3849,6 +3849,7 @@ static void test_item_appearances(void) {
 }
 
 #include "cape_claw_act_tests.inc"
+#include "dim_return_tests.inc"
 #include "forcepoint_act_tests.inc"
 #include "forcepoint_gate_tests.inc"
 #include "moon_seed_combat_tests.inc"
@@ -3968,11 +3969,13 @@ int main(void) {
     test_staff_inventory_cache();
     test_shop_purchases();
     test_item_appearances();
+    test_dim_return_geometry_patch_is_bounded_and_scoped();
     test_bafomdad_pickups();
     test_staff_pedestals();
     test_boss_events();
     test_gameplay_progress_is_separate_from_ap_checks();
     test_moon_seed_planting_and_flame_during_combat();
+    test_dim_return_requires_confirmation_and_safe_proximity();
     fh_mod_shutdown(mod);
     CHECK(removed == 1 && g_listen == INVALID_SOCKET && !g_host && !g_routingEnabled);
     CHECK(fh_mod_initialize(mod, &host) == FH_MOD_OK);

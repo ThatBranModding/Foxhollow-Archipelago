@@ -395,6 +395,9 @@ LOCATION_ANY: dict[str, SFALocationData] = {
     "DIM: Open Silver Cell": SFALocationData(
         66, GameBit(0x03E3), SFARegion.DIM_BOTTOM, Has("DIM Silver Key")
     ),
+    "DIM: Open Gold Cell": SFALocationData(
+        408, GameBit(0x03E2), SFARegion.DIM_BOTTOM, Has("DIM Gold Key")
+    ),
     "DIM: Defeat Boss Galdon": SFALocationData(
         40,
         GameBit(0x0120, T0_ADDRESS),

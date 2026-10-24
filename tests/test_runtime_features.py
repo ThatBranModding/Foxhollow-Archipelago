@@ -52,6 +52,33 @@ def build_world(seed, players=1, **overrides):
 
 
 class FeatureLogicTests(unittest.TestCase):
+    def test_dim_cages_and_gold_chest_do_not_require_fire_or_gold_for_entry(self):
+        multiworld = build_world(136)
+        world = multiworld.worlds[1]
+        state = multiworld.get_all_state()
+        for name in ("Fire Blaster", "DIM Gold Key", "DIM Silver Key"):
+            while state.has(name, 1):
+                state.remove(world.create_item(name))
+        chest = world.get_location("DIM: Gold Key Chest")
+        silver = world.get_location("DIM: Open Silver Cell")
+        gold = world.get_location("DIM: Open Gold Cell")
+        boss = world.get_location("DIM: Defeat Boss Galdon")
+        self.assertTrue(chest.can_reach(state))
+        self.assertFalse(silver.can_reach(state))
+        self.assertFalse(gold.can_reach(state))
+        self.assertFalse(boss.can_reach(state))
+        state.collect(world.create_item("DIM Silver Key"), prevent_sweep=True)
+        self.assertTrue(silver.can_reach(state))
+        self.assertFalse(gold.can_reach(state))
+        state.collect(world.create_item("DIM Gold Key"), prevent_sweep=True)
+        self.assertTrue(gold.can_reach(state))
+        self.assertFalse(boss.can_reach(state))
+        self.assertFalse(world.get_location("DIM: Silver Key Chest").can_reach(state))
+        state.remove(world.create_item("Dinosaur Horn"))
+        self.assertFalse(chest.can_reach(state))
+        self.assertFalse(silver.can_reach(state))
+        self.assertFalse(gold.can_reach(state))
+
     def test_super_ground_quake_requires_normal_ground_quake(self):
         multiworld = build_world(103, plant_shuffle=True)
         world = multiworld.worlds[1]

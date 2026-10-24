@@ -538,3 +538,6 @@ static void appearance_install(FhMod *mod, const FhModHost *host) {
         logi("Item appearances require assets/ap-color.rgba8 (65536 bytes).");
     }
 }
+
+#include "dim_return_geometry.inc"
+#include "dim_return.inc"

@@ -28,6 +28,29 @@ class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
         for data in backend.banks.values():
             data[:] = bytes(len(data))
 
+    async def test_dim_cell_checks_are_independent_of_keys_and_each_other(self):
+        gold = client.LOCATION_TABLE["DIM: Open Gold Cell"]
+        silver = client.LOCATION_TABLE["DIM: Open Silver Cell"]
+        context = SimpleNamespace(
+            server_locations={gold.id, silver.id},
+            locations_checked=set(), checked_locations=set(), received_items_id=[],
+            foxhollow_state={"pickup_events": 0}, send_msgs=AsyncMock(),
+        )
+        backend.state.update(runtime_map=27, pending_map=27, map_loaded=1, seq=0)
+        with patch.object(client, "_persist_pending_checks"), patch.object(
+            client, "_wait_cutscene_end", AsyncMock()
+        ), patch.object(client, "sync_player_state"):
+            GameBit(0x03DA).set_bit(True)
+            GameBit(0x03DC).set_bit(True)
+            await client.locations_watcher(context)
+            self.assertFalse(context.locations_checked)
+            gold.game_bit.set_bit(True)
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {gold.id})
+            silver.game_bit.set_bit(True)
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {gold.id, silver.id})
+
     async def test_lightfoot_results_use_full_recorded_times(self):
         tracking = client.LOCATION_TABLE["LFV: Tracking Test"]
         strength = client.LOCATION_TABLE["LFV: Test of Strength"]

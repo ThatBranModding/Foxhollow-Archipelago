@@ -91,3 +91,21 @@ Flights require only the matching area access item. Fuel Cells have filler class
 # LightFoot test completion
 
 Tracking Test and Test of Strength read their full 16-bit saved results. Tracking requires a nonzero time below 2 minutes 30 seconds; Strength requires a recorded win time. Saved passing results are recognised after reconnecting without replaying either challenge. IDs and generation requirements are unchanged.
+
+# DIM cage return warp and cell access
+
+A cyan floor ring marks the return point beside the DIM cages at the selected corner. Approach it and press A to open a borderless Yes/No confirmation for returning to the DIM entrance. No is selected first; B cancels. The warp uses the existing DIM Arwing return loading sequence and does not complete checks or consume keys.
+
+Access to DIM Bottom no longer requires Fire Blaster or the DIM Gold Key. Existing route requirements remain: DarkIce Mines Access, Entrance Bridge Cog, two DIM Alpine Roots, two Progressive Tricky items, Dinosaur Horn and Staff Booster. The Gold Key Chest is available there without Fire Blaster. The Silver and Gold cells additionally require their respective keys. Galdon and the Silver Key Chest retain their own Fire Blaster requirements.
+
+DIM: Open Gold Cell is a new check for Belina Te's cell, using its actual opening flag rather than its animation latch. It is included in newly generated seeds. Existing seeds can use the return warp immediately; adding a check to an existing server seed is not supported. Existing location IDs and YAML options are unchanged.
+
+Native 0.0.137 corrects the DIM return marker to use map-relative rendering coordinates and adds a raised cyan ring above the ground ring. The existing A-button confirmation and return destination are unchanged.
+
+Native 0.0.138 replaces the DIM return rings with a solid, textured pad copied from the player’s editor extraction. Stand on the pad and press A for the existing Yes/No return confirmation. The copy has independent return handling; the original pad remains unchanged.
+
+Native 0.0.139 fixes the DIM pad’s compatibility with Play As Krystal’s asset-loader hook. Confirming the pad now places the player beside the DIM Arwing without its landing cutscene. The post-Galdon return and other Arwing arrivals retain their existing behaviour.
+
+Native 0.0.140 lowers the DIM return pad by 10 world units from its original raised placement. Its rim and centre remain slightly above the floor so it is visible and can be reached by walking. Confirmation and direct Arwing return behaviour are unchanged.
+
+The final 0.0.140 pad footprint is scaled to 60 percent on X/Z while retaining its Y coordinates. Render vertices and collision triangles use the same transformed mesh. Interaction radius is reduced from 40 to 24 to follow the smaller pad. The resized pad confirmation completed a direct return beside the Arwing with Krystal, HD textures/text and Overlay API enabled; cell and boss flags stayed unchanged.

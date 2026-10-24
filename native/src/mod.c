@@ -45,6 +45,8 @@ enum ApAppearanceKind {
 static void appearance_track(GameObject *, int);
 static int appearance_shop_ready(GameObject *);
 static void appearance_reset(void);
+static void dim_return_shutdown(void);
+static int dim_return_prompt_available(void);
 typedef struct SfaSnowBikeFlags {
     unsigned char reset : 1, path : 1, prompt : 1, impulse : 1;
     unsigned char active : 1, disabled : 1, attached : 1, anchored : 1;
@@ -1391,7 +1393,8 @@ typedef struct PendingRetailGoto {
     int active, stage, waitFrames, map, act, warp, dir;
 } PendingRetailGoto;
 static PendingRetailGoto g_retailGoto = {0};
-static int g_dimExitPending, g_dimExitWait;
+static int g_dimExitPending, g_dimExitWait, g_dimExitDirect;
+static SfaSaveGameCharacterPosition g_dimReturnLanding;
 static void (*g_orig_warpToMap)(int, signed char);
 #define GAMEBIT_WM_OBJGROUPS 0x405
 #define GAMEBIT_CC_OBJGROUPS 0x3B7
@@ -2155,6 +2158,8 @@ static void hook_landedArwingUpdate(GameObject *obj) {
     }
 }
 static void hook_hudDrawButtons(int a, int b, int c) {
+    if (g_forceAButtonIcon && dim_return_prompt_available())
+        g_forceAButtonIcon(0x1B);
     if (g_findObjectById && g_forceAButtonIcon) {
 
         const uint32_t ids[] = {0x49F5A, 0x4CD65};
@@ -2213,6 +2218,38 @@ static int native_planet_flight_to_kp_roof(int transition) {
 static int galdon_exit_warp(int map, int warp) {
     return g_routingEnabled && ap_player_is_fox() && galdon_check_complete() &&
            ((map == 0x1B && warp == 0x5C) || (map == 0x1C && warp == 0x37));
+}
+static int begin_dim_entrance_return(int direct) {
+    if (navigation_busy() || !g_loadMapAndParent || !g_mapGetDirIdx || !g_lockLevel ||
+        !g_unlockLevel || !g_orig_warpToMap)
+        return 0;
+    int dir = g_mapGetDirIdx(0x13);
+    if (dir < 0)
+        return 0;
+    if (direct) {
+        float x, y, z;
+        int layer, angle;
+        if (!g_orig_mainSetBits || !g_mapLoadByCoords || !g_SaveGame_getCurCharPos || !g_SaveGame_getCurCharPos() ||
+            !g_arrivedWarpIndex ||
+            resolve_warptab_map_ex(0x77, &x, &y, &z, &layer, &angle) != 0x13)
+            return 0;
+        g_dimReturnLanding.x = x - 35.0f;
+        g_dimReturnLanding.y = y;
+        g_dimReturnLanding.z = z + 105.0f;
+        g_dimReturnLanding.angle = (signed char)angle;
+        g_dimReturnLanding.mapLayer = (signed char)layer;
+        g_dimReturnLanding.mapDataFileId = (signed char)dir;
+        g_orig_mainSetBits(0xA82, 1);
+    }
+    g_dimExitDirect = direct;
+    g_unlockLevel(0, 0, 1);
+    if (g_clearLoadedFileFlags_blocks1)
+        g_clearLoadedFileFlags_blocks1();
+    preload_map(0x13);
+    g_lockLevel(dir, 0);
+    g_dimExitPending = 1;
+    g_dimExitWait = 0;
+    return 1;
 }
 static void track_forcepoint_exit(int warp) {
     if (!g_routingEnabled || !ap_player_is_fox() || !g_orig_mainGetBit)
@@ -2279,20 +2316,8 @@ static void hook_warpToMap(int warp, signed char transition) {
         }
     }
     if (galdon_exit_warp(runtime_map(), warp)) {
-        if (!g_dimExitPending && !navigation_busy() && g_loadMapAndParent && g_mapGetDirIdx &&
-            g_lockLevel && g_unlockLevel) {
-            int dir = g_mapGetDirIdx(0x13);
-            if (dir >= 0) {
-                g_unlockLevel(0, 0, 1);
-                if (g_clearLoadedFileFlags_blocks1)
-                    g_clearLoadedFileFlags_blocks1();
-                preload_map(0x13);
-                g_lockLevel(dir, 0);
-                g_dimExitPending = 1;
-                g_dimExitWait = 0;
-                logi("Galdon is complete; returning to the DIM Arwing.");
-            }
-        }
+        if (begin_dim_entrance_return(0))
+            logi("Galdon is complete; returning to the DIM Arwing.");
         return;
     }
     track_forcepoint_exit(warp);
@@ -2306,7 +2331,24 @@ static void process_dim_exit(void) {
     if (g_clearLoadedFileFlags_blocks1)
         g_clearLoadedFileFlags_blocks1();
     g_dimExitPending = 0;
-    g_orig_warpToMap(0x77, 0);
+    if (g_dimExitDirect) {
+        g_dimExitDirect = 0;
+        SfaSaveGameCharacterPosition *position = g_SaveGame_getCurCharPos();
+        if (!position)
+            return;
+        *position = g_dimReturnLanding;
+        *g_arrivedWarpIndex = -3;
+        if (g_pendingWarpIndex)
+            *g_pendingWarpIndex = -1;
+        if (g_warpArrivalTimer)
+            *g_warpArrivalTimer = 0;
+        if (g_warpRequested)
+            *g_warpRequested = 0;
+        g_mapLoadByCoords(position->x, position->y, position->z, position->mapLayer);
+        logi("DIM return pad: placed beside the Arwing without the landing sequence.");
+    } else {
+        g_orig_warpToMap(0x77, 0);
+    }
 }
 static int queue_nav_from_warp(int warpId, int transition, int map, int act, int kind) {
     float x = 0, y = 0, z = 0;
@@ -3854,7 +3896,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.135\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.140\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4553,7 +4595,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.135\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.140\"}");
         }
         return;
     }
@@ -4826,16 +4868,17 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     spirit_choice_install(mod, host);
     extension_install(mod, host);
     appearance_install(mod, host);
+    dim_pad_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.135 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.140 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.135: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.140: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
@@ -4857,6 +4900,7 @@ FH_MOD_EXPORT void fh_mod_update(FhMod *mod) {
     process_intro_checks();
     process_dim_exit();
     process_kp_arwing_confirmation();
+    process_dim_return();
     process_pending_nav();
     process_andross_after_kp6();
     process_kp_warpstone();
@@ -4881,6 +4925,7 @@ FH_MOD_EXPORT void fh_mod_update(FhMod *mod) {
 
 FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
     restore_cape_claw_local_act();
+    dim_return_shutdown();
     appearance_shutdown();
     clear_kp_arwing_marker();
     spirit_choice_reset();
