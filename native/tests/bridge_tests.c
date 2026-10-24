@@ -1171,6 +1171,18 @@ static void test_inventory_policy(void) {
         CHECK(!hook_mainGetBit(held));
         bits[g_stonePlaced[i]] = 0;
     }
+    for (int i = 0; i < 3; ++i) {
+        int held = g_crystalHeld[i];
+        table[held].firstBit = (uint16_t)(0x790 + i);
+        table[held].flags = 2 << 6;
+        snprintf(request, sizeof(request), "sync_flags 02%04x01", 0x790 + i);
+        command(request);
+        bits[g_crystalPlaced[i]] = 0;
+        CHECK(hook_mainGetBit(held));
+        bits[g_crystalPlaced[i]] = 1;
+        CHECK(!hook_mainGetBit(held));
+        bits[g_crystalPlaced[i]] = 0;
+    }
     bits[0x578] = bits[0xC2] = bits[0x16F] = bits[0x28] = bits[0x3F0] = bits[0x5F] = bits[0xFE] =
         bits[0xF1] = 0;
     command("sync_counts 0206020401022a");
