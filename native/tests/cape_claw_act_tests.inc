@@ -100,6 +100,7 @@ static void test_cape_claw_base_act_recovers_legacy_saves(void) {
     CHECK(acts[0x1D] == 2);
     g_capeClawLocalActive = 1;
     g_capeClawReturnAct = 2;
+    g_capeClawLocalAct = 1;
     acts[0x1D] = 1;
     repair_cape_claw_base_act();
     CHECK(acts[0x1D] == 1 && g_capeClawReturnAct == 2);
@@ -280,4 +281,100 @@ static void test_cape_claw_water_height_preserves_palace_state(void) {
     bits[0xAA] = source;
     bits[0x164] = height;
     bits[0x165] = completed;
+}
+
+static void cape_cannon_group_fixture(int map, int group, int enabled) {
+    CHECK(map == 0x1D && group == 1 && enabled == 1);
+    bits[GAMEBIT_CC_OBJGROUPS] |= 1u << group;
+}
+
+static void test_cape_claw_cannon_act_stays_below_poison_room(void) {
+    void (*savedGroup)(int, int, int) = g_SaveGame_gplaySetObjGroupStatus;
+    uint32_t (*savedGet)(int) = g_orig_mainGetBit;
+    uint32_t savedGroups = bits[GAMEBIT_CC_OBJGROUPS];
+    g_SaveGame_gplaySetObjGroupStatus = cape_cannon_group_fixture;
+    g_orig_mainGetBit = get_bit;
+    bits[GAMEBIT_CC_OBJGROUPS] = 4;
+    int savedMap = current_map, savedPending = pending_map, savedAct = acts[0x1D];
+    int savedRouting = g_routingEnabled, savedLastMap = g_routingLastMap;
+    float savedX = position_x, savedY = position_y, savedZ = position_z;
+    configure_game();
+    g_routingEnabled = 1;
+    save_data[0x20] = 1;
+    loaded = 1;
+    reload_flag = load_flag = unload_flag = in_flight = 0;
+    current_map = pending_map = 0x1D;
+    acts[0x1D] = 2;
+    g_capeClawLocalActive = g_capeClawLocalAct = 0;
+    position_x = 3243.375f;
+    position_y = -1580;
+    position_z = -2794.471f;
+    CHECK(route_act(0x1D, position_x, position_y, position_z) == 3);
+    CHECK(route_act(0x1D, 3451.927f, -1548.4f, -2659.003f) == 3);
+    CHECK(route_act(0x1D, 3563.938f, -1468, -2810.381f) != 3);
+    CHECK(route_act(0x1D, 3243.375f, -1468, -2794.471f) != 3);
+    process_region_routing();
+    CHECK(acts[0x1D] == 3 && g_capeClawLocalAct == 3 && g_capeClawReturnAct == 2);
+    CHECK(bits[GAMEBIT_CC_OBJGROUPS] == 6);
+    position_y = -1468;
+    process_region_routing();
+    CHECK(acts[0x1D] == 2 && !g_capeClawLocalActive);
+    position_y = -1580;
+    process_region_routing();
+    CHECK(acts[0x1D] == 3);
+    position_x = 3400;
+    position_z = -3500;
+    process_region_routing();
+    CHECK(acts[0x1D] == 1 && g_capeClawReturnAct == 2 && g_capeClawLocalAct == 1);
+    position_x = 3243.375f;
+    position_z = -2794.471f;
+    process_region_routing();
+    CHECK(acts[0x1D] == 3 && g_capeClawReturnAct == 2 && g_capeClawLocalAct == 3);
+    current_map = pending_map = 0x12;
+    process_region_routing();
+    CHECK(acts[0x1D] == 2 && !g_capeClawLocalActive);
+    current_map = savedMap;
+    pending_map = savedPending;
+    acts[0x1D] = savedAct;
+    g_routingEnabled = savedRouting;
+    g_routingLastMap = savedLastMap;
+    g_SaveGame_gplaySetObjGroupStatus = savedGroup;
+    g_orig_mainGetBit = savedGet;
+    bits[GAMEBIT_CC_OBJGROUPS] = savedGroups;
+    position_x = savedX;
+    position_y = savedY;
+    position_z = savedZ;
+}
+
+static void test_cape_cannon_activation_requires_both_completed_interactions(void) {
+    int savedMap = current_map, savedPending = pending_map;
+    uint32_t (*savedGet)(int) = g_orig_mainGetBit;
+    void (*savedSet)(int, int) = g_orig_mainSetBits;
+    uint32_t before[4096];
+    memcpy(before, bits, sizeof(before));
+    g_orig_mainGetBit = get_bit;
+    g_orig_mainSetBits = set_bit;
+    current_map = pending_map = 0x1D;
+    for (int prerequisites = 0; prerequisites < 4; ++prerequisites) {
+        bits[0x138] = prerequisites & 1;
+        bits[0xDD0] = prerequisites >> 1;
+        bits[0x24] = bits[0x1EC] = 0;
+        uint32_t expected[4096];
+        memcpy(expected, bits, sizeof(expected));
+        repair_cape_claw_cannon(3);
+        if (prerequisites == 3)
+            expected[0x24] = expected[0x1EC] = 1;
+        CHECK(memcmp(expected, bits, sizeof(expected)) == 0);
+    }
+    bits[0x24] = bits[0x1EC] = 0;
+    repair_cape_claw_cannon(2);
+    CHECK(bits[0x24] == 0 && bits[0x1EC] == 0);
+    current_map = pending_map = 0x13;
+    repair_cape_claw_cannon(3);
+    CHECK(bits[0x24] == 0 && bits[0x1EC] == 0);
+    memcpy(bits, before, sizeof(before));
+    current_map = savedMap;
+    pending_map = savedPending;
+    g_orig_mainGetBit = savedGet;
+    g_orig_mainSetBits = savedSet;
 }

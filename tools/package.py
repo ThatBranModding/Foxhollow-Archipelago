@@ -108,6 +108,7 @@ def main():
     assets = stage / "sfa-archipelago/assets"
     assets.mkdir()
     shutil.copy2(ROOT / "native/assets/ap-color.rgba8", assets / "ap-color.rgba8")
+    shutil.copy2(ROOT / "native/assets/dim-return-pad.patch", assets / "dim-return-pad.patch")
     executable = (
         stage
         / "sfa-archipelago/client"

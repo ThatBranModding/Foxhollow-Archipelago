@@ -7,7 +7,9 @@ namespace {
 const FhOverlayApi *spiritOverlay;
 const FhOverlayApi *(*findSpiritOverlay)() = fh_overlay_find_api;
 FhOverlayPanel spiritPanel;
-}
+const FhOverlayApi *dimOverlay;
+FhOverlayPanel dimPanel;
+} // namespace
 extern "C" int ap_spirit_menu_present(unsigned spirits, unsigned released, int cursor) {
     spirits &= 0x3Cu;
     if (!spirits) {
@@ -75,4 +77,59 @@ extern "C" void ap_spirit_menu_shutdown() {
         spiritOverlay->destroyPanel(spiritPanel);
     spiritPanel = 0;
     spiritOverlay = nullptr;
+}
+
+extern "C" int ap_dim_return_prompt(int visible) {
+    if (!visible) {
+        if (dimOverlay && dimPanel)
+            dimOverlay->setVisible(dimPanel, 0);
+        return 0;
+    }
+    if (!dimPanel) {
+        dimOverlay = findSpiritOverlay();
+        if (!dimOverlay || !(dimOverlay->capabilities & FH_OVERLAY_CAP_PANEL_OPTIONS))
+            return 0;
+        FhOverlayPanelDescription description{};
+        description.structSize = sizeof(description);
+        description.owner = "sfa-archipelago";
+        description.title = "DarkIce Mines return warp";
+        description.x = 0.32f;
+        description.y = 0.80f;
+        description.width = 520;
+        description.height = 70;
+        description.flags = FH_OVERLAY_PANEL_BORDERLESS | FH_OVERLAY_PANEL_FIXED |
+                            FH_OVERLAY_PANEL_RELATIVE_POSITION | FH_OVERLAY_PANEL_PASSIVE |
+                            FH_OVERLAY_PANEL_AUTO_HEIGHT;
+        dimPanel = dimOverlay->createPanel(&description);
+        if (!dimPanel)
+            return 0;
+    }
+    std::array<FhOverlayControl, 4> controls{};
+    unsigned count = 0;
+    auto text = [&](const char *value) {
+        auto &control = controls[count];
+        control.id = ++count;
+        control.type = FH_OVERLAY_TEXT;
+        std::snprintf(control.text, sizeof(control.text), "%s", value);
+    };
+    if (visible == 1) {
+        text("\x1b#60DEFF;A - Return to DIM entrance");
+    } else {
+        text("\x1b#60DEFF;Teleport to the DIM entrance?");
+        text(visible == 3 ? "\x1b#FFDC60;> Yes" : "\x1b#C5CFDA;  Yes");
+        text(visible == 2 ? "\x1b#FFDC60;> No" : "\x1b#C5CFDA;  No");
+        text("Up / Down: Choose     A: Confirm     B: Cancel");
+    }
+    if (!dimOverlay->submit(dimPanel, controls.data(), count) ||
+        !dimOverlay->setVisible(dimPanel, 1)) {
+        ap_dim_return_shutdown();
+        return 0;
+    }
+    return 1;
+}
+extern "C" void ap_dim_return_shutdown() {
+    if (dimOverlay && dimPanel)
+        dimOverlay->destroyPanel(dimPanel);
+    dimPanel = 0;
+    dimOverlay = nullptr;
 }

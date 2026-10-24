@@ -18,7 +18,9 @@ static FhOverlayPanel create(const FhOverlayPanelDescription *description) {
     check(description->flags & FH_OVERLAY_PANEL_RELATIVE_POSITION);
     check(!(description->flags & FH_OVERLAY_PANEL_FOCUS_INPUT));
     check(!description->shortcut && !description->functionKey);
-    check(description->x == 0.32f && description->y == 0.27f);
+    check(description->x == 0.32f);
+    check(description->y ==
+          (std::string(description->title) == "DarkIce Mines return warp" ? 0.80f : 0.27f));
     return ++created;
 }
 static int submit(FhOverlayPanel, const FhOverlayControl *controls, uint32_t count) {
@@ -85,4 +87,16 @@ int main() {
     check(destroyed == 2 && !spiritPanel && !spiritOverlay && !spiritVisible);
     ap_spirit_menu_shutdown();
     check(destroyed == 2);
+    check(ap_dim_return_prompt(1));
+    check(labels().find("A - Return to DIM entrance") != std::string::npos);
+    check(ap_dim_return_prompt(2));
+    check(labels().find("Teleport to the DIM entrance?") != std::string::npos);
+    check(labels().find("> No") != std::string::npos);
+    check(ap_dim_return_prompt(3));
+    check(labels().find("> Yes") != std::string::npos);
+    check(!ap_dim_return_prompt(0) && !spiritVisible);
+    ap_dim_return_shutdown();
+    check(!dimPanel && !dimOverlay && destroyed == 3);
+    providerPresent = false;
+    check(!ap_dim_return_prompt(1));
 }

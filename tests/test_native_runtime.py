@@ -28,6 +28,79 @@ class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
         for data in backend.banks.values():
             data[:] = bytes(len(data))
 
+    async def test_forcepoint_and_cape_bafomdads_use_direct_collection_flags(self):
+        cape = client.LOCATION_TABLE["CC: Magic Cave Rock BafomDad"]
+        ocean = client.LOCATION_TABLE["OFP: Upper Ledge BafomDad"]
+        self.assertEqual(backend.retail_gamebit_id(2, 0x90A, 1), 0x750)
+        context = SimpleNamespace(
+            server_locations={cape.id, ocean.id}, locations_checked=set(),
+            checked_locations=set(), received_items_id=[],
+            foxhollow_state={"pickup_events": 0}, send_msgs=AsyncMock(),
+        )
+        backend.state.update(runtime_map=21, pending_map=21, map_loaded=1, seq=0)
+        with patch.object(client, "_persist_pending_checks"), patch.object(
+            client, "_wait_cutscene_end", AsyncMock()
+        ), patch.object(client, "sync_player_state"):
+            GameBit(0x705).set_bit(True)
+            await client.locations_watcher(context)
+            self.assertFalse(context.locations_checked)
+            ocean.game_bit.set_bit(True)
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {ocean.id})
+            cape.game_bit.set_bit(True)
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {ocean.id, cape.id})
+
+    async def test_cape_magic_upgrade_and_well_report_independent_flags(self):
+        magic = client.LOCATION_TABLE["CC: Magic Upgrade"]
+        well = client.LOCATION_TABLE["CC: Cannon Wall Under Wooden Walkway Cheat Token Well"]
+        bafomdad = client.LOCATION_TABLE["CC: Magic Cave Rock BafomDad"]
+        self.assertEqual(backend.retail_gamebit_id(2, 0x12, 1), 0x1B6)
+        self.assertEqual(backend.retail_gamebit_id(2, 0x8CD, 1), 0x713)
+        context = SimpleNamespace(
+            server_locations={magic.id, well.id, bafomdad.id}, locations_checked=set(),
+            checked_locations=set(), received_items_id=[],
+            foxhollow_state={"pickup_events": 0}, send_msgs=AsyncMock(),
+        )
+        backend.state.update(runtime_map=29, pending_map=29, map_loaded=1, seq=0)
+        with patch.object(client, "_persist_pending_checks"), patch.object(
+            client, "_wait_cutscene_end", AsyncMock()
+        ), patch.object(client, "sync_player_state"):
+            await client.locations_watcher(context)
+            self.assertFalse(context.locations_checked)
+            well.game_bit.set_bit(True)
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {well.id})
+            magic.game_bit.set_bit(True)
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {well.id, magic.id})
+            bafomdad.game_bit.set_bit(True)
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {well.id, magic.id, bafomdad.id})
+
+    async def test_dim_cell_checks_are_independent_of_keys_and_each_other(self):
+        gold = client.LOCATION_TABLE["DIM: Open Gold Cell"]
+        silver = client.LOCATION_TABLE["DIM: Open Silver Cell"]
+        context = SimpleNamespace(
+            server_locations={gold.id, silver.id},
+            locations_checked=set(), checked_locations=set(), received_items_id=[],
+            foxhollow_state={"pickup_events": 0}, send_msgs=AsyncMock(),
+        )
+        backend.state.update(runtime_map=27, pending_map=27, map_loaded=1, seq=0)
+        with patch.object(client, "_persist_pending_checks"), patch.object(
+            client, "_wait_cutscene_end", AsyncMock()
+        ), patch.object(client, "sync_player_state"):
+            GameBit(0x03DA).set_bit(True)
+            GameBit(0x03DC).set_bit(True)
+            await client.locations_watcher(context)
+            self.assertFalse(context.locations_checked)
+            gold.game_bit.set_bit(True)
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {gold.id})
+            silver.game_bit.set_bit(True)
+            await client.locations_watcher(context)
+            self.assertEqual(context.locations_checked, {gold.id, silver.id})
+
     async def test_lightfoot_results_use_full_recorded_times(self):
         tracking = client.LOCATION_TABLE["LFV: Tracking Test"]
         strength = client.LOCATION_TABLE["LFV: Test of Strength"]
