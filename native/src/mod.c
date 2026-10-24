@@ -596,6 +596,8 @@ static uint32_t hook_mainGetBit(int bit) {
     }
     if (map == 0 || map == 0x3F || !ap_player_is_fox())
         return g_orig_mainGetBit(bit);
+    if (bit == 0x186 && map != 0x0D)
+        return 0;
     if (g_k2ReleasePromptScope && bit == 0x1FC)
         return ap_spirit_available(0);
     if (bit == 0xF44 && map == 0x0B && g_routingEnabled && ap_player_is_fox())

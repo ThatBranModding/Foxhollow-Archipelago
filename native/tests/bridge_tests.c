@@ -1402,6 +1402,23 @@ static void test_staff_pedestals(void) {
     g_orig_mcupgradeUpdate = 0;
 }
 
+static void test_tricky_badge_only_in_walled_city(void) {
+    int saved_map = current_map;
+    g_orig_mainGetBit = get_bit;
+    g_orig_mainSetBits = set_bit;
+    bits[0x186] = 1;
+    current_map = 0x0D;
+    CHECK(hook_mainGetBit(0x186));
+    current_map = 0x13;
+    CHECK(!hook_mainGetBit(0x186));
+    CHECK(bits[0x186]);
+    current_map = 0x1B;
+    CHECK(!hook_mainGetBit(0x186));
+    bits[0x186] = 0;
+    current_map = saved_map;
+    g_orig_mainGetBit = 0;
+}
+
 static int redeye_death(GameObject *obj, void *state) {
     (void)obj;
     (void)state;
@@ -3979,6 +3996,7 @@ int main(void) {
     test_trial_entrances();
     test_vanilla_capacity_rewards();
     test_inventory_policy();
+    test_tricky_badge_only_in_walled_city();
     test_crf_entrance_is_open_without_awarding_race();
     test_tth_snowhorn_passage_preserves_return_access();
     test_dim_landing_gate_stays_open_after_boss_return();
