@@ -231,6 +231,10 @@ static void appearance_track(GameObject *obj, int kind) {
         int16_t bit;
         memcpy(&bit, (unsigned char *)extra + 0xC, sizeof(bit));
         entry = appearance_by_gamebit(bit);
+        if (!entry) {
+            memcpy(&bit, (unsigned char *)extra + 0xE, sizeof(bit));
+            entry = appearance_by_gamebit(bit);
+        }
     } else {
         unsigned offset = kind == AP_APPEARANCE_MAGIC_UPGRADE ? 0x1A : 0x1E;
         entry = appearance_by_gamebit(appearance_placement_bit(obj, placement, offset));

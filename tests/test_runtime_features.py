@@ -52,6 +52,21 @@ def build_world(seed, players=1, **overrides):
 
 
 class FeatureLogicTests(unittest.TestCase):
+    def test_ocean_upper_ledge_bafomdad_requires_second_visit_access(self):
+        multiworld = build_world(144)
+        world = multiworld.worlds[1]
+        state = multiworld.get_all_state()
+        location = world.get_location("OFP: Upper Ledge BafomDad")
+        self.assertTrue(location.can_reach(state))
+        state.remove(world.create_item("Water SpellStone 2"))
+        self.assertFalse(location.can_reach(state))
+        self.assertTrue(world.get_region("Ocean Force Point - Entrance").can_reach(state))
+        state.collect(world.create_item("Water SpellStone 2"), prevent_sweep=True)
+        self.assertTrue(location.can_reach(state))
+        state.remove(world.create_item("Portal Device"))
+        self.assertFalse(location.can_reach(state))
+
+
     def test_cape_claw_cannon_rewards_only_need_cape_access_freeze_and_portal(self):
         multiworld = build_world(141)
         world = multiworld.worlds[1]

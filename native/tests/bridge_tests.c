@@ -3200,7 +3200,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.143"));
+    CHECK(strstr(response, "0.0.144"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3723,6 +3723,31 @@ static void test_item_appearances(void) {
     memcpy(extra + 0xC, &bit, 2);
     appearance_track(obj, 1);
     CHECK(appearance_for_object(obj)->location == 100);
+    const int16_t pickup_bits[][3] = {{0x716, 0x6B2, 0x86C}, {0x717, 0x6B3, 0x86D}, {0x750, 0x750, 0x90A}};
+    for (unsigned i = 0; i < 3; ++i) {
+        int16_t complete = pickup_bits[i][0], active = pickup_bits[i][1];
+        GameBitDef old_complete = table[complete], old_active = table[active];
+        table[complete].firstBit = i == 2 ? 0x90A : 0x8D0 + i;
+        table[complete].flags = 2 << 6;
+        table[active].firstBit = pickup_bits[i][2];
+        table[active].flags = 2 << 6;
+        char command[160];
+        snprintf(command, sizeof(command), "appearance %u 2 %u 1 -1 53756e2053746f6e65 4f7468657220466f78",
+                 340 + i, pickup_bits[i][2]);
+        CHECK(appearance_store(command));
+        memcpy(extra + 0xC, &complete, 2);
+        memcpy(extra + 0xE, &active, 2);
+        appearance_track(obj, AP_APPEARANCE_BAFOMDAD);
+        CHECK(appearance_for_object(obj) && appearance_for_object(obj)->location == 340 + i);
+        CHECK(appearance_for_object(obj)->texture == -1);
+        snprintf(command, sizeof(command), "appearance %u 2 %u 1 936 53756e2053746f6e65 4c6f63616c20466f78",
+                 340 + i, pickup_bits[i][2]);
+        CHECK(appearance_store(command));
+        appearance_track(obj, AP_APPEARANCE_BAFOMDAD);
+        CHECK(appearance_for_object(obj)->texture == 936);
+        table[complete] = old_complete;
+        table[active] = old_active;
+    }
     placement[0x1E] = placement[0x1F] = 255;
     placement[0x1C] = 3;
     placement[0x1D] = 0;
