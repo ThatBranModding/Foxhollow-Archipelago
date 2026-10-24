@@ -87,16 +87,5 @@ int main() {
     check(destroyed == 2 && !spiritPanel && !spiritOverlay && !spiritVisible);
     ap_spirit_menu_shutdown();
     check(destroyed == 2);
-    check(ap_dim_return_prompt(1));
-    check(labels().find("A - Return to DIM entrance") != std::string::npos);
-    check(ap_dim_return_prompt(2));
-    check(labels().find("Teleport to the DIM entrance?") != std::string::npos);
-    check(labels().find("> No") != std::string::npos);
-    check(ap_dim_return_prompt(3));
-    check(labels().find("> Yes") != std::string::npos);
-    check(!ap_dim_return_prompt(0) && !spiritVisible);
-    ap_dim_return_shutdown();
-    check(!dimPanel && !dimOverlay && destroyed == 3);
-    providerPresent = false;
-    check(!ap_dim_return_prompt(1));
+
 }

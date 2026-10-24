@@ -3200,7 +3200,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.144"));
+    CHECK(strstr(response, "0.0.147"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3769,6 +3769,15 @@ static void test_item_appearances(void) {
     appearance_original_text.count = 2;
     appearance_original_text.box = 14;
     int old_map = current_map;
+    current_map = 27;
+    g_routingEnabled = g_dimReturnConfirm = 1;
+    ApTextDefinition *dimText = hook_appearanceText(0x43A);
+    CHECK(dimText != &appearance_original_text && dimText->count == 3);
+    CHECK(!strcmp(dimText->strings[0], "Teleport to the start of Darkice Mines?"));
+    CHECK(!memcmp(dimText->strings[1], "Press " "\xEF\xA3\xB7\x00\x02" "A", 12));
+    CHECK(!memcmp(dimText->strings[2], "Press " "\xEF\xA3\xB7\x00\x02" "B", 12));
+    g_dimReturnConfirm = 0;
+    CHECK(hook_appearanceText(0x43A) == &appearance_original_text);
     current_map = 51;
     ApTextDefinition *text = hook_appearanceText(0x52);
     CHECK(text != &appearance_original_text && text->count == 2 && text->box == 14);

@@ -107,3 +107,9 @@ Native 0.0.138 replaces the DIM return rings with a solid, textured pad copied f
 Native 0.0.139 fixes the DIM pad’s compatibility with Play As Krystal’s asset-loader hook. Confirming the pad now places the player beside the DIM Arwing without its landing cutscene. The post-Galdon return and other Arwing arrivals retain their existing behaviour.
 
 Native 0.0.145 matches Bafomdad appearances against collection and activation flags, including the Dragon Rock crate checks. Existing check IDs are unchanged. OFP: Upper Ledge BafomDad uses its collection flag and the same item appearance system.
+
+APWorld 0.2.23 generates four HP Upgrades, increasing the normal three-heart start to seven hearts when all four are received. Existing generated seeds keep their original item pools.
+
+Native 0.0.146 moves the DIM cage return pad 20 units away from the wall and eight units from the ledge without changing its height or scale. On the pad, the Warp A prompt takes priority over Tricky; his floating marker is hidden until you step off. A opens the native Arwing confirmation menu with "Teleport to the start of Darkice Mines?", A teleports and B cancels. The return lands beside the DIM Arwing without its arrival cutscene.
+
+Native 0.0.148 lowers the pad's floating native A marker to 35 units above the interaction origin. Its complete pose is applied after target feedback and before rendering, preserving the normal spin. The return has no departure or arrival animation and lands directly beside the DIM Arwing after confirmation. The source KP pad, teleport IDs and APWorld 0.2.23 are unchanged.

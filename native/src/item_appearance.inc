@@ -414,6 +414,17 @@ static void hook_appearanceFuelRender(GameObject *obj, int p2, int p3, int p4, i
 }
 static void *hook_appearanceText(int id) {
     ApTextDefinition *original = (ApTextDefinition *)g_orig_appearanceText(id);
+    if (original && id == 0x43A && dim_return_confirmation_active()) {
+        static ApTextDefinition definition;
+        static char question[] = "Teleport to the start of Darkice Mines?";
+        static char accept[] = "Press " "\xEF\xA3\xB7\x00\x02" "A" "\xEF\xA3\xB7\x00\x04" " to teleport.";
+        static char cancel[] = "Press " "\xEF\xA3\xB7\x00\x02" "B" "\xEF\xA3\xB7\x00\x04" " to remain here.";
+        static char *phrases[] = {question, accept, cancel};
+        definition = *original;
+        definition.count = 3;
+        definition.strings = phrases;
+        return &definition;
+    }
     if (!original || runtime_map() != 51 || !g_shopPolicyKnown)
         return original;
     for (unsigned i = 0; i < 18; ++i) {

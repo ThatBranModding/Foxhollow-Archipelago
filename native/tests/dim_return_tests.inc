@@ -7,14 +7,52 @@ static int dim_return_unlock(int dir, int slot, int all) {
     return 0;
 }
 static unsigned dim_return_test_buttons;
-static int dim_return_test_mode;
+static int dim_return_test_opens;
+static unsigned char dim_return_test_pause, dim_return_test_confirm;
 static unsigned dim_return_buttons(int port) {
     CHECK(port == 0);
     return dim_return_test_buttons;
 }
-static int dim_return_prompt_test(int mode) {
-    dim_return_test_mode = mode;
-    return mode != 0;
+static void dim_return_open_test(void) {
+    ++dim_return_test_opens;
+    dim_return_test_pause = 11;
+}
+static unsigned char dim_return_confirm_test(void) {
+    return dim_return_test_confirm;
+}
+static int dim_return_test_ticks, dim_return_test_other_actions;
+static void dim_return_disable_test(int port, unsigned buttons) {
+    CHECK(port == 0);
+    dim_return_test_buttons &= ~buttons;
+}
+static void dim_return_tick_test(void) {
+    ++dim_return_test_ticks;
+    if (dim_return_test_buttons & 0x100)
+        ++dim_return_test_other_actions;
+}
+static float dim_return_test_progress;
+static int dim_return_pose_test(GameObject *obj, float progress) {
+    CHECK(obj == *g_targetReticle);
+    dim_return_test_progress = progress;
+    return 0;
+}
+static int dim_return_expected_kind, dim_return_expected_target, dim_return_feedback_calls;
+static int dim_return_icon_test(GameObject *obj, void *model, unsigned op) {
+    CHECK(((unsigned char *)*g_cameraState)[0x19C] == dim_return_expected_kind);
+    return 17;
+}
+static void dim_return_feedback_test(void) {
+    GameObject *target = 0;
+    memcpy(&target, (unsigned char *)*g_cameraState + 0x180, sizeof(target));
+    if (dim_return_expected_target == 2)
+        CHECK(target == (GameObject *)g_dimReturnMarker.data);
+    else
+        CHECK((target != 0) == dim_return_expected_target);
+    dim_return_test_progress = 0;
+    ++dim_return_feedback_calls;
+}
+static void dim_return_marker_override_test(GameObject *target) {
+    memcpy((unsigned char *)*g_cameraState + 0x178, &target, sizeof(target));
 }
 static int dim_return_ui(void) {
     return 1;
@@ -28,8 +66,12 @@ static void dim_return_arwing_groups(int map, int group, int enabled) {
     CHECK(map == 0x13 && (group == 0 || group == 0x16) && enabled == 1);
 }
 static void test_dim_return_requires_confirmation_and_safe_proximity(void) {
-    int (*savedPrompt)(int) = g_dimReturnPrompt;
+    void (*savedShow)(void) = g_showFuelCellTokenConfirmMenu;
+    unsigned char (*savedConfirm)(void) = g_pauseMenuGetTokenConfirmFlag;
+    unsigned char *savedToken = g_tokenConfirmFlag, *savedPause = g_pauseMenuState;
     unsigned (*savedButtons)(int) = g_getButtonsJustPressed;
+    void (*savedDisable)(int, unsigned) = g_buttonDisable;
+    void (*savedTick)(void) = g_orig_dimReturnInputTick;
     int (*savedUi)(void) = g_getCurUiDll;
     int (*savedHealth)(GameObject *) = g_playerGetCurHealth;
     int (*savedLock)(int, int) = g_lockLevel;
@@ -43,8 +85,16 @@ static void test_dim_return_requires_confirmation_and_safe_proximity(void) {
     float savedX = position_x, savedY = position_y, savedZ = position_z;
     configure_game();
     g_dimPadApplied = 1;
-    g_dimReturnPrompt = dim_return_prompt_test;
+    g_showFuelCellTokenConfirmMenu = dim_return_open_test;
+    g_pauseMenuGetTokenConfirmFlag = dim_return_confirm_test;
+    g_tokenConfirmFlag = &dim_return_test_confirm;
+    g_pauseMenuState = &dim_return_test_pause;
+    dim_return_test_pause = dim_return_test_confirm = 0;
+    dim_return_test_opens = 0;
     g_getButtonsJustPressed = dim_return_buttons;
+    g_buttonDisable = dim_return_disable_test;
+    g_orig_dimReturnInputTick = dim_return_tick_test;
+    dim_return_test_ticks = dim_return_test_other_actions = 0;
     g_getCurUiDll = dim_return_ui;
     g_playerGetCurHealth = 0;
     g_routingEnabled = loaded = 1;
@@ -57,31 +107,81 @@ static void test_dim_return_requires_confirmation_and_safe_proximity(void) {
     g_pendingNav.active = g_retailGoto.active = g_kpWarp.active = 0;
     g_pendingActReload.active = g_dimExitPending = g_androssAfterKp6 = 0;
     load_flag = reload_flag = unload_flag = in_flight = 0;
-    g_dimReturnConfirm = g_dimReturnChoice = 0;
+    g_dimReturnConfirm = 0;
     dim_return_test_buttons = 0;
     process_dim_return();
-    CHECK(g_dimReturnVisible && dim_return_test_mode == 1 && !g_pendingNav.active);
+    CHECK(g_dimReturnVisible && dim_return_prompt_available() && !g_pendingNav.active);
+    unsigned char camera[0x1B0] = {0};
+    void *cameraPointer = camera;
+    void **savedCamera = g_cameraState;
+    GameObject *reticle = get_player(), *tricky = (GameObject *)&bits;
+    GameObject **savedReticle = g_targetReticle;
+    int (*savedIcon)(GameObject *, void *, unsigned) = g_orig_aIconTexture;
+    void (*savedFeedback)(void) = g_orig_targetFeedback;
+    void (*savedOverride)(GameObject *) = g_setTargetReticleOverride;
+    g_cameraState = &cameraPointer;
+    g_targetReticle = &reticle;
+    int (*savedPose)(GameObject *, float) = g_setMoveProgress;
+    g_setMoveProgress = dim_return_pose_test;
+    int16_t spin = 12345, originalSpin;
+    memcpy(&originalSpin, reticle, sizeof(originalSpin));
+    memcpy(reticle, &spin, sizeof(spin));
+    g_orig_aIconTexture = dim_return_icon_test;
+    g_orig_targetFeedback = dim_return_feedback_test;
+    g_setTargetReticleOverride = dim_return_marker_override_test;
+    camera[0x19C] = 3;
+    memcpy(camera + 0x180, &tricky, sizeof(tricky));
+    dim_return_expected_kind = 3;
+    dim_return_expected_target = 2;
+    dim_return_feedback_calls = 0;
+    hook_targetFeedback();
+    CHECK(dim_return_marker_active() && dim_return_test_progress == 1);
+    int16_t retainedSpin;
+    memcpy(&retainedSpin, reticle, sizeof(retainedSpin));
+    CHECK(retainedSpin == spin);
+    CHECK(g_dimReturnMarkerTransform.jointX == g_dimReturnPosition[0] &&
+          g_dimReturnMarkerTransform.jointZ == g_dimReturnPosition[2] &&
+          g_dimReturnMarkerTransform.jointY == g_dimReturnPosition[1] + 35);
+    CHECK(hook_aIconTexture(reticle, 0, 0) == 17 && camera[0x19C] == 3);
+    GameObject *restored = 0;
+    memcpy(&restored, camera + 0x180, sizeof(restored));
+    CHECK(restored == tricky && dim_return_feedback_calls == 1);
+    position_x += 25;
+    dim_return_expected_kind = 3;
+    dim_return_expected_target = 1;
+    CHECK(hook_aIconTexture(reticle, 0, 0) == 17);
+    hook_targetFeedback();
+    CHECK(dim_return_feedback_calls == 2 && !dim_return_marker_active());
+    position_x -= 25;
+    memcpy(reticle, &originalSpin, sizeof(originalSpin));
+    g_setMoveProgress = savedPose;
+    g_cameraState = savedCamera;
+    g_targetReticle = savedReticle;
+    g_orig_aIconTexture = savedIcon;
+    g_orig_targetFeedback = savedFeedback;
+    g_setTargetReticleOverride = savedOverride;
+    dim_return_test_buttons = 0x100;
+    dim_return_test_confirm = 1;
+    hook_dimReturnInputTick();
+    CHECK(dim_return_test_ticks == 1 && dim_return_test_other_actions == 0);
+    CHECK(g_dimReturnConfirm && dim_return_test_opens == 1 && !dim_return_test_confirm);
+    CHECK(!dim_return_prompt_available() && dim_return_confirmation_active());
+    process_dim_return();
+    CHECK(g_dimReturnConfirm && !g_dimExitPending && dim_return_test_opens == 1);
+    dim_return_test_pause = 0;
+    dim_return_test_confirm = 0;
+    process_dim_return();
+    CHECK(!g_dimReturnConfirm && !g_dimExitPending);
     dim_return_test_buttons = 0x100;
     process_dim_return();
-    CHECK(g_dimReturnConfirm && !g_dimReturnChoice && !g_pendingNav.active);
-    CHECK(dim_return_test_mode == 2);
-    process_dim_return();
-    CHECK(!g_dimReturnConfirm && !g_pendingNav.active);
-    process_dim_return();
-    dim_return_test_buttons = 0x200;
-    process_dim_return();
-    CHECK(!g_dimReturnConfirm && !g_pendingNav.active);
-    dim_return_test_buttons = 0x100;
-    process_dim_return();
-    dim_return_test_buttons = 8;
-    process_dim_return();
-    CHECK(g_dimReturnChoice && dim_return_test_mode == 3);
+    CHECK(g_dimReturnConfirm && dim_return_test_opens == 2);
     uint32_t before[4096];
     memcpy(before, bits, sizeof(bits));
-    dim_return_test_buttons = 0x100;
+    dim_return_test_pause = 0;
+    dim_return_test_confirm = 1;
     process_dim_return();
     CHECK(g_dimExitPending && !g_pendingNav.active);
-    CHECK(!g_dimReturnConfirm && !g_dimReturnVisible && !dim_return_test_mode);
+    CHECK(!g_dimReturnConfirm && !g_dimReturnVisible);
     before[0xA82] = 1;
     CHECK(!memcmp(before, bits, sizeof(bits)));
     void (*savedCoordinates)(float, float, float, int) = g_mapLoadByCoords;
@@ -95,6 +195,9 @@ static void test_dim_return_requires_confirmation_and_safe_proximity(void) {
     CHECK(!g_dimExitPending && !g_dimExitDirect && dim_return_coordinate_loads == 1);
     CHECK(warp_count == warpsBefore && arrival == -3);
     CHECK(character_position.x == -35 && character_position.z == 105);
+    current_map = 19;
+    process_dim_return();
+    current_map = 27;
     g_mapLoadByCoords = savedCoordinates;
     g_SaveGame_gplaySetObjGroupStatus = savedGroups;
     g_runtimeMap = savedRuntime;
@@ -107,10 +210,10 @@ static void test_dim_return_requires_confirmation_and_safe_proximity(void) {
         position_x = g_dimReturnPosition[0] + (mode == 5 ? 25 : 0);
         position_y = g_dimReturnPosition[1] + (mode == 6 ? 71 : 0);
         g_retailGoto.active = mode == 7;
-        g_dimReturnConfirm = g_dimReturnChoice = 1;
+        g_dimReturnConfirm = 0;
         process_dim_return();
-        CHECK(!g_dimReturnConfirm && !g_dimReturnChoice && !g_pendingNav.active);
-        CHECK(!dim_return_test_mode);
+        CHECK(!g_dimReturnConfirm && !g_pendingNav.active);
+        CHECK(!dim_return_prompt_available());
     }
     current_map = savedMap;
     pending_map = savedPending;
@@ -125,8 +228,13 @@ static void test_dim_return_requires_confirmation_and_safe_proximity(void) {
     g_unlockLevel = savedUnlock;
     g_runtimeMap = savedRuntime;
     g_orig_warpToMap = savedWarp;
-    g_dimReturnPrompt = savedPrompt;
+    g_showFuelCellTokenConfirmMenu = savedShow;
+    g_pauseMenuGetTokenConfirmFlag = savedConfirm;
+    g_tokenConfirmFlag = savedToken;
+    g_pauseMenuState = savedPause;
     g_getButtonsJustPressed = savedButtons;
+    g_buttonDisable = savedDisable;
+    g_orig_dimReturnInputTick = savedTick;
     g_getCurUiDll = savedUi;
     g_playerGetCurHealth = savedHealth;
 }

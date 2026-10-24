@@ -47,6 +47,12 @@ static int appearance_shop_ready(GameObject *);
 static void appearance_reset(void);
 static void dim_return_shutdown(void);
 static int dim_return_prompt_available(void);
+static void dim_return_finish_marker_pose(void);
+static int dim_return_confirmation_active(void);
+static int dim_return_owns_prompt(void);
+static GameObject *dim_return_update_marker(void);
+static int dim_return_marker_active(void);
+static void dim_return_marker_drawn(GameObject *);
 typedef struct SfaSnowBikeFlags {
     unsigned char reset : 1, path : 1, prompt : 1, impulse : 1;
     unsigned char active : 1, disabled : 1, attached : 1, anchored : 1;
@@ -2060,6 +2066,7 @@ static void hook_targetReticle(GameObject *fallback, int unused, unsigned arg2, 
     GameObject *target = current_reticle_override();
     if (!target)
         target = fallback;
+    dim_return_finish_marker_pose();
     unsigned char *original = 0;
     if (fire_return_lock_available(target))
         memcpy(&original, (unsigned char *)target + 0xB0, sizeof(original));
@@ -2078,10 +2085,35 @@ static void hook_targetReticle(GameObject *fallback, int unused, unsigned arg2, 
 }
 #include "moon_seed_combat.inc"
 static void hook_targetFeedback(void) {
+    GameObject *saved = 0;
+    unsigned char *camera = g_cameraState ? *g_cameraState : 0;
+    GameObject *marker = dim_return_update_marker();
+    int padPriority = camera && dim_return_owns_prompt();
+    if (padPriority) {
+        memcpy(&saved, camera + 0x180, sizeof(saved));
+        memcpy(camera + 0x180, &marker, sizeof(marker));
+    }
     g_orig_targetFeedback();
+    if (padPriority)
+        memcpy(camera + 0x180, &saved, sizeof(saved));
     finish_kp_arwing_marker_pose();
+    dim_return_finish_marker_pose();
 }
 static int hook_aIconTexture(GameObject *obj, void *model, unsigned op) {
+    if (dim_return_owns_prompt() && g_targetReticle && obj == *g_targetReticle &&
+        g_cameraState && *g_cameraState) {
+        unsigned char *camera = *g_cameraState;
+        unsigned char kind = camera[0x19C], flags = camera[0x1A5];
+        camera[0x19C] = dim_return_marker_active() ? 3 : 8;
+        if (dim_return_marker_active())
+            camera[0x1A5] &= 0xDFu;
+        int result = g_orig_aIconTexture(obj, model, op);
+        camera[0x19C] = kind;
+        camera[0x1A5] = flags;
+        if (result && dim_return_marker_active())
+            dim_return_marker_drawn(obj);
+        return result;
+    }
     if (g_arwingMarkerShip && g_targetReticle && obj == *g_targetReticle &&
         current_reticle_override() == (GameObject *)g_arwingMarker.data) {
         unsigned char *camera = (unsigned char *)*g_cameraState;
@@ -3620,11 +3652,15 @@ static void handle_line(char *line) {
         snprintf(response, sizeof(response),
                  "{\"type\":\"appearance_state\",\"ready\":%s,\"known\":%u,\"tracked\":%u,"
                  "\"local_draws\":%llu,\"foreign_draws\":%llu,\"draw_failures\":%llu,\"last_"
-                 "location\":%d}",
+                 "location\":%d,\"dim_marker_draws\":%llu,\"dim_marker_x\":%.3f,"
+                 "\"dim_marker_y\":%.3f,\"dim_marker_z\":%.3f,\"dim_animation\":%d}",
                  g_appearanceReady ? "true" : "false", g_appearanceCount, tracked,
                  (unsigned long long)g_appearanceLocalDraws,
                  (unsigned long long)g_appearanceForeignDraws,
-                 (unsigned long long)g_appearanceDrawFailures, g_appearanceLastLocation);
+                 (unsigned long long)g_appearanceDrawFailures, g_appearanceLastLocation,
+                 (unsigned long long)g_dimReturnMarkerDraws,
+                 g_dimReturnMarkerDrawPosition[0], g_dimReturnMarkerDrawPosition[1],
+                 g_dimReturnMarkerDrawPosition[2], 0);
         send_line(response);
         return;
     }
@@ -3915,7 +3951,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.144\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.147\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4614,7 +4650,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.144\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.147\"}");
         }
         return;
     }
@@ -4857,6 +4893,8 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     install_trace_hook("mcupgradema_SeqFn", (void *)hook_magicUpgradeSeq,
                        (void **)&g_orig_magicUpgradeSeq);
     install_trace_hook("player_SeqFn", (void *)hook_playerSeq, (void **)&g_orig_playerSeq);
+    install_trace_hook("voxmaps_updateTimers", (void *)hook_dimReturnInputTick,
+                       (void **)&g_orig_dimReturnInputTick);
     install_trace_hook("collectible_applyPickup", (void *)hook_collectibleApplyPickup,
                        (void **)&g_orig_collectibleApplyPickup);
     install_trace_hook("collectible_setDisabled", (void *)hook_collectibleSetDisabled,
@@ -4890,14 +4928,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     dim_pad_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.144 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.147 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.144: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.147: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);

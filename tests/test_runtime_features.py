@@ -52,6 +52,18 @@ def build_world(seed, players=1, **overrides):
 
 
 class FeatureLogicTests(unittest.TestCase):
+    def test_four_hp_upgrades_generate_and_deliver_seven_hearts(self):
+        from worlds.sfa.items import USEFUL_ITEMS
+        item = USEFUL_ITEMS["HP Upgrade"]
+        for seed, mode in itertools.product(range(10), ("all_items", "no_map", "nothing")):
+            multiworld = build_world(seed, shop_locations=mode)
+            self.assertEqual(sum(i.name == "HP Upgrade" for i in multiworld.itempool), 4)
+            self.assertEqual(len(multiworld.itempool), len(multiworld.get_unfilled_locations(1)))
+        for count in range(5):
+            with patch.object(item.game_bit, "set_value") as write:
+                item.set_value(count)
+                write.assert_called_once_with(12 + count * 4)
+
     def test_ocean_upper_ledge_bafomdad_requires_second_visit_access(self):
         multiworld = build_world(144)
         world = multiworld.worlds[1]

@@ -1,9 +1,9 @@
 {
   "repository": "JackPriceBurns/foxhollow",
-  "minimum_version": "1.0.24",
-  "release_tag": "v1.0.24",
-  "release_url": "https://github.com/JackPriceBurns/foxhollow/releases/tag/v1.0.24",
-  "published_at": "2026-10-20T23:37:28Z",
-  "checked_at": "2026-10-24",
+  "minimum_version": "1.0.28",
+  "release_tag": "v1.0.28",
+  "release_url": "https://github.com/JackPriceBurns/foxhollow/releases/tag/v1.0.28",
+  "published_at": "2026-10-24T21:49:34Z",
+  "checked_at": "2026-10-25",
   "abi": 2
 }
