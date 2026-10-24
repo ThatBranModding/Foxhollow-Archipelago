@@ -490,6 +490,8 @@ static int hook_playerHasSpell(GameObject *obj, int spell) {
 }
 static const int g_stoneHeld[4] = {0x123, 0x2E8, 0x83B, 0x83C};
 static const int g_stonePlaced[4] = {0x4E9, 0x5F3, 0x63C, 0x5F4};
+static const int g_crystalHeld[3] = {0x51, 0x52, 0x53};
+static const int g_crystalPlaced[3] = {0x54, 0x55, 0x56};
 static unsigned g_pickupChecked, g_pickupEvents;
 static int g_pickupScope;
 enum { SFA_AP_CHEST_PICKUP_COUNT = 10, SFA_AP_PICKUP_COUNT = 12 };
@@ -645,6 +647,9 @@ static uint32_t hook_mainGetBit(int bit) {
     if (bit >= 0 && bit < 4096 && g_flagKnown[bit]) {
         for (int i = 0; i < 4; ++i)
             if (bit == g_stoneHeld[i] && g_orig_mainGetBit(g_stonePlaced[i]))
+                return 0;
+        for (int i = 0; i < 3; ++i)
+            if (bit == g_crystalHeld[i] && g_orig_mainGetBit(g_crystalPlaced[i]))
                 return 0;
         if (bit == 0x201 && g_orig_mainGetBit(0x202))
             return 0;
