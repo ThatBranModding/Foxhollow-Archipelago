@@ -573,6 +573,9 @@ static int hook_magicUpgradeSeq(GameObject *obj, int unused, void *state) {
     --g_magicRewardScope;
     return result;
 }
+static int g_wcControllerScope;
+static void (*g_orig_wcLevelContInit)(GameObject *);
+static void (*g_orig_wcLevelContUpdate)(GameObject *);
 static uint32_t hook_mainGetBit(int bit) {
     if (forcepoint_fire_gate_unlocked(bit))
         return 0;
@@ -587,6 +590,8 @@ static uint32_t hook_mainGetBit(int bit) {
     int map = runtime_map();
     if (g_planetFlightArrivalScope && bit == 0xC85)
         return g_planetFlightArrivalScope > 0;
+    if (g_wcControllerScope && bit == 0xCAC)
+        return g_orig_mainGetBit(0xCAC) && g_orig_mainGetBit(0x7F9) && g_orig_mainGetBit(0x7FA);
 
     if (map == 7 && g_routingEnabled && g_spiritPolicyKnown && ap_player_is_fox() &&
         warpstone_menu_active() && spirit_index(bit) >= 0) {
@@ -657,6 +662,16 @@ static uint32_t hook_mainGetBit(int bit) {
         return g_flagOwned[bit];
     }
     return g_orig_mainGetBit(bit);
+}
+static void hook_wcLevelContInit(GameObject *obj) {
+    ++g_wcControllerScope;
+    g_orig_wcLevelContInit(obj);
+    --g_wcControllerScope;
+}
+static void hook_wcLevelContUpdate(GameObject *obj) {
+    ++g_wcControllerScope;
+    g_orig_wcLevelContUpdate(obj);
+    --g_wcControllerScope;
 }
 static void hook_mcupgradeUpdate(GameObject *obj) {
     appearance_track(obj, AP_APPEARANCE_UPGRADE);
@@ -4879,6 +4894,10 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
         (GameObject * (*)(uint32_t)) host->symbolAddress(mod, "ObjList_FindObjectById");
     install_trace_hook("mcupgrade_update", (void *)hook_mcupgradeUpdate,
                        (void **)&g_orig_mcupgradeUpdate);
+    install_trace_hook("wclevelcont_init", (void *)hook_wcLevelContInit,
+                       (void **)&g_orig_wcLevelContInit);
+    install_trace_hook("wclevelcont_update", (void *)hook_wcLevelContUpdate,
+                       (void **)&g_orig_wcLevelContUpdate);
     install_trace_hook("ktrex_stateHandlerA01", (void *)hook_redeyeDeath,
                        (void **)&g_orig_redeyeDeath);
     install_trace_hook("bossdrakor_hitDetect", (void *)hook_drakorHit, (void **)&g_orig_drakorHit);

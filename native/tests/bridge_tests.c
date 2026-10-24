@@ -1402,6 +1402,37 @@ static void test_staff_pedestals(void) {
     g_orig_mcupgradeUpdate = 0;
 }
 
+static int wc_race_seen;
+static void wc_controller(GameObject *obj) {
+    (void)obj;
+    wc_race_seen = (int)hook_mainGetBit(0xCAC);
+}
+static void test_wc_race_before_temples(void) {
+    g_orig_mainGetBit = get_bit;
+    g_orig_mainSetBits = set_bit;
+    g_orig_wcLevelContInit = wc_controller;
+    g_orig_wcLevelContUpdate = wc_controller;
+    bits[0xCAC] = 1;
+    bits[0x7F9] = bits[0x7FA] = 0;
+    hook_wcLevelContInit(get_player());
+    CHECK(!wc_race_seen);
+    hook_wcLevelContUpdate(get_player());
+    CHECK(!wc_race_seen);
+    CHECK(hook_mainGetBit(0xCAC));
+    bits[0x7F9] = 1;
+    hook_wcLevelContUpdate(get_player());
+    CHECK(!wc_race_seen);
+    bits[0x7FA] = 1;
+    hook_wcLevelContUpdate(get_player());
+    CHECK(wc_race_seen);
+    bits[0xCAC] = 0;
+    hook_wcLevelContInit(get_player());
+    CHECK(!wc_race_seen);
+    bits[0x7F9] = bits[0x7FA] = 0;
+    g_orig_wcLevelContInit = g_orig_wcLevelContUpdate = 0;
+    g_orig_mainGetBit = 0;
+}
+
 static int redeye_death(GameObject *obj, void *state) {
     (void)obj;
     (void)state;
@@ -3979,6 +4010,7 @@ int main(void) {
     test_trial_entrances();
     test_vanilla_capacity_rewards();
     test_inventory_policy();
+    test_wc_race_before_temples();
     test_crf_entrance_is_open_without_awarding_race();
     test_tth_snowhorn_passage_preserves_return_access();
     test_dim_landing_gate_stays_open_after_boss_return();
