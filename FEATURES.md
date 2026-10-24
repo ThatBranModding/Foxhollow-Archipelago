@@ -109,3 +109,11 @@ Native 0.0.139 fixes the DIM pad’s compatibility with Play As Krystal’s asse
 Native 0.0.140 lowers the DIM return pad by 10 world units from its original raised placement. Its rim and centre remain slightly above the floor so it is visible and can be reached by walking. Confirmation and direct Arwing return behaviour are unchanged.
 
 The final 0.0.140 pad footprint is scaled to 60 percent on X/Z while retaining its Y coordinates. Render vertices and collision triangles use the same transformed mesh. Interaction radius is reduced from 40 to 24 to follow the smaller pad. The resized pad confirmation completed a direct return beside the Arwing with Krystal, HD textures/text and Overlay API enabled; cell and boss flags stayed unchanged.
+
+# Cape Claw cannon rewards
+
+Native 0.0.141 switches only the lower cannon/portal approach to act 3 and enables its manual object group. Leaving restores the interrupted Cape Claw act; the poison room above is excluded by height and its group is preserved. APWorld 0.2.20 moves the cannon-wall Cheat Token Well into Cape Claw Open Area and requires Freeze Blast, Portal Device and its 20-scarab payment. Gold Bars and SharpClaw Disguise are no longer required for this well. New check CC: Magic Upgrade uses the same cannon access requirements without the payment. Existing Cape Claw entrance requirements remain inherited. Existing YAML options are unchanged; new seeds are required for the corrected generation logic and added check.
+
+Native 0.0.142 repairs the Cape Claw cannon activation state after the nearby vent has been frozen and portal activated. Revisited saves no longer leave the loaded cannon non-interactable. Both interactions remain required; the poison-room exclusion and APWorld 0.2.20 logic are unchanged.
+
+Native 0.0.143 / APWorld 0.2.21 adds CC: Magic Cave Rock BafomDad as a separate check inside the cannon-opened rock. It requires Cape Claw access, Freeze Blast and Portal Device, matching the magic upgrade. Gold Bars, SharpClaw Disguise and Tricky are not required. A new seed is needed for the additional check; YAML options are unchanged.

@@ -433,6 +433,9 @@ LOCATION_ANY: dict[str, SFALocationData] = {
         Has("Krazoa Spirit 3") & Has("SharpClaw Disguise"),
         tags=[SFALocationTags.SPIRIT],
     ),
+    "CC: Magic Upgrade": SFALocationData(
+        409, GameBit(0x0012), SFARegion.CC_OPEN, HasAll("Freeze Blast", "Portal Device")
+    ),
     "CC: Give HighTop Gold Bars": SFALocationData(
         44,
         GameBit(0x0242),
@@ -999,6 +1002,9 @@ LOCATION_DIG_AND_BAFOMDAD: dict[str, SFALocationData] = {
     "LFV: Dig Circle Block": SFALocationData(
         335, GameBit(0x019E), SFARegion.LFV_MAIN, Has("Tricky (Progressive)")
     ),
+    "CC: Magic Cave Rock BafomDad": SFALocationData(
+        410, GameBit(0x0705), SFARegion.CC_OPEN, HasAll("Freeze Blast", "Portal Device")
+    ),
     "CC: Dig BafomDad middle of Water": SFALocationData(
         321, GameBit(0x08CF), SFARegion.CC_OPEN, Has("Tricky (Progressive)")
     ),
@@ -1081,7 +1087,7 @@ LOCATION_CHEAT_WELLS: dict[str, SFALocationData] = {
         405, GameBit(0x631), SFARegion.SW_GATE, CanBuy(20)
     ),
     "CC: Cannon Wall Under Wooden Walkway Cheat Token Well": SFALocationData(
-        406, GameBit(0x632), SFARegion.CC_POST_QUEST, Has("SharpClaw Disguise") & CanBuy(20)
+        406, GameBit(0x632), SFARegion.CC_OPEN, HasAll("Freeze Blast", "Portal Device") & CanBuy(20)
     ),
     "OFP: Electric Floor Portal Room Cheat Token Well": SFALocationData(
         407, GameBit(0x633), SFARegion.OFP_ENTRANCE, Has("Portal Device") & CanBuy(20)

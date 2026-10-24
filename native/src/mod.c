@@ -2640,7 +2640,7 @@ static void process_pending_act_reload(void) {
 
 static int g_routingConfigured = 0;
 static int g_routingLastMap = -1;
-static int g_capeClawLocalActive, g_capeClawReturnAct;
+static int g_capeClawLocalActive, g_capeClawReturnAct, g_capeClawLocalAct;
 static int g_portalCaveActive, g_portalCavePreviousAct;
 static int portal_cave_zone(int map, float x, float y, float z) {
     return map == 7 && x >= -5830 && x <= -4830 && y >= -850 && y <= -450 && z >= -1350 &&
@@ -2824,6 +2824,15 @@ static void repair_cape_claw_fire_gem_water(void) {
         if (g_orig_mainGetBit(waterBits[index]))
             g_orig_mainSetBits(waterBits[index], 0);
 }
+static void repair_cape_claw_cannon(int act) {
+    if (runtime_map() != 0x1D || act != 3 || !g_orig_mainGetBit || !g_orig_mainSetBits ||
+        !g_orig_mainGetBit(0x138) || !g_orig_mainGetBit(0xDD0))
+        return;
+    const int activationBits[] = {0x24, 0x1EC};
+    for (size_t index = 0; index < sizeof(activationBits) / sizeof(activationBits[0]); ++index)
+        if (!g_orig_mainGetBit(activationBits[index]))
+            g_orig_mainSetBits(activationBits[index], 1);
+}
 static void repair_cape_claw_base_act(void) {
     if (!g_routingEnabled || !ap_player_is_fox() || g_capeClawLocalActive || !g_getMapAct ||
         !g_setMapAct || g_getMapAct(0x1D) == 2)
@@ -2885,13 +2894,13 @@ static void process_forcepoint_acts(void) {
 static void restore_cape_claw_local_act(void) {
     if (!g_capeClawLocalActive)
         return;
-    if (g_getMapAct && g_setMapAct && g_getMapAct(0x1D) == 1) {
+    if (g_getMapAct && g_setMapAct && g_getMapAct(0x1D) == g_capeClawLocalAct) {
         set_map_act(0x1D, g_capeClawReturnAct);
         if (g_SaveGame_mapUpdateObjGroups)
             g_SaveGame_mapUpdateObjGroups(0x1D);
     }
     g_capeClawLocalActive = 0;
-    g_capeClawReturnAct = 0;
+    g_capeClawReturnAct = g_capeClawLocalAct = 0;
 }
 static void prepare_forcepoint_return_route(int map) {
     if (!g_routingEnabled || !ap_player_is_fox() || !g_orig_mainGetBit ||
@@ -3062,6 +3071,7 @@ typedef struct RouteZone {
     float minX, maxX, minY, maxY, minZ, maxZ;
 } RouteZone;
 static const RouteZone g_routeZones[] = {
+    {0x1D, 3, 0, 3100, 3650, -1670, -1510, -2980, -2520},
     {0x1D, 1, 0, 3300, 3800, -INFINITY, INFINITY, -4100, -3100},
     {0x1D, 1, 0, 2340, 3600, -INFINITY, INFINITY, -2500, -1870},
     {0x0B, 2, 2, 11776, 11976, 1270, 1380, 2139, 2339},
@@ -3326,10 +3336,19 @@ static void process_region_routing(void) {
             g_capeClawReturnAct = g_getMapAct(map);
             g_capeClawLocalActive = 1;
         } else if (act < 0 && g_capeClawLocalActive) {
-            act = g_getMapAct(map) == 1 ? g_capeClawReturnAct : -1;
+            act = g_getMapAct(map) == g_capeClawLocalAct ? g_capeClawReturnAct : -1;
             g_capeClawLocalActive = 0;
-            g_capeClawReturnAct = 0;
+            g_capeClawReturnAct = g_capeClawLocalAct = 0;
         }
+        if (act > 0 && g_capeClawLocalActive)
+            g_capeClawLocalAct = act;
+    }
+    if (map == 0x1D)
+        repair_cape_claw_cannon(act);
+    if (map == 0x1D && act == 3 && g_orig_mainGetBit &&
+        g_SaveGame_gplaySetObjGroupStatus && !(g_orig_mainGetBit(GAMEBIT_CC_OBJGROUPS) & 2u)) {
+        g_SaveGame_gplaySetObjGroupStatus(map, 1, 1);
+        request_map_streaming_refresh();
     }
     if (map != 0x1D && map != 0x0B && map == g_routingLastMap)
         return;
@@ -3896,7 +3915,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.140\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.143\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4595,7 +4614,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.140\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.143\"}");
         }
         return;
     }
@@ -4871,14 +4890,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     dim_pad_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.140 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.143 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.140: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.143: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);

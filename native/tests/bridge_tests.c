@@ -3200,7 +3200,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.140"));
+    CHECK(strstr(response, "0.0.143"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3932,6 +3932,8 @@ int main(void) {
     test_open_ocean_entrance_can_be_reused_for_water_two();
     test_cape_claw_base_act_recovers_legacy_saves();
     test_cape_claw_local_acts_restore_the_interrupted_act();
+    test_cape_claw_cannon_act_stays_below_poison_room();
+    test_cape_cannon_activation_requires_both_completed_interactions();
     test_routing();
     test_endgame_goal_policy();
     test_navigation();

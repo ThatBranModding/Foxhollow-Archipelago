@@ -23,6 +23,8 @@ tricky_food = 0
 tricky_food_writes = deque()
 
 GAMEBIT_ID_BY_FIELD = {
+    (2, 0x0705, 1): 0x0777,
+    (2, 0x0012, 1): 0x01B6,
     (2, 0x017F, 1): 0x007B,
     (1, 0x0138, 1): 0x0017,
     (2, 0x0008, 1): 0x0246,

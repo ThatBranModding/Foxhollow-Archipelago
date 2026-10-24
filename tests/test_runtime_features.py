@@ -52,6 +52,34 @@ def build_world(seed, players=1, **overrides):
 
 
 class FeatureLogicTests(unittest.TestCase):
+    def test_cape_claw_cannon_rewards_only_need_cape_access_freeze_and_portal(self):
+        multiworld = build_world(141)
+        world = multiworld.worlds[1]
+        state = CollectionState(multiworld)
+        for name in ("Staff", "Scarab Bag (Progressive)", "Scarab Bag (Progressive)"):
+            state.collect(world.create_item(name), prevent_sweep=True)
+        names = ("CC: Cannon Wall Under Wooden Walkway Cheat Token Well", "CC: Magic Upgrade",
+                 "CC: Magic Cave Rock BafomDad")
+        for name in names:
+            self.assertFalse(world.get_location(name).can_reach(state), name)
+        state.collect(world.create_item("Freeze Blast"), prevent_sweep=True)
+        for name in names:
+            self.assertFalse(world.get_location(name).can_reach(state), name)
+        state.collect(world.create_item("Portal Device"), prevent_sweep=True)
+        for name in names:
+            self.assertTrue(world.get_location(name).can_reach(state), name)
+        for missing in ("Freeze Blast", "Portal Device", "Staff", "Scarab Bag (Progressive)"):
+            count = state.count(missing, 1)
+            for _ in range(count):
+                state.remove(world.create_item(missing))
+            for name in names:
+                self.assertFalse(world.get_location(name).can_reach(state), (name, missing))
+            for _ in range(count):
+                state.collect(world.create_item(missing), prevent_sweep=True)
+        self.assertFalse(state.has("Gold Bars", 1))
+        self.assertFalse(state.has("SharpClaw Disguise", 1))
+
+
     def test_dim_cages_and_gold_chest_do_not_require_fire_or_gold_for_entry(self):
         multiworld = build_world(136)
         world = multiworld.worlds[1]
@@ -352,7 +380,8 @@ class FeatureLogicTests(unittest.TestCase):
         state = multiworld.get_all_state()
         for prefix, item in (
             ("OFP:", "Portal Device"),
-            ("CC:", "SharpClaw Disguise"),
+            ("CC:", "Freeze Blast"),
+            ("CC:", "Portal Device"),
             ("LFV:", "Staff Booster"),
             ("MMP:", "Moon Seed"),
             ("VFP:", "Moon Seed"),

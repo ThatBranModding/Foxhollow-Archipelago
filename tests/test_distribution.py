@@ -149,6 +149,7 @@ sys.exit(not result.wasSuccessful())
                     "native/FOXHOLLOW-LICENSE": "foxhollow license",
                     "native/assets/LICENSE.txt": "archipelago artwork license",
                     "native/assets/ap-color.rgba8": "artwork fixture",
+                    "native/assets/dim-return-pad.patch": "terrain fixture",
                     "client/runtime/LICENSE": "archipelago license",
                 }
                 for name, text in files.items():
