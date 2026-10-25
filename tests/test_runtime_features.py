@@ -68,7 +68,7 @@ class FeatureLogicTests(unittest.TestCase):
         multiworld = build_world(144)
         world = multiworld.worlds[1]
         state = multiworld.get_all_state()
-        location = world.get_location("OFP: Upper Ledge BafomDad")
+        location = world.get_location("OFP: Second Visit Upper Ledge BafomDad")
         self.assertTrue(location.can_reach(state))
         state.remove(world.create_item("Water SpellStone 2"))
         self.assertFalse(location.can_reach(state))

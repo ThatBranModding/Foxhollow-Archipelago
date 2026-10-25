@@ -106,7 +106,7 @@ Native 0.0.138 replaces the DIM return rings with a solid, textured pad copied f
 
 Native 0.0.139 fixes the DIM pad’s compatibility with Play As Krystal’s asset-loader hook. Confirming the pad now places the player beside the DIM Arwing without its landing cutscene. The post-Galdon return and other Arwing arrivals retain their existing behaviour.
 
-Native 0.0.145 matches Bafomdad appearances against collection and activation flags, including the Dragon Rock crate checks. Existing check IDs are unchanged. OFP: Upper Ledge BafomDad uses its collection flag and the same item appearance system.
+Native 0.0.145 matches Bafomdad appearances against collection and activation flags, including the Dragon Rock crate checks. Existing check IDs are unchanged. OFP: Second Visit Upper Ledge BafomDad uses its collection flag and the same item appearance system.
 
 APWorld 0.2.23 generates four HP Upgrades, increasing the normal three-heart start to seven hearts when all four are received. Existing generated seeds keep their original item pools.
 

@@ -1002,7 +1002,7 @@ LOCATION_DIG_AND_BAFOMDAD: dict[str, SFALocationData] = {
     "LFV: Dig Circle Block": SFALocationData(
         335, GameBit(0x019E), SFARegion.LFV_MAIN, Has("Tricky (Progressive)")
     ),
-    "OFP: Upper Ledge BafomDad": SFALocationData(
+    "OFP: Second Visit Upper Ledge BafomDad": SFALocationData(
         411, GameBit(0x090A), SFARegion.OFP_SECOND, True_()
     ),
     "CC: Magic Cave Rock BafomDad": SFALocationData(
