@@ -253,11 +253,11 @@ static void prepare_fire_return_lock(GameObject *obj, void *placement) {
     int inner = ident == 0x4B2B2 || ident == 0x4C0A1;
     if (!outer && !inner)
         return;
-    int ap = g_routingEnabled && ap_player_is_fox() && g_orig_mainGetBit;
-    int reusable = ap && (g_orig_mainGetBit(0x4E9) || g_orig_mainGetBit(0x63C));
+    int reusable = g_routingEnabled && ap_player_is_fox() && g_orig_mainGetBit &&
+                   (g_orig_mainGetBit(0x4E9) || g_orig_mainGetBit(0x63C));
     unsigned char *data = placement;
     int trigger = reusable ? 0xFFFF : (ident == 0x4B291 || ident == 0x4B2B2 ? 0x123 : 0x83B);
-    int required = ap || inner ? 0xFFFF : 0x4EC;
+    int required = reusable || inner ? 0xFFFF : 0x4EC;
     uint16_t objectFlags = 0;
     if (obj)
         memcpy(&objectFlags, (unsigned char *)obj + 6, sizeof(objectFlags));
@@ -2912,8 +2912,11 @@ static void prepare_forcepoint_act(int map) {
     }
     int act = g_getMapAct(map);
     int secondPlaced = g_orig_mainGetBit(secondBit) != 0;
-    if (!g_orig_mainGetBit(firstBit) && !secondPlaced)
+    if (!g_orig_mainGetBit(firstBit) && !secondPlaced) {
+        if (map == 0x04 && act == 2)
+            set_map_act(map, 1);
         return;
+    }
     int desired = secondPlaced || g_orig_mainGetBit(heldBit) ? 2 : 1;
     if ((act == 1 || act == 2 || (act == 3 && secondPlaced)) && act != desired)
         set_map_act(map, desired);
@@ -2933,6 +2936,15 @@ static void process_forcepoint_acts(void) {
     if (!g_routingEnabled || !nav_is_safe() || navigation_busy() ||
         (g_assetInFlight && *g_assetInFlight))
         return;
+    if (map == 0x04 && g_getMapAct && g_getMapAct(map) == 2 &&
+        !g_orig_mainGetBit(g_progressBits[4]) && !g_orig_mainGetBit(g_progressBits[6])) {
+        prepare_forcepoint_act(map);
+        if (g_getMapAct(map) == 1) {
+            if (g_SaveGame_mapUpdateObjGroups)
+                g_SaveGame_mapUpdateObjGroups(map);
+            logi("VFP: restored first-visit act for the entrance orb locks before either placement.");
+        }
+    }
     if (g_forcepointRecoveryPending) {
         if (g_forcepointLoadedPlacements & 1)
             prepare_forcepoint_act(0x04);

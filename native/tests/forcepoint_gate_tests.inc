@@ -118,7 +118,7 @@ static void test_fire_entrance_uses_a_button_after_first_placement(void) {
             bits[0x123] = bits[0x83B] = 0;
             prepare_fire_return_lock(object, record);
             CHECK(appearance_placement_bit(object, record, 0x1E) == (index < 2 ? 0x123 : 0x83B));
-            CHECK(appearance_placement_bit(object, record, 0x22) == -1);
+            CHECK(appearance_placement_bit(object, record, 0x22) == (index % 2 ? -1 : 0x4EC));
             CHECK(record[0x1B] == (index % 2 ? 8 : 0));
             bits[0x4E9] = 1;
             fire_lock_fixture_calls = 0;
