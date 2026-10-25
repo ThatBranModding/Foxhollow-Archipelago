@@ -1171,6 +1171,18 @@ static void test_inventory_policy(void) {
         CHECK(!hook_mainGetBit(held));
         bits[g_stonePlaced[i]] = 0;
     }
+    for (int i = 0; i < 3; ++i) {
+        int held = g_crystalHeld[i];
+        table[held].firstBit = (uint16_t)(0x790 + i);
+        table[held].flags = 2 << 6;
+        snprintf(request, sizeof(request), "sync_flags 02%04x01", 0x790 + i);
+        command(request);
+        bits[g_crystalPlaced[i]] = 0;
+        CHECK(hook_mainGetBit(held));
+        bits[g_crystalPlaced[i]] = 1;
+        CHECK(!hook_mainGetBit(held));
+        bits[g_crystalPlaced[i]] = 0;
+    }
     bits[0x578] = bits[0xC2] = bits[0x16F] = bits[0x28] = bits[0x3F0] = bits[0x5F] = bits[0xFE] =
         bits[0xF1] = 0;
     command("sync_counts 0206020401022a");
@@ -1416,6 +1428,37 @@ static void test_tricky_badge_only_in_walled_city(void) {
     CHECK(!hook_mainGetBit(0x186));
     bits[0x186] = 0;
     current_map = saved_map;
+    g_orig_mainGetBit = 0;
+}
+
+static int wc_race_seen;
+static void wc_controller(GameObject *obj) {
+    (void)obj;
+    wc_race_seen = (int)hook_mainGetBit(0xCAC);
+}
+static void test_wc_race_before_temples(void) {
+    g_orig_mainGetBit = get_bit;
+    g_orig_mainSetBits = set_bit;
+    g_orig_wcLevelContInit = wc_controller;
+    g_orig_wcLevelContUpdate = wc_controller;
+    bits[0xCAC] = 1;
+    bits[0x7F9] = bits[0x7FA] = 0;
+    hook_wcLevelContInit(get_player());
+    CHECK(!wc_race_seen);
+    hook_wcLevelContUpdate(get_player());
+    CHECK(!wc_race_seen);
+    CHECK(hook_mainGetBit(0xCAC));
+    bits[0x7F9] = 1;
+    hook_wcLevelContUpdate(get_player());
+    CHECK(!wc_race_seen);
+    bits[0x7FA] = 1;
+    hook_wcLevelContUpdate(get_player());
+    CHECK(wc_race_seen);
+    bits[0xCAC] = 0;
+    hook_wcLevelContInit(get_player());
+    CHECK(!wc_race_seen);
+    bits[0x7F9] = bits[0x7FA] = 0;
+    g_orig_wcLevelContInit = g_orig_wcLevelContUpdate = 0;
     g_orig_mainGetBit = 0;
 }
 
@@ -3217,7 +3260,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.144"));
+    CHECK(strstr(response, "0.0.147"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3786,6 +3829,15 @@ static void test_item_appearances(void) {
     appearance_original_text.count = 2;
     appearance_original_text.box = 14;
     int old_map = current_map;
+    current_map = 27;
+    g_routingEnabled = g_dimReturnConfirm = 1;
+    ApTextDefinition *dimText = hook_appearanceText(0x43A);
+    CHECK(dimText != &appearance_original_text && dimText->count == 3);
+    CHECK(!strcmp(dimText->strings[0], "Teleport to the start of Darkice Mines?"));
+    CHECK(!memcmp(dimText->strings[1], "Press " "\xEF\xA3\xB7\x00\x02" "A", 12));
+    CHECK(!memcmp(dimText->strings[2], "Press " "\xEF\xA3\xB7\x00\x02" "B", 12));
+    g_dimReturnConfirm = 0;
+    CHECK(hook_appearanceText(0x43A) == &appearance_original_text);
     current_map = 51;
     ApTextDefinition *text = hook_appearanceText(0x52);
     CHECK(text != &appearance_original_text && text->count == 2 && text->box == 14);
@@ -3997,6 +4049,7 @@ int main(void) {
     test_vanilla_capacity_rewards();
     test_inventory_policy();
     test_tricky_badge_only_in_walled_city();
+    test_wc_race_before_temples();
     test_crf_entrance_is_open_without_awarding_race();
     test_tth_snowhorn_passage_preserves_return_access();
     test_dim_landing_gate_stays_open_after_boss_return();

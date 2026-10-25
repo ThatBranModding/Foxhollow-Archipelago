@@ -213,8 +213,7 @@ def create_all_items(world: SFAWorld) -> None:
 
     itempool.append(world.create_item("MP Upgrade"))
     itempool.append(world.create_item("MP Upgrade"))
-    itempool.append(world.create_item("HP Upgrade"))
-    itempool.append(world.create_item("HP Upgrade"))
+    itempool.extend(world.create_item("HP Upgrade") for _ in range(4))
 
     needed_number_of_filler_items = len(
         world.multiworld.get_unfilled_locations(world.player)
