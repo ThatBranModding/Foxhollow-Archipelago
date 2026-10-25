@@ -163,7 +163,7 @@ class FeatureLogicTests(unittest.TestCase):
         world = multiworld.worlds[1]
         self.assertFalse(world.options.death_link)
         self.assertFalse(world.options.scarab_rewards)
-        self.assertEqual({data.id for data in LOCATION_CHEAT_WELLS.values()}, set(range(400, 408)))
+        self.assertEqual({data.id for data in LOCATION_CHEAT_WELLS.values()}, {2400, 3400, 4400, 6400, 7400, 8400, 10400, 11400})
         self.assertEqual(len({data.id for data in LOCATION_TABLE.values()}), len(LOCATION_TABLE))
         self.assertFalse(set(SCARAB_REWARDS) & {item.name for item in multiworld.itempool})
         self.assertTrue(set(LOCATION_CHEAT_WELLS) <= {loc.name for loc in world.get_locations()})

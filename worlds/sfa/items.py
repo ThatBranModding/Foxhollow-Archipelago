@@ -278,39 +278,39 @@ def give_item_in_game(ctx: SFAContext, item: SFAItemData | None) -> bool:
 
 ITEM_STAFF: dict[str, SFAItemData] = {
     "Staff": SFAItemData(
-        1, "Staff", GameBit(0x0080), ItemClassification.progression, [SFAItemTags.STARTING_ITEM]
+        14000, "Staff", GameBit(0x0080), ItemClassification.progression, [SFAItemTags.STARTING_ITEM]
     ),
     "Fire Blaster": SFAItemData(
-        2, "Fire Blaster", GameBit(0x06FC), ItemClassification.progression, []
+        14001, "Fire Blaster", GameBit(0x06FC), ItemClassification.progression, []
     ),
     "Staff Booster": SFAItemData(
-        3, "Staff Booster", GameBit(0x0706), ItemClassification.progression, []
+        14002, "Staff Booster", GameBit(0x0706), ItemClassification.progression, []
     ),
     "Freeze Blast": SFAItemData(
-        4, "Freeze Blast", GameBit(0x0703), ItemClassification.progression, []
+        14003, "Freeze Blast", GameBit(0x0703), ItemClassification.progression, []
     ),
     "Ground Quake": SFAItemData(
-        5, "Ground Quake", GameBit(0x06FE), ItemClassification.progression, []
+        14004, "Ground Quake", GameBit(0x06FE), ItemClassification.progression, []
     ),
     "SharpClaw Disguise": SFAItemData(
-        6, "SharpClaw Disguise", GameBit(0x06FD), ItemClassification.progression, []
+        14005, "SharpClaw Disguise", GameBit(0x06FD), ItemClassification.progression, []
     ),
     "Portal Device": SFAItemData(
-        7,
+        14006,
         "Portal Device",
         GameBit(0x0702),
         ItemClassification.progression,
         [],
     ),
     "Super Ground Quake": SFAItemData(
-        8, "Super Ground Quake", GameBit(0x06FF), ItemClassification.progression, []
+        14007, "Super Ground Quake", GameBit(0x06FF), ItemClassification.progression, []
     ),
 }
 
 
 ITEM_TRICKY: dict[str, SFAProgressiveItemData] = {
     "Tricky (Progressive)": SFAProgressiveItemData(
-        10,
+        14008,
         "Tricky (Progressive)",
         None,
         ItemClassification.progression,
@@ -320,35 +320,35 @@ ITEM_TRICKY: dict[str, SFAProgressiveItemData] = {
 
 ITEM_PLANET: dict[str, SFAItemData] = {
     "Dinosaur Planet Access": SFAItemData(
-        50,
+        14300,
         "Dinosaur Planet Access",
         GameBit(0x0930),
         ItemClassification.progression,
         [SFAItemTags.STARTING_ITEM],
     ),
     "DarkIce Mines Access": SFAPlanetItemData(
-        51,
+        14301,
         "DarkIce Mines Access",
         GameBit(0x093D),
         ItemClassification.progression,
         gate_bit=GameBit(0x0931),
     ),
     "CloudRunner Fortress Access": SFAPlanetItemData(
-        52,
+        14302,
         "CloudRunner Fortress Access",
         GameBit(0x093E),
         ItemClassification.progression,
         gate_bit=GameBit(0x0932),
     ),
     "Walled City Access": SFAPlanetItemData(
-        53,
+        14303,
         "Walled City Access",
         GameBit(0x093F),
         ItemClassification.progression,
         gate_bit=GameBit(0x0933),
     ),
     "Dragon Rock Access": SFAPlanetItemData(
-        54,
+        14304,
         "Dragon Rock Access",
         GameBit(0x0940),
         ItemClassification.progression,
@@ -357,51 +357,113 @@ ITEM_PLANET: dict[str, SFAItemData] = {
 }
 
 ITEM_INVENTORY: dict[str, SFAItemData] = {
-    "FireFly": SFALockedConsumableItemData(
-        0,
-        "FireFly",
-        GameBit(0x071D, bit_size=5),
+    "Krazoa Spirit 2": SFAItemData(
+        14100,
+        "Krazoa Spirit 2",
+        GameBit(0x0537),
         ItemClassification.progression,
-        [SFAItemTags.SKIP_ITEMPOOL],
-        max_amount=31,
+        tags=[SFAItemTags.SPIRIT],
     ),
-    "Scarab Bag (Progressive)": SFAProgressiveItemData(
-        100,
-        "Scarab Bag (Progressive)",
-        None,
+    "Krazoa Spirit 3": SFAItemData(
+        14101,
+        "Krazoa Spirit 3",
+        GameBit(0x053A),
         ItemClassification.progression,
-        progressive_data=[GameBit(0x035B), GameBit(0x035C), GameBit(0x035D)],
+        tags=[SFAItemTags.SPIRIT],
     ),
-    "Bomb Plant": SFALockedConsumableItemData(
-        101,
-        "Bomb Plant",
-        GameBit(0x0077, bit_size=3),
+    "Krazoa Spirit 4": SFAItemData(
+        14102,
+        "Krazoa Spirit 4",
+        GameBit(0x0543),
         ItemClassification.progression,
-        [SFAItemTags.SEED],
-        max_amount=7,
+        tags=[SFAItemTags.SPIRIT],
+    ),
+    "Krazoa Spirit 5": SFAItemData(
+        14103,
+        "Krazoa Spirit 5",
+        GameBit(0x0540),
+        ItemClassification.progression,
+        tags=[SFAItemTags.SPIRIT],
+    ),
+    "Krazoa Spirit 6": SFAItemData(
+        14104,
+        "Krazoa Spirit 6",
+        GameBit(0x0544),
+        ItemClassification.progression,
+        tags=[SFAItemTags.SPIRIT],
+    ),
+    "Fire SpellStone 1": SFAItemData(
+        14200,
+        "Fire SpellStone 1",
+        GameBit(0x039E),
+        ItemClassification.progression,
+        tags=[SFAItemTags.SPELLSTONE],
+    ),
+    "Water SpellStone 1": SFAItemData(
+        14201,
+        "Water SpellStone 1",
+        GameBit(0x01C3),
+        ItemClassification.progression,
+        tags=[SFAItemTags.SPELLSTONE],
+    ),
+    "Fire SpellStone 2": SFAItemData(
+        14202,
+        "Fire SpellStone 2",
+        GameBit(0x0626),
+        ItemClassification.progression,
+        tags=[SFAItemTags.SPELLSTONE],
+    ),
+    "Water SpellStone 2": SFAItemData(
+        14203,
+        "Water SpellStone 2",
+        GameBit(0x0627),
+        ItemClassification.progression,
+        tags=[SFAItemTags.SPELLSTONE],
     ),
     "SHW Alpine Root": SFAQuestItemData(
-        102,
+        14310,
         "SHW Alpine Root",
         GameBit(0x0030, bit_size=3),
         ItemClassification.progression,
         max_count=2,
         used_count_bits=[GameBit(0x0033, bit_size=3)],
     ),
+    "SnowHorn Artifact": SFAItemData(
+        14311,
+        "SnowHorn Artifact",
+        GameBit(0x0060),
+        ItemClassification.progression,
+        tags=[SFAItemTags.SHOP],
+    ),
+    "Gate Key": SFAItemData(14312, "Gate Key", GameBit(0x00B0), ItemClassification.progression),
+    "Entrance Bridge Cog": SFAItemData(
+        14313, "Entrance Bridge Cog", GameBit(0x036E), ItemClassification.progression
+    ),
     "White GrubTub": SFAQuestItemData(
-        103,
+        14314,
         "White GrubTub",
         GameBit(0x00A9, bit_size=3),
         ItemClassification.progression,
         max_count=6,
         used_count_bits=[GameBit(0x00AD, bit_size=3)],
     ),
-    "Gate Key": SFAItemData(104, "Gate Key", GameBit(0x00B0), ItemClassification.progression),
-    "Entrance Bridge Cog": SFAItemData(
-        105, "Entrance Bridge Cog", GameBit(0x036E), ItemClassification.progression
+    "Bomb Plant": SFALockedConsumableItemData(
+        14315,
+        "Bomb Plant",
+        GameBit(0x0077, bit_size=3),
+        ItemClassification.progression,
+        [SFAItemTags.SEED],
+        max_amount=7,
+    ),
+    "Scarab Bag (Progressive)": SFAProgressiveItemData(
+        14316,
+        "Scarab Bag (Progressive)",
+        None,
+        ItemClassification.progression,
+        progressive_data=[GameBit(0x035B), GameBit(0x035C), GameBit(0x035D)],
     ),
     "DIM Alpine Root": SFAQuestItemData(
-        106,
+        14317,
         "DIM Alpine Root",
         GameBit(0x037E, bit_size=2),
         ItemClassification.progression,
@@ -410,90 +472,45 @@ ITEM_INVENTORY: dict[str, SFAItemData] = {
         used_state="last",
     ),
     "SharpClaw Fort Bridge Cogs": SFAProgressiveItemData(
-        107,
+        14318,
         "SharpClaw Fort Bridge Cogs",
         None,
         ItemClassification.progression,
         progressive_data=[GameBit(0x0371), GameBit(0x0373), GameBit(0x0375)],
     ),
     "DIM Shackle Key": SFAItemData(
-        108, "DIM Shackle Key", GameBit(0x0365), ItemClassification.progression
+        14319, "DIM Shackle Key", GameBit(0x0365), ItemClassification.progression
     ),
     "Dinosaur Horn": SFAItemData(
-        110, "Dinosaur Horn", GameBit(0x03A0), ItemClassification.progression
+        14320, "Dinosaur Horn", GameBit(0x03A0), ItemClassification.progression
     ),
     "DIM Silver Key": SFAItemData(
-        111, "DIM Silver Key", GameBit(0x03DC), ItemClassification.progression
+        14321, "DIM Silver Key", GameBit(0x03DC), ItemClassification.progression
     ),
     "DIM Gold Key": SFAItemData(
-        112, "DIM Gold Key", GameBit(0x03DA), ItemClassification.progression
-    ),
-    "Fire SpellStone 1": SFAItemData(
-        113,
-        "Fire SpellStone 1",
-        GameBit(0x039E),
-        ItemClassification.progression,
-        tags=[SFAItemTags.SPELLSTONE],
+        14322, "DIM Gold Key", GameBit(0x03DA), ItemClassification.progression
     ),
     "Moon Pass Key": SFAItemData(
-        114, "Moon Pass Key", GameBit(0x017B), ItemClassification.progression
+        14323, "Moon Pass Key", GameBit(0x017B), ItemClassification.progression
     ),
     "Moon Seed": SFALockedConsumableItemData(
-        115,
+        14324,
         "Moon Seed",
         GameBit(0x01FE, bit_size=3),
         ItemClassification.progression,
         [SFAItemTags.SEED],
         max_amount=7,
     ),
-    "Krazoa Spirit 2": SFAItemData(
-        116,
-        "Krazoa Spirit 2",
-        GameBit(0x0537),
-        ItemClassification.progression,
-        tags=[SFAItemTags.SPIRIT],
-    ),
-    "Krazoa Spirit 3": SFAItemData(
-        129,
-        "Krazoa Spirit 3",
-        GameBit(0x053A),
-        ItemClassification.progression,
-        tags=[SFAItemTags.SPIRIT],
-    ),
     "Gold Bars": SFAQuestItemData(
-        117,
+        14325,
         "Gold Bars",
         GameBit(0x023B, bit_size=3),
         ItemClassification.progression,
         max_count=4,
         used_count_bits=[GameBit(0x023E, bit_size=3)],
     ),
-    "CRF Power Key": SFAQuestItemData(
-        118,
-        "CRF Power Key",
-        GameBit(0x02C0),
-        ItemClassification.progression,
-        used_count_bits=[GameBit(0x02BF)],
-    ),
-    "CRF Light Gem (Progressive)": SFAProgressiveItemData(
-        119,
-        "CRF Light Gem (Progressive)",
-        None,
-        ItemClassification.progression,
-        progressive_data=[GameBit(0x02A4), GameBit(0x02A5), GameBit(0x02A6)],
-    ),
-    "CloudRunner Flute": SFAItemData(
-        122, "CloudRunner Flute", GameBit(0x02DE), ItemClassification.progression
-    ),
-    "Water SpellStone 1": SFAItemData(
-        123,
-        "Water SpellStone 1",
-        GameBit(0x01C3),
-        ItemClassification.progression,
-        tags=[SFAItemTags.SPELLSTONE],
-    ),
     "Fire Gem": SFAQuestItemData(
-        124,
+        14326,
         "Fire Gem",
         GameBit(0x025A, bit_size=2),
         ItemClassification.progression,
@@ -501,74 +518,57 @@ ITEM_INVENTORY: dict[str, SFAItemData] = {
         used_count_bits=[GameBit(0x269), GameBit(0x267)],
         used_state="sum",
     ),
+    "CRF Power Key": SFAQuestItemData(
+        14327,
+        "CRF Power Key",
+        GameBit(0x02C0),
+        ItemClassification.progression,
+        used_count_bits=[GameBit(0x02BF)],
+    ),
+    "CRF Light Gem (Progressive)": SFAProgressiveItemData(
+        14328,
+        "CRF Light Gem (Progressive)",
+        None,
+        ItemClassification.progression,
+        progressive_data=[GameBit(0x02A4), GameBit(0x02A5), GameBit(0x02A6)],
+    ),
+    "CloudRunner Flute": SFAItemData(
+        14329, "CloudRunner Flute", GameBit(0x02DE), ItemClassification.progression
+    ),
     "LightFoot Village Gate": SFAItemData(
-        125, "LightFoot Village Gate", GameBit(0x017F), ItemClassification.progression
+        14330, "LightFoot Village Gate", GameBit(0x017F), ItemClassification.progression
     ),
     "Triangle Block Platforms": SFAItemData(
-        126,
+        14331,
         "Triangle Block Platforms",
         GameBit(0x019B),
         ItemClassification.progression,
     ),
     "Square Block Platforms": SFAItemData(
-        127,
+        14332,
         "Square Block Platforms",
         GameBit(0x018D),
         ItemClassification.progression,
     ),
-    "Fire SpellStone 2": SFAItemData(
-        130,
-        "Fire SpellStone 2",
-        GameBit(0x0626),
-        ItemClassification.progression,
-        tags=[SFAItemTags.SPELLSTONE],
-    ),
-    "Water SpellStone 2": SFAItemData(
-        131,
-        "Water SpellStone 2",
-        GameBit(0x0627),
-        ItemClassification.progression,
-        tags=[SFAItemTags.SPELLSTONE],
-    ),
-    "SnowHorn Artifact": SFAItemData(
-        132,
-        "SnowHorn Artifact",
-        GameBit(0x0060),
-        ItemClassification.progression,
-        tags=[SFAItemTags.SHOP],
-    ),
-    "Krazoa Spirit 4": SFAItemData(
-        133,
-        "Krazoa Spirit 4",
-        GameBit(0x0543),
-        ItemClassification.progression,
-        tags=[SFAItemTags.SPIRIT],
-    ),
-    "Krazoa Spirit 5": SFAItemData(
-        134,
-        "Krazoa Spirit 5",
-        GameBit(0x0540),
-        ItemClassification.progression,
-        tags=[SFAItemTags.SPIRIT],
-    ),
-    "Krazoa Spirit 6": SFAItemData(
-        135,
-        "Krazoa Spirit 6",
-        GameBit(0x0544),
-        ItemClassification.progression,
-        tags=[SFAItemTags.SPIRIT],
-    ),
-    "Sun Stone": SFAItemData(136, "Sun Stone", GameBit(0x0455), ItemClassification.progression),
-    "Moon Stone": SFAItemData(137, "Moon Stone", GameBit(0x0456), ItemClassification.progression),
-    "Gold Tooth": SFAItemData(138, "Gold Tooth", GameBit(0x0452), ItemClassification.progression),
-    "Silver Tooth": SFAItemData(
-        139, "Silver Tooth", GameBit(0x0451), ItemClassification.progression
-    ),
     "Circle Block Platforms": SFAItemData(
-        128,
+        14333,
         "Circle Block Platforms",
         GameBit(0x0194),
         ItemClassification.progression,
+    ),
+    "Gold Tooth": SFAItemData(14334, "Gold Tooth", GameBit(0x0452), ItemClassification.progression),
+    "Silver Tooth": SFAItemData(
+        14335, "Silver Tooth", GameBit(0x0451), ItemClassification.progression
+    ),
+    "Sun Stone": SFAItemData(14336, "Sun Stone", GameBit(0x0455), ItemClassification.progression),
+    "Moon Stone": SFAItemData(14337, "Moon Stone", GameBit(0x0456), ItemClassification.progression),
+    "FireFly": SFALockedConsumableItemData(
+        14338,
+        "FireFly",
+        GameBit(0x071D, bit_size=5),
+        ItemClassification.progression,
+        [SFAItemTags.SKIP_ITEMPOOL],
+        max_amount=31,
     ),
 }
 
@@ -581,32 +581,32 @@ USED_ITEM_BITS = {
 
 
 ITEM_SHOP: dict[str, SFAItemData] = {
-    "Rock Candy": SFAItemData(
-        200,
-        "Rock Candy",
-        GameBit(0x035F),
-        ItemClassification.progression,
-        [SFAItemTags.SHOP],
-    ),
     "Hi-Tech Display Device": SFAItemData(
-        201,
+        14306,
         "Hi-Tech Display Device",
         GameBit(0x035E),
         ItemClassification.progression,
         [SFAItemTags.SHOP],
     ),
     "Tricky Ball": SFAItemData(
-        202, "Tricky Ball", GameBit(0x084C), ItemClassification.useful, [SFAItemTags.SHOP]
+        14307, "Tricky Ball", GameBit(0x084C), ItemClassification.useful, [SFAItemTags.SHOP]
     ),
     "BafomDad Holder": SFAItemData(
-        203, "BafomDad Holder", GameBit(0x09EE), ItemClassification.useful, [SFAItemTags.SHOP]
+        14308, "BafomDad Holder", GameBit(0x09EE), ItemClassification.useful, [SFAItemTags.SHOP]
     ),
     "FireFly Lantern": SFAItemData(
-        204,
+        14309,
         "FireFly Lantern",
         GameBit(0x0717),
         ItemClassification.progression,
         [SFAItemTags.SHOP, SFAItemTags.DARK_ROOM],
+    ),
+    "Rock Candy": SFAItemData(
+        14305,
+        "Rock Candy",
+        GameBit(0x035F),
+        ItemClassification.progression,
+        [SFAItemTags.SHOP],
     ),
 }
 
@@ -617,7 +617,7 @@ PROGRESSION_ITEMS: dict[str, SFAItemData] = {
     **ITEM_TRICKY,
     **ITEM_PLANET,
     "Victory": SFAItemData(
-        2000,
+        14700,
         "Victory",
         GameBit(0x0, 0x0),
         ItemClassification.progression,
@@ -626,17 +626,8 @@ PROGRESSION_ITEMS: dict[str, SFAItemData] = {
 }
 
 USEFUL_ITEMS: dict[str, SFAItemData] = {
-    "MP Upgrade": SFACountItemData(
-        300,
-        "MP Upgrade",
-        GameBit(0x0, PLAYER_MAX_MP, bit_size=16),
-        ItemClassification.useful,
-        max_count=6,
-        count_increment=25,
-        start_amount=25,
-    ),
     "HP Upgrade": SFACountItemData(
-        301,
+        14400,
         "HP Upgrade",
         GameBit(0x0, PLAYER_MAX_HP, bit_size=8),
         ItemClassification.useful,
@@ -644,18 +635,27 @@ USEFUL_ITEMS: dict[str, SFAItemData] = {
         count_increment=4,
         start_amount=12,
     ),
+    "MP Upgrade": SFACountItemData(
+        14401,
+        "MP Upgrade",
+        GameBit(0x0, PLAYER_MAX_MP, bit_size=16),
+        ItemClassification.useful,
+        max_count=6,
+        count_increment=25,
+        start_amount=25,
+    ),
 }
 
 FILLER_ITEMS: dict[str, SFAItemData] = {
     "Fuel Cell": SFACountItemData(
-        1001,
+        14500,
         "Fuel Cell",
         GameBit(0x0935, bit_size=8),
         ItemClassification.filler,
         max_count=255,
     ),
     "Health Refill": SFAResourceItemData(
-        1002,
+        14501,
         "Health Refill",
         GameBit(0x0, PLAYER_CUR_HP, bit_size=8),
         ItemClassification.filler,
@@ -663,7 +663,7 @@ FILLER_ITEMS: dict[str, SFAItemData] = {
         max_amount_bit=GameBit(0x0, PLAYER_MAX_HP, bit_size=8),
     ),
     "Magic Refill": SFAResourceItemData(
-        1003,
+        14502,
         "Magic Refill",
         GameBit(0x0, PLAYER_CUR_MP, bit_size=16),
         ItemClassification.filler,
@@ -673,7 +673,7 @@ FILLER_ITEMS: dict[str, SFAItemData] = {
 }
 
 SCARAB_REWARDS = {"10 Scarabs": 10, "20 Scarabs": 20, "50 Scarabs": 50}
-for index, name in enumerate(SCARAB_REWARDS, 1004):
+for index, name in enumerate(SCARAB_REWARDS, 14503):
     FILLER_ITEMS[name] = SFAItemData(index, name, GameBit(0, 0), ItemClassification.filler)
 
 ALL_ITEMS_TABLE: dict[str, SFAItemData] = {
@@ -681,3 +681,5 @@ ALL_ITEMS_TABLE: dict[str, SFAItemData] = {
     **USEFUL_ITEMS,
     **FILLER_ITEMS,
 }
+
+ALL_ITEMS_TABLE = dict(sorted(ALL_ITEMS_TABLE.items(), key=lambda entry: entry[1].id))

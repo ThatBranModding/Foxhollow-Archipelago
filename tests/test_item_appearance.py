@@ -34,7 +34,7 @@ class ItemAppearanceTests(unittest.IsolatedAsyncioTestCase):
             len(
                 {
                     appearance.ITEM_TEXTURES[appearance.ITEMS_BY_ID[item].name]
-                    for item in range(2, 9)
+                    for item in (ALL_ITEMS_TABLE[name].id for name in ("Fire Blaster", "Staff Booster", "Freeze Blast", "Ground Quake", "SharpClaw Disguise", "Portal Device", "Super Ground Quake"))
                 }
             ),
             7,
@@ -43,7 +43,7 @@ class ItemAppearanceTests(unittest.IsolatedAsyncioTestCase):
     def test_recipient_controls_foreign_icons_even_for_other_sfa_players(self):
         ctx = self.context()
         location = LOCATION_TABLE["TTH: Queen Cave Fuel Cell"].id
-        for player, item, texture in ((1, 136, 0x3A8), (2, 136, -1), (2, 123456, -1)):
+        for player, item, texture in ((1, ALL_ITEMS_TABLE["Sun Stone"].id, 0x3A8), (2, ALL_ITEMS_TABLE["Sun Stone"].id, -1), (2, 123456, -1)):
             reward = NetworkItem(item, location, player)
             command = appearance.appearance_command(ctx, reward)
             fields = command.split()
@@ -59,7 +59,7 @@ class ItemAppearanceTests(unittest.IsolatedAsyncioTestCase):
         ctx.slot_concerns_self = lambda player: player in (1, 3)
         ctx.player_names[3] = "Shared SFA Items"
         location = LOCATION_TABLE["TTH: Queen Cave Fuel Cell"].id
-        command = appearance.appearance_command(ctx, NetworkItem(136, location, 3))
+        command = appearance.appearance_command(ctx, NetworkItem(ALL_ITEMS_TABLE["Sun Stone"].id, location, 3))
         self.assertEqual(int(command.split()[5]), 0x3A8)
         self.assertEqual(bytes.fromhex(command.split()[7]).decode(), "Shared SFA Items")
 
@@ -67,7 +67,7 @@ class ItemAppearanceTests(unittest.IsolatedAsyncioTestCase):
         ctx = self.context()
         for player in (1, 2):
             ctx.locations_info = {
-                location.id: NetworkItem(136, location.id, player)
+                location.id: NetworkItem(ALL_ITEMS_TABLE["Sun Stone"].id, location.id, player)
                 for location in LOCATION_SHOP.values()
             }
             pending = dict(appearance.pending_appearances(ctx))
@@ -80,7 +80,7 @@ class ItemAppearanceTests(unittest.IsolatedAsyncioTestCase):
         ctx._appearance_sent = pending
         self.assertFalse(list(appearance.pending_appearances(ctx)))
         location = next(iter(LOCATION_SHOP.values())).id
-        ctx.locations_info[location] = NetworkItem(136, location, 1)
+        ctx.locations_info[location] = NetworkItem(ALL_ITEMS_TABLE["Sun Stone"].id, location, 1)
         self.assertEqual([item[0] for item in appearance.pending_appearances(ctx)], [location])
 
     def test_names_cannot_inject_protocol_commands_or_game_text_controls(self):

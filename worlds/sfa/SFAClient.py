@@ -1,3 +1,4 @@
+from .id_layout import ID_LAYOUT_VERSION
 from . import item_appearance
 import asyncio
 import hashlib
@@ -280,6 +281,22 @@ class SFAContext(SuperContext):
         await super().send_msgs(msgs)
 
     def on_package(self, cmd: str, args: dict):
+        if cmd == "Connected":
+            self._id_layout_rejected = (
+                args.get("slot_data", {}).get("id_layout_version") != ID_LAYOUT_VERSION
+            )
+            if self._id_layout_rejected:
+                self.slot = None
+                self._native_policy_ready = False
+                self._fh_inventory_ready = False
+                self.received_items_id = []
+                logger.error(
+                    "Incompatible SFA seed ID layout. Generate a new seed with APWorld 0.3.0 "
+                    "or use the matching older client and native mod for this seed."
+                )
+                return
+        if cmd == "ReceivedItems" and getattr(self, "_id_layout_rejected", False):
+            return
         super().on_package(cmd, args)
         if cmd == "ReceivedItems" and args.get("index") == 0:
             self._fh_inventory_ready = True
@@ -1465,10 +1482,12 @@ async def foxhollow_sync_task(ctx: SFAContext) -> None:
             if ready.get("type") != "ready":
                 raise ConnectionError(f"Unexpected Foxhollow handshake: {ready!r}")
             ctx.foxhollow_version = str(ready.get("version", "unknown"))
-            if tuple((int(part) for part in ctx.foxhollow_version.split(".")[:3])) < (0, 0, 83):
+            if tuple((int(part) for part in ctx.foxhollow_version.split(".")[:3])) < (0, 0, 149):
                 raise ConnectionError(
-                    "This client requires native mod 0.0.83 or newer for gameplay goal tracking"
+                    "This client requires native mod 0.0.149 or newer for the reorganised item and location IDs"
                 )
+            if ready.get("id_layout_version") != ID_LAYOUT_VERSION:
+                raise ConnectionError("Native mod and client ID layouts do not match")
             ctx._fh_endgame_policy = None
             ctx._extension_bridge_seen = None
             ctx.foxhollow_status = FOXHOLLOW_CONNECTED_STATUS
@@ -1523,6 +1542,12 @@ async def foxhollow_sync_task(ctx: SFAContext) -> None:
             if ctx.awaiting_rom:
                 await ctx.server_auth()
             while not ctx.exit_event.is_set():
+                if getattr(ctx, "_id_layout_rejected", False):
+                    writer.write(b"sync_routing 0\n")
+                    await writer.drain()
+                    await asyncio.wait_for(reader.readline(), 3.0)
+                    await asyncio.sleep(1)
+                    continue
                 while not FOXHOLLOW_DEBUG_COMMANDS.empty():
                     cmd = await FOXHOLLOW_DEBUG_COMMANDS.get()
                     writer.write((cmd + "\n").encode("utf-8"))

@@ -191,33 +191,33 @@ def create_all_locations(world: SFAWorld) -> None:
 
 LOCATION_UPGRADE: dict[str, SFAUpgradeLocationData] = {
     "TTH: Fire Blaster Upgrade": SFAUpgradeLocationData(
-        1, GameBit(0x06FC), SFARegion.TH, True_(), linked_item=2, mc_bitflag=0
+        2000, GameBit(0x06FC), SFARegion.TH, True_(), linked_item=14001, mc_bitflag=0
     ),
     "TTH Well: Staff Booster Upgrade": SFAUpgradeLocationData(
-        2, GameBit(0x0706), SFARegion.TH_WELL, CanExplodeBombPlant(), linked_item=3, mc_bitflag=1
-    ),
-    "VFP: Freeze Blast Upgrade": SFAUpgradeLocationData(
-        3,
-        GameBit(0x0703),
-        SFARegion.VFP_PAST_BRIDGE,
-        Has("Fire Blaster") & Has("Fire SpellStone 1") & Has("Tricky (Progressive)", 2),
-        linked_item=4,
-        mc_bitflag=3,
+        2008, GameBit(0x0706), SFARegion.TH_WELL, CanExplodeBombPlant(), linked_item=14002, mc_bitflag=1
     ),
     "MMP: Ground Quake Upgrade": SFAUpgradeLocationData(
-        4,
+        6000,
         GameBit(0x06FE),
         SFARegion.MMP,
         Has("Moon Pass Key"),
-        linked_item=5,
+        linked_item=14004,
         mc_bitflag=4,
     ),
+    "VFP: Freeze Blast Upgrade": SFAUpgradeLocationData(
+        7000,
+        GameBit(0x0703),
+        SFARegion.VFP_PAST_BRIDGE,
+        Has("Fire Blaster") & Has("Fire SpellStone 1") & Has("Tricky (Progressive)", 2),
+        linked_item=14003,
+        mc_bitflag=3,
+    ),
     "WC: Super Ground Quake Upgrade": SFAUpgradeLocationData(
-        348,
+        12003,
         GameBit(0x06FF),
         SFARegion.WC_ACROSS_BRIDGE,
         Has("Ground Quake") & Has("Tricky (Progressive)", 2) & CanExplodeBombPlant(),
-        linked_item=8,
+        linked_item=14007,
         mc_bitflag=5,
     ),
 }
@@ -225,292 +225,334 @@ LOCATION_UPGRADE: dict[str, SFAUpgradeLocationData] = {
 
 LOCATION_SHOP: dict[str, SFAShopLocationData] = {
     "TTH Store: Rock Candy": SFAShopLocationData(
-        200, GameBit(0x035F), SFARegion.TH, CanBuy(10), linked_item=200, cost=10
+        2101, GameBit(0x035F), SFARegion.TH, CanBuy(10), linked_item=14305, cost=10
     ),
     "TTH Store: Hi-Tech Display Device": SFAShopLocationData(
-        201, GameBit(0x035E), SFARegion.TH, CanBuy(20), linked_item=201, cost=20
+        2102, GameBit(0x035E), SFARegion.TH, CanBuy(20), linked_item=14306, cost=20
     ),
     "TTH Store: Tricky Ball": SFAShopLocationData(
-        202, GameBit(0x084C), SFARegion.TH, CanBuy(15), linked_item=202, cost=15
+        2103, GameBit(0x084C), SFARegion.TH, CanBuy(15), linked_item=14307, cost=15
     ),
     "TTH Store: BafomDad Holder": SFAShopLocationData(
-        203, GameBit(0x09EE), SFARegion.TH, CanBuy(20), linked_item=203, cost=20
+        2104, GameBit(0x09EE), SFARegion.TH, CanBuy(20), linked_item=14308, cost=20
     ),
     "TTH Store: FireFly Lantern": SFAShopLocationData(
-        204, GameBit(0x0717), SFARegion.TH, CanBuy(20), linked_item=204, cost=20
+        2105, GameBit(0x0717), SFARegion.TH, CanBuy(20), linked_item=14309, cost=20
     ),
     "TTH Store: Snowhorn Artifact": SFAShopLocationData(
-        205, GameBit(0x0060), SFARegion.TH, CanBuy(130), linked_item=132, cost=130
+        2106, GameBit(0x0060), SFARegion.TH, CanBuy(130), linked_item=14311, cost=130
     ),
     "TTH Store: Map Cape Claw": SFAShopLocationData(
-        210, GameBit(0x0841), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
+        2107, GameBit(0x0841), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
     ),
     "TTH Store: Map Ocean Force Point": SFAShopLocationData(
-        211, GameBit(0x083F), SFARegion.TH, CanBuy(10), [SFALocationTags.MAP], cost=10
+        2108, GameBit(0x083F), SFARegion.TH, CanBuy(10), [SFALocationTags.MAP], cost=10
     ),
     "TTH Store: Map Krazoa Palace": SFAShopLocationData(
-        212, GameBit(0x083D), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
+        2109, GameBit(0x083D), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
     ),
     "TTH Store: Map Dragon Rock": SFAShopLocationData(
-        213, GameBit(0x0839), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
+        2110, GameBit(0x0839), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
     ),
     "TTH Store: Map ThornTail Hollow": SFAShopLocationData(
-        214, GameBit(0x0837), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
+        2111, GameBit(0x0837), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
     ),
     "TTH Store: Map Moon Pass": SFAShopLocationData(
-        215, GameBit(0x0845), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
+        2112, GameBit(0x0845), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
     ),
     "TTH Store: Map LightFoot Village": SFAShopLocationData(
-        216, GameBit(0x0836), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
+        2113, GameBit(0x0836), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
     ),
     "TTH Store: Map DarkIce Mines": SFAShopLocationData(
-        217, GameBit(0x0833), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
+        2114, GameBit(0x0833), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
     ),
     "TTH Store: Map CloudRunner Fortress": SFAShopLocationData(
-        218, GameBit(0x0835), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
+        2115, GameBit(0x0835), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
     ),
     "TTH Store: Map Walled City": SFAShopLocationData(
-        219, GameBit(0x0840), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
+        2116, GameBit(0x0840), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
     ),
     "TTH Store: Map SnowHorn Wastes": SFAShopLocationData(
-        220, GameBit(0x0834), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
+        2117, GameBit(0x0834), SFARegion.TH, CanBuy(5), [SFALocationTags.MAP], cost=5
     ),
     "TTH Store: Map Volcano Force Point": SFAShopLocationData(
-        221, GameBit(0x0832), SFARegion.TH, CanBuy(10), [SFALocationTags.MAP], cost=10
+        2118, GameBit(0x0832), SFARegion.TH, CanBuy(10), [SFALocationTags.MAP], cost=10
     ),
 }
 
 LOCATION_ANY: dict[str, SFALocationData] = {
-    "CC: BribeClaw": SFALocationData(354, GameBit(0x022B), SFARegion.CC_OPEN, CanBuy(25)),
-    "SHW: Give SnowHorn Golden Alpine Root": SFALocationData(
-        355,
-        GameBit(0x0061),
-        SFARegion.SW_ENTRANCE,
-        Has("SnowHorn Artifact"),
-    ),
-    "TTH: Queen Cave Portal Device Door": SFALocationData(
-        356, GameBit(0x00FF), SFARegion.TH, Has("Portal Device")
-    ),
-    "SHW: Magic Upgrade": SFALocationData(
-        20, GameBit(0x0010), SFARegion.SW_WATERSPOUT, Has("Tricky (Progressive)")
-    ),
-    "SHW: Feed Alpine Root 1": SFACountLocationData(
-        21, GameBit(0x0033, bit_size=3), SFARegion.SW_WATERSPOUT, Has("SHW Alpine Root", 1), count=1
-    ),
-    "SHW: Feed Alpine Root 2": SFACountLocationData(
-        22, GameBit(0x0033, bit_size=3), SFARegion.SW_WATERSPOUT, Has("SHW Alpine Root", 2), count=2
-    ),
-    "SHW: Rescue GateKeeper": SFALocationData(23, GameBit(0x0058), SFARegion.SW_GATE, True_()),
-    "TTH Well: White GrubTub 1": SFALocationData(
-        24, GameBit(0x00A8), SFARegion.TH_WELL_BOTTOM, Has("FireFly Lantern")
-    ),
-    "TTH Well: White GrubTub 2": SFALocationData(
-        25, GameBit(0x00A7), SFARegion.TH_WELL_BOTTOM, Has("FireFly Lantern")
-    ),
-    "TTH Well: White GrubTub 3": SFALocationData(
-        26,
-        GameBit(0x00A5),
-        SFARegion.TH_WELL_BOTTOM,
-        Has("FireFly Lantern") & CanExplodeBombPlant(),
-    ),
-    "TTH Well: White GrubTub 4": SFALocationData(
-        27, GameBit(0x00A3), SFARegion.TH_WELL_BOTTOM, Has("FireFly Lantern") & Has("Staff Booster")
-    ),
-    "TTH Well: White GrubTub 5": SFALocationData(
-        28,
-        GameBit(0x00A4),
-        SFARegion.TH_WELL_BOTTOM,
-        Has("FireFly Lantern") & Has("Staff Booster") & CanExplodeBombPlant(),
-    ),
-    "TTH Well: White GrubTub 6": SFALocationData(
-        29,
-        GameBit(0x00A6),
-        SFARegion.TH_WELL_BOTTOM,
-        Has("FireFly Lantern") & Has("Staff Booster") & CanExplodeBombPlant(),
-    ),
-    "TTH: Magic Upgrade above Store": SFALocationData(
-        30,
-        GameBit(0x0011),
-        SFARegion.TH,
-        Has("Staff Booster") & Has("Fire Blaster") & CanExplodeBombPlant(),
-    ),
-    "TTH: Feed Queen White GrubTubs": SFACountLocationData(
-        31, GameBit(0x00AD, bit_size=3), SFARegion.TH, Has("White GrubTub", 6), count=6
-    ),
-    "DIM: Release Entrance SnowHorn": SFALocationData(
-        32,
-        GameBit(0x0366),
-        SFARegion.DIM_ENTRANCE,
-        Has("Tricky (Progressive)") & Has("DIM Shackle Key"),
-    ),
-    "DIM: Rescue Injured SnowHorn": SFALocationData(
-        33, GameBit(0x036B), SFARegion.DIM_ENTRANCE, Has("Entrance Bridge Cog")
-    ),
-    "DIM: Feed Injured SnowHorn": SFALocationData(
-        34,
-        GameBit(0x036D),
-        SFARegion.DIM_ENTRANCE,
-        HasAllCounts({"Entrance Bridge Cog": 1, "DIM Alpine Root": 2}),
-    ),
-    "DIM: Enemy Gate Cog Chest": SFALocationData(
-        35, GameBit(0x0370), SFARegion.DIM_FORT, Has("Staff Booster")
-    ),
-    "DIM: Hut Cog Chest": SFALocationData(
-        36, GameBit(0x0372), SFARegion.DIM_FORT, Has("Staff Booster")
-    ),
-    "DIM: Ice Cog Chest": SFALocationData(
-        37,
-        GameBit(0x0374),
-        SFARegion.DIM_FORT,
-        Has("Staff Booster") & Has("Tricky (Progressive)", 2),
-    ),
-    "DIM: Fire Puzzle Reward": SFALocationData(
-        38,
-        GameBit(0x03BC),
-        SFARegion.DIM_FORT,
-        Has("Fire Blaster")
-        & HasAllCounts({"SharpClaw Fort Bridge Cogs": 3, "Tricky (Progressive)": 2}),
-    ),
-    "DIM: Shackle Key Chest": SFALocationData(
-        39,
-        GameBit(0x0365),
-        SFARegion.DIM_ENTRANCE,
-        Has("Tricky (Progressive)"),
-        tags=[SFALocationTags.ACTIVE_ZONE],
-    ),
-    "DIM: Silver Key Chest": SFALocationData(
-        64,
-        GameBit(0x03DC),
-        SFARegion.DIM_BOTTOM,
-        Has("Fire Blaster") & Has("Staff Booster"),
-        tags=[SFALocationTags.ACTIVE_ZONE],
-    ),
-    "DIM: Gold Key Chest": SFALocationData(
-        65,
-        GameBit(0x03DA),
-        SFARegion.DIM_BOTTOM,
-        Has("Tricky (Progressive)", 2),
-        tags=[SFALocationTags.ACTIVE_ZONE],
-    ),
-    "DIM: Open Silver Cell": SFALocationData(
-        66, GameBit(0x03E3), SFARegion.DIM_BOTTOM, Has("DIM Silver Key")
-    ),
-    "DIM: Open Gold Cell": SFALocationData(
-        408, GameBit(0x03E2), SFARegion.DIM_BOTTOM, Has("DIM Gold Key")
-    ),
-    "DIM: Defeat Boss Galdon": SFALocationData(
-        40,
-        GameBit(0x0120, T0_ADDRESS),
-        SFARegion.DIM_BOTTOM,
-        Has("Fire Blaster") & Has("Tricky (Progressive)", 2) & Has("DIM Gold Key"),
-        tags=[SFALocationTags.BOSS],
-    ),
-    "VFP: Insert Fire SpellStone 1": SFALocationData(
-        41,
-        GameBit(0x0573),
-        SFARegion.VFP_WARP_ROOM,
-        Has("Fire SpellStone 1"),
-        tags=[SFALocationTags.SPELLSTONE],
-    ),
-    "MMP: Test of Combat": SFALocationData(
-        42,
-        GameBit(0x0537),
-        SFARegion.MMP_SHRINE,
-        Has("Freeze Blast") & Has("Tricky (Progressive)", 2) & Has("Fire Blaster"),
-        [SFALocationTags.ACTIVE_ZONE],
-    ),
     "KP: Release Spirit 2": SFALocationData(
-        43,
+        1000,
         GameBit(0x0523),
         SFARegion.KP_MAIN,
         Has("Krazoa Spirit 2") & Has("Fire Blaster"),
         tags=[SFALocationTags.SPIRIT],
     ),
     "KP: Release Spirit 3": SFALocationData(
-        63,
+        1001,
         GameBit(0x052A),
         SFARegion.KP_MAIN,
         Has("Krazoa Spirit 3") & Has("SharpClaw Disguise"),
         tags=[SFALocationTags.SPIRIT],
     ),
-    "CC: Magic Upgrade": SFALocationData(
-        409, GameBit(0x0012), SFARegion.CC_OPEN, HasAll("Freeze Blast", "Portal Device")
+    "KP: Release Spirit 4": SFALocationData(
+        1002,
+        GameBit(0x052C),
+        SFARegion.KP_MAIN,
+        Has("Krazoa Spirit 4") & Has("Portal Device"),
+        tags=[SFALocationTags.SPIRIT],
     ),
+    "KP: Release Spirit 5": SFALocationData(
+        1003,
+        GameBit(0x052E),
+        SFARegion.KP_MAIN,
+        Has("Krazoa Spirit 5"),
+        tags=[SFALocationTags.SPIRIT],
+    ),
+    "KP: Obtain Spirit 6": SFALocationData(
+        1004,
+        GameBit(0x0544),
+        SFARegion.KP_MAIN,
+        Has(SFAFullGameEvent.RELEASE_SPIRIT_5),
+        tags=[SFALocationTags.SPIRIT],
+    ),
+    "KP: Release Spirit 6": SFALocationData(
+        1005,
+        GameBit(0x0530),
+        SFARegion.KP_ENDGAME,
+        Has("Krazoa Spirit 6") & GoalRequirements(releasing_final_spirit=True),
+        tags=[SFALocationTags.SPIRIT],
+    ),
+    "TTH Well: White GrubTub 1": SFALocationData(
+        2001, GameBit(0x00A8), SFARegion.TH_WELL_BOTTOM, Has("FireFly Lantern")
+    ),
+    "TTH Well: White GrubTub 2": SFALocationData(
+        2002, GameBit(0x00A7), SFARegion.TH_WELL_BOTTOM, Has("FireFly Lantern")
+    ),
+    "TTH Well: White GrubTub 3": SFALocationData(
+        2003,
+        GameBit(0x00A5),
+        SFARegion.TH_WELL_BOTTOM,
+        Has("FireFly Lantern") & CanExplodeBombPlant(),
+    ),
+    "TTH Well: White GrubTub 4": SFALocationData(
+        2004, GameBit(0x00A3), SFARegion.TH_WELL_BOTTOM, Has("FireFly Lantern") & Has("Staff Booster")
+    ),
+    "TTH Well: White GrubTub 5": SFALocationData(
+        2005,
+        GameBit(0x00A4),
+        SFARegion.TH_WELL_BOTTOM,
+        Has("FireFly Lantern") & Has("Staff Booster") & CanExplodeBombPlant(),
+    ),
+    "TTH Well: White GrubTub 6": SFALocationData(
+        2006,
+        GameBit(0x00A6),
+        SFARegion.TH_WELL_BOTTOM,
+        Has("FireFly Lantern") & Has("Staff Booster") & CanExplodeBombPlant(),
+    ),
+    "TTH: Feed Queen White GrubTubs": SFACountLocationData(
+        2007, GameBit(0x00AD, bit_size=3), SFARegion.TH, Has("White GrubTub", 6), count=6
+    ),
+    "TTH: Queen Cave Portal Device Door": SFALocationData(
+        2010, GameBit(0x00FF), SFARegion.TH, Has("Portal Device")
+    ),
+    "TTH: Magic Upgrade above Store": SFALocationData(
+        2100,
+        GameBit(0x0011),
+        SFARegion.TH,
+        Has("Staff Booster") & Has("Fire Blaster") & CanExplodeBombPlant(),
+    ),
+    "SHW: Feed Alpine Root 1": SFACountLocationData(
+        3000, GameBit(0x0033, bit_size=3), SFARegion.SW_WATERSPOUT, Has("SHW Alpine Root", 1), count=1
+    ),
+    "SHW: Feed Alpine Root 2": SFACountLocationData(
+        3001, GameBit(0x0033, bit_size=3), SFARegion.SW_WATERSPOUT, Has("SHW Alpine Root", 2), count=2
+    ),
+    "SHW: Rescue GateKeeper": SFALocationData(3002, GameBit(0x0058), SFARegion.SW_GATE, True_()),
+    "SHW: Give SnowHorn Golden Alpine Root": SFALocationData(
+        3003,
+        GameBit(0x0061),
+        SFARegion.SW_ENTRANCE,
+        Has("SnowHorn Artifact"),
+    ),
+    "SHW: Test of Strength": SFALocationData(
+        3004,
+        GameBit(0x0543),
+        SFARegion.SHW_KRAZOA4,
+        True_(),
+        tags=[SFALocationTags.SPIRIT, SFALocationTags.ACTIVE_ZONE],
+    ),
+    "SHW: Magic Upgrade": SFALocationData(
+        3100, GameBit(0x0010), SFARegion.SW_WATERSPOUT, Has("Tricky (Progressive)")
+    ),
+    "DIM: Release Entrance SnowHorn": SFALocationData(
+        5000,
+        GameBit(0x0366),
+        SFARegion.DIM_ENTRANCE,
+        Has("Tricky (Progressive)") & Has("DIM Shackle Key"),
+    ),
+    "DIM: Rescue Injured SnowHorn": SFALocationData(
+        5001, GameBit(0x036B), SFARegion.DIM_ENTRANCE, Has("Entrance Bridge Cog")
+    ),
+    "DIM: Feed Injured SnowHorn": SFALocationData(
+        5002,
+        GameBit(0x036D),
+        SFARegion.DIM_ENTRANCE,
+        HasAllCounts({"Entrance Bridge Cog": 1, "DIM Alpine Root": 2}),
+    ),
+    "DIM: Shackle Key Chest": SFALocationData(
+        5003,
+        GameBit(0x0365),
+        SFARegion.DIM_ENTRANCE,
+        Has("Tricky (Progressive)"),
+        tags=[SFALocationTags.ACTIVE_ZONE],
+    ),
+    "DIM: Enemy Gate Cog Chest": SFALocationData(
+        5004, GameBit(0x0370), SFARegion.DIM_FORT, Has("Staff Booster")
+    ),
+    "DIM: Hut Cog Chest": SFALocationData(
+        5005, GameBit(0x0372), SFARegion.DIM_FORT, Has("Staff Booster")
+    ),
+    "DIM: Ice Cog Chest": SFALocationData(
+        5006,
+        GameBit(0x0374),
+        SFARegion.DIM_FORT,
+        Has("Staff Booster") & Has("Tricky (Progressive)", 2),
+    ),
+    "DIM: Fire Puzzle Reward": SFALocationData(
+        5007,
+        GameBit(0x03BC),
+        SFARegion.DIM_FORT,
+        Has("Fire Blaster")
+        & HasAllCounts({"SharpClaw Fort Bridge Cogs": 3, "Tricky (Progressive)": 2}),
+    ),
+    "DIM: Silver Key Chest": SFALocationData(
+        5008,
+        GameBit(0x03DC),
+        SFARegion.DIM_BOTTOM,
+        Has("Fire Blaster") & Has("Staff Booster"),
+        tags=[SFALocationTags.ACTIVE_ZONE],
+    ),
+    "DIM: Gold Key Chest": SFALocationData(
+        5009,
+        GameBit(0x03DA),
+        SFARegion.DIM_BOTTOM,
+        Has("Tricky (Progressive)", 2),
+        tags=[SFALocationTags.ACTIVE_ZONE],
+    ),
+    "DIM: Open Silver Cell": SFALocationData(
+        5010, GameBit(0x03E3), SFARegion.DIM_BOTTOM, Has("DIM Silver Key")
+    ),
+    "DIM: Open Gold Cell": SFALocationData(
+        5011, GameBit(0x03E2), SFARegion.DIM_BOTTOM, Has("DIM Gold Key")
+    ),
+    "DIM: Defeat Boss Galdon": SFALocationData(
+        5012,
+        GameBit(0x0120, T0_ADDRESS),
+        SFARegion.DIM_BOTTOM,
+        Has("Fire Blaster") & Has("Tricky (Progressive)", 2) & Has("DIM Gold Key"),
+        tags=[SFALocationTags.BOSS],
+    ),
+    "MMP: Test of Combat": SFALocationData(
+        6001,
+        GameBit(0x0537),
+        SFARegion.MMP_SHRINE,
+        Has("Freeze Blast") & Has("Tricky (Progressive)", 2) & Has("Fire Blaster"),
+        [SFALocationTags.ACTIVE_ZONE],
+    ),
+    "VFP: Insert Fire SpellStone 1": SFALocationData(
+        7001,
+        GameBit(0x0573),
+        SFARegion.VFP_WARP_ROOM,
+        Has("Fire SpellStone 1"),
+        tags=[SFALocationTags.SPELLSTONE],
+    ),
+    "VFP: Insert Fire SpellStone 2": SFALocationData(
+        7002,
+        GameBit(0x0574),
+        SFARegion.VFP_SECOND,
+        Has("Fire SpellStone 2"),
+        tags=[SFALocationTags.SPELLSTONE],
+    ),
+    "CC: BribeClaw": SFALocationData(8000, GameBit(0x022B), SFARegion.CC_OPEN, CanBuy(25)),
     "CC: Give HighTop Gold Bars": SFALocationData(
-        44,
+        8001,
         GameBit(0x0242),
         SFARegion.CC_OPEN,
         Has("Gold Bars", 4) & (CanBuy(25) | Has("Staff Booster")),
     ),
     "CC: Rescue CloudRunner": SFALocationData(
-        45,
+        8002,
         GameBit(0x024A),
         SFARegion.CC_POST_QUEST,
         True_(),
     ),
-    "CC: Fire Gem behind Waterfall": SFALocationData(
-        54,
-        GameBit(0x025F),
-        SFARegion.CC_POST_QUEST,
-        Has("SharpClaw Disguise") & Has("Tricky (Progressive)") & Has("Freeze Blast"),
-    ),
     "CC: Fire Gem from LightFoot": SFALocationData(
-        55,
+        8003,
         GameBit(0x0259),
         SFARegion.CC_OPEN,
         True_(),
     ),
+    "CC: Fire Gem behind Waterfall": SFALocationData(
+        8004,
+        GameBit(0x025F),
+        SFARegion.CC_POST_QUEST,
+        Has("SharpClaw Disguise") & Has("Tricky (Progressive)") & Has("Freeze Blast"),
+    ),
+    "CC: Magic Upgrade": SFALocationData(
+        8104, GameBit(0x0012), SFARegion.CC_OPEN, HasAll("Freeze Blast", "Portal Device")
+    ),
     "CRF: Entrance Platform Race": SFALocationData(
-        46,
+        9000,
         GameBit(0x09F5),
         SFARegion.CRF_LANDING,
         True_(),
     ),
     "CRF: Explode Prison Ceiling": SFALocationData(
-        47,
+        9001,
         GameBit(0x02B9),
         SFARegion.CRF_PRISON,
         True_(),
     ),
     "CRF: Rescue Gradabug": SFALocationData(
-        48,
+        9002,
         GameBit(0x02A1),
         SFARegion.CRF_PRISON,
         Has("Staff"),
     ),
     "CRF: Red Crystal Chest": SFALocationData(
-        49,
+        9003,
         GameBit(0x02A7),
         SFARegion.CRF_MAIN,
         True_(),
     ),
     "CRF: Green Crystal Chest": SFALocationData(
-        50,
+        9004,
         GameBit(0x02A8),
         SFARegion.CRF_MAIN,
         Has("Freeze Blast"),
     ),
     "CRF: Blue Crystal Chest": SFALocationData(
-        51,
+        9005,
         GameBit(0x02A9),
         SFARegion.CRF_MAIN,
         Has("Freeze Blast") & Has("Staff Booster"),
     ),
     "CRF: Rescue Queen CloudRunner": SFALocationData(
-        52,
+        9006,
         GameBit(0x02CB),
         SFARegion.CRF_POWERED,
         Has("SharpClaw Disguise"),
     ),
     "CRF: Defeat Boss SharpClaw Race": SFALocationData(
-        53,
+        9007,
         GameBit(0x012B, T1_ADDRESS),
         SFARegion.CRF_POWERED,
         HasAll("Fire Blaster", "Staff Booster", "CloudRunner Flute") & CanGoDarkRoom(),
         tags=[SFALocationTags.BOSS],
     ),
     "OFP: Insert Water SpellStone 1": SFALocationData(
-        56,
+        10000,
         GameBit(0x05E9),
         SFARegion.OFP_ENTRANCE,
         HasAll(
@@ -523,8 +565,15 @@ LOCATION_ANY: dict[str, SFALocationData] = {
         & Has("Tricky (Progressive)", 2),
         tags=[SFALocationTags.SPELLSTONE],
     ),
+    "OFP: Insert Water SpellStone 2": SFALocationData(
+        10001,
+        GameBit(0x05EA),
+        SFARegion.OFP_SECOND,
+        Has("Water SpellStone 2"),
+        tags=[SFALocationTags.SPELLSTONE],
+    ),
     "LFV: Entrance Baby Quest": SFALocationData(
-        57,
+        11000,
         GameBit(0x01AB),
         SFARegion.LFV_MAIN,
         HasAll(
@@ -533,7 +582,7 @@ LOCATION_ANY: dict[str, SFALocationData] = {
         [SFALocationTags.SIDE_QUEST],
     ),
     "LFV: Forest Baby Quest": SFALocationData(
-        58,
+        11001,
         GameBit(0x01AC),
         SFARegion.LFV_MAIN,
         Has("Staff Booster", options=[OptionFilter(LightfootQuests, True)])
@@ -541,14 +590,14 @@ LOCATION_ANY: dict[str, SFALocationData] = {
         [SFALocationTags.SIDE_QUEST],
     ),
     "LFV: Underground Baby Quest": SFALocationData(
-        59,
+        11002,
         GameBit(0x01AD),
         SFARegion.LFV_MAIN,
         True_(options=[OptionFilter(LightfootQuests, True)]),
         [SFALocationTags.SIDE_QUEST],
     ),
     "LFV: Tracking Test": SFATimedLocationData(
-        60,
+        11003,
         GameBit(0x0143, bit_size=16),
         SFARegion.LFV_MAIN,
         HasAll(
@@ -561,7 +610,7 @@ LOCATION_ANY: dict[str, SFALocationData] = {
         max_time=14999,
     ),
     "LFV: Test of Strength": SFATimedLocationData(
-        61,
+        11004,
         GameBit(0x010F, bit_size=16),
         SFARegion.LFV_MAIN,
         HasAll(
@@ -570,14 +619,14 @@ LOCATION_ANY: dict[str, SFALocationData] = {
         [SFALocationTags.SIDE_QUEST],
     ),
     "LFV: Test of Fear": SFALocationData(
-        62,
+        11005,
         GameBit(0x053A),
         SFARegion.LFV_MAIN,
         HasAll("Fire Blaster", "Staff Booster"),
         [SFALocationTags.ACTIVE_ZONE],
     ),
     "WC: Defeat Boss RedEye King": SFALocationData(
-        67,
+        12002,
         GameBit(0x0000),
         SFARegion.WC_CENTRAL_TEMPLE,
         HasAll("Walled City Access", "Fire Blaster", "Gold Tooth", "Silver Tooth")
@@ -585,487 +634,438 @@ LOCATION_ANY: dict[str, SFALocationData] = {
         & Has("Tricky (Progressive)", 2),
         tags=[SFALocationTags.BOSS, SFALocationTags.RUNTIME],
     ),
-    "VFP: Insert Fire SpellStone 2": SFALocationData(
-        68,
-        GameBit(0x0574),
-        SFARegion.VFP_SECOND,
-        Has("Fire SpellStone 2"),
-        tags=[SFALocationTags.SPELLSTONE],
-    ),
-    "SHW: Test of Strength": SFALocationData(
-        69,
-        GameBit(0x0543),
-        SFARegion.SHW_KRAZOA4,
+    "WC: Test of Knowledge": SFALocationData(
+        12008,
+        GameBit(0x0540),
+        SFARegion.WC_KRAZOA5,
         True_(),
         tags=[SFALocationTags.SPIRIT, SFALocationTags.ACTIVE_ZONE],
     ),
     "DR: Defeat Boss Drakor": SFALocationData(
-        70,
+        13000,
         GameBit(0x0000),
         SFARegion.DR,
         HasAll("Dragon Rock Access", "Fire Blaster", "Staff Booster", "Freeze Blast")
         & Has("Tricky (Progressive)", 2),
         tags=[SFALocationTags.BOSS, SFALocationTags.RUNTIME],
     ),
-    "OFP: Insert Water SpellStone 2": SFALocationData(
-        71,
-        GameBit(0x05EA),
-        SFARegion.OFP_SECOND,
-        Has("Water SpellStone 2"),
-        tags=[SFALocationTags.SPELLSTONE],
-    ),
-    "WC: Test of Knowledge": SFALocationData(
-        72,
-        GameBit(0x0540),
-        SFARegion.WC_KRAZOA5,
-        True_(),
-        tags=[SFALocationTags.SPIRIT, SFALocationTags.ACTIVE_ZONE],
-    ),
-    "KP: Release Spirit 4": SFALocationData(
-        73,
-        GameBit(0x052C),
-        SFARegion.KP_MAIN,
-        Has("Krazoa Spirit 4") & Has("Portal Device"),
-        tags=[SFALocationTags.SPIRIT],
-    ),
-    "KP: Release Spirit 5": SFALocationData(
-        74,
-        GameBit(0x052E),
-        SFARegion.KP_MAIN,
-        Has("Krazoa Spirit 5"),
-        tags=[SFALocationTags.SPIRIT],
-    ),
-    "KP: Obtain Spirit 6": SFALocationData(
-        76,
-        GameBit(0x0544),
-        SFARegion.KP_MAIN,
-        Has(SFAFullGameEvent.RELEASE_SPIRIT_5),
-        tags=[SFALocationTags.SPIRIT],
-    ),
-    "KP: Release Spirit 6": SFALocationData(
-        75,
-        GameBit(0x0530),
-        SFARegion.KP_ENDGAME,
-        Has("Krazoa Spirit 6") & GoalRequirements(releasing_final_spirit=True),
-        tags=[SFALocationTags.SPIRIT],
-    ),
 }
 
 LOCATION_FUEL_CELL: dict[str, SFALocationData] = {
+    "TTH: Portal Device Upgrade": SFALocationData(
+        2009, GameBit(0x0702), SFARegion.TH, True_(), tags=[SFALocationTags.RUNTIME]
+    ),
+    "TTH: WarpStone 100 Scarab Bag": SFALocationData(
+        2011, GameBit(0x035C), SFARegion.TH, Has(SFAEvent.SPIRIT_2), tags=[SFALocationTags.RUNTIME]
+    ),
+    "TTH: Queen Cave Fuel Cell": SFALocationData(2200, GameBit(0x0945), SFARegion.TH, True_()),
+    "TTH: Pillar Fuel Cell Left": SFALocationData(2201, GameBit(0x0946), SFARegion.TH, True_()),
+    "TTH: Pillar Fuel Cell Right": SFALocationData(2202, GameBit(0x0943), SFARegion.TH, True_()),
+    "TTH: Beside WarpStone Fuel Cell Left": SFALocationData(
+        2203, GameBit(0x0947), SFARegion.TH, CanExplodeBombPlant()
+    ),
+    "TTH: Beside WarpStone Fuel Cell Right": SFALocationData(
+        2204, GameBit(0x0949), SFARegion.TH, CanExplodeBombPlant()
+    ),
+    "TTH: Waterfall Cave Fuel Cell Center": SFALocationData(
+        2205, GameBit(0x094E), SFARegion.TH, CanExplodeBombPlant()
+    ),
+    "TTH: Waterfall Cave Fuel Cell Left": SFALocationData(
+        2206, GameBit(0x094C), SFARegion.TH, CanExplodeBombPlant()
+    ),
+    "TTH: Waterfall Cave Fuel Cell Right": SFALocationData(
+        2207, GameBit(0x0950), SFARegion.TH, CanExplodeBombPlant()
+    ),
+    "TTH: Waterfall Cave Fuel Cell Back": SFALocationData(
+        2208, GameBit(0x0948), SFARegion.TH, CanExplodeBombPlant()
+    ),
+    "TTH: South Cave Fuel Cell Center": SFALocationData(
+        2209, GameBit(0x0944), SFARegion.TH, CanExplodeBombPlant()
+    ),
+    "TTH: South Cave Fuel Cell Right": SFALocationData(
+        2210, GameBit(0x0942), SFARegion.TH, CanExplodeBombPlant()
+    ),
+    "TTH: South Cave Fuel Cell Left": SFALocationData(
+        2211, GameBit(0x0941), SFARegion.TH, CanExplodeBombPlant()
+    ),
+    "TTH: Above Store Fuel Cell Left": SFALocationData(
+        2212, GameBit(0x094F), SFARegion.TH, Has("Staff Booster")
+    ),
+    "TTH: Above Store Fuel Cell Right": SFALocationData(
+        2213, GameBit(0x094D), SFARegion.TH, Has("Staff Booster")
+    ),
+    "TTH: Entrance to LFV Fuel Cell Right": SFALocationData(
+        2214, GameBit(0x094A), SFARegion.LFV_ENTRANCE, Has("Staff")
+    ),
+    "TTH: Entrance to LFV Fuel Cell Left": SFALocationData(
+        2215, GameBit(0x094B), SFARegion.LFV_ENTRANCE, Has("Staff")
+    ),
+    "TTH Well: Fuel Cell Left": SFALocationData(
+        2216, GameBit(0x095D), SFARegion.TH_WELL, Has("Staff Booster")
+    ),
+    "TTH Well: Fuel Cell Right": SFALocationData(
+        2217, GameBit(0x095E), SFARegion.TH_WELL, Has("Staff Booster")
+    ),
+    "SHW: Ice Block Fuel Cell Left": SFALocationData(3200, GameBit(0x0958), SFARegion.IM, True_()),
+    "SHW: Ice Block Fuel Cell Right": SFALocationData(3201, GameBit(0x0959), SFARegion.IM, True_()),
+    "SHW: Water Platform Fuel Cell Left": SFALocationData(
+        3202, GameBit(0x0952), SFARegion.IM, True_()
+    ),
+    "SHW: Water Platform Fuel Cell Right": SFALocationData(
+        3203, GameBit(0x0953), SFARegion.IM, True_()
+    ),
+    "SHW: Dig Cave near Entrance Fuel Cell": SFALocationData(
+        3204, GameBit(0x0954), SFARegion.SW_ENTRANCE, Has("Tricky (Progressive)")
+    ),
+    "SHW: Path to TTH Booster Fuel Cell Left": SFALocationData(
+        3205,
+        GameBit(0x095F),
+        SFARegion.SW_ENTRANCE,
+        Has("Fire Blaster") & Has("Staff Booster"),
+    ),
+    "SHW: Path to TTH Booster Fuel Cell Right": SFALocationData(
+        3206,
+        GameBit(0x0960),
+        SFARegion.SW_ENTRANCE,
+        Has("Fire Blaster") & Has("Staff Booster"),
+    ),
+    "SHW: Blast Tree past Gate Fuel Cell Left": SFALocationData(
+        3207, GameBit(0x0967), SFARegion.SW_GATE, Has("Fire Blaster")
+    ),
+    "SHW: Blast Tree past Gate Fuel Cell Right": SFALocationData(
+        3208, GameBit(0x0968), SFARegion.SW_GATE, Has("Fire Blaster")
+    ),
+    "SHW: River past Gate Cheat Well Fuel Cell": SFALocationData(
+        3209, GameBit(0x0984), SFARegion.SW_GATE, True_()
+    ),
+    "SHW: River Ledge past Gate Fuel Cell Center": SFALocationData(
+        3210, GameBit(0x095A), SFARegion.SW_GATE, True_()
+    ),
+    "SHW: River Ledge past Gate Fuel Cell Right": SFALocationData(
+        3211, GameBit(0x095B), SFARegion.SW_GATE, Has("Fire Blaster")
+    ),
+    "SHW: River Ledge past Gate Fuel Cell Left": SFALocationData(
+        3212, GameBit(0x095C), SFARegion.SW_GATE, Has("Fire Blaster")
+    ),
+    "SHW: Behind Strength Shrine Gate Fuel Cell Left": SFALocationData(
+        3213, GameBit(0x088F), SFARegion.SHW_KRAZOA4, True_()
+    ),
+    "SHW: Behind Strength Shrine Gate Fuel Cell Right": SFALocationData(
+        3214, GameBit(0x0890), SFARegion.SHW_KRAZOA4, True_()
+    ),
+    "IM: Cheat Well Fuel Cell": SFALocationData(4200, GameBit(0x0957), SFARegion.IM, True_()),
+    "IM: Race Cave Fuel Cell Front": SFALocationData(4201, GameBit(0x0955), SFARegion.IM, True_()),
+    "IM: Race Cave Fuel Cell Back": SFALocationData(4202, GameBit(0x0956), SFARegion.IM, True_()),
+    "MMP: Entrance Wind Draft North Fuel Cell": SFALocationData(
+        6200, GameBit(0x0985), SFARegion.MMP, True_()
+    ),
+    "MMP: Entrance Wind Draft South Fuel Cell": SFALocationData(
+        6201, GameBit(0x097E), SFARegion.MMP, True_()
+    ),
+    "MMP: Barrel Hill Fuel Cell": SFALocationData(6202, GameBit(0x0961), SFARegion.MMP, True_()),
+    "MMP: Behind Fort Fuel Cell": SFALocationData(
+        6203, GameBit(0x0966), SFARegion.MMP, Has("Moon Pass Key")
+    ),
+    "MMP: Meteorite Area Fuel Cell": SFALocationData(
+        6204, GameBit(0x0977), SFARegion.MMP_METEORITE, True_()
+    ),
+    "MMP: Cheat Well near Combat Shrine Fuel Cell": SFALocationData(
+        6205, GameBit(0x0978), SFARegion.MMP_SHRINE, CanGrowMoonSeed()
+    ),
+    "MMP: Beside Combat Shrine Fuel Cell": SFALocationData(
+        6206, GameBit(0x0979), SFARegion.MMP_SHRINE, True_()
+    ),
+    "VFP: Freeze Blast Alcove Fuel Cell Left": SFALocationData(
+        7200, GameBit(0x096F), SFARegion.VFP, Has("Staff Booster") & Has("Freeze Blast")
+    ),
+    "VFP: Freeze Blast Alcove Fuel Cell Right": SFALocationData(
+        7201, GameBit(0x0970), SFARegion.VFP, Has("Staff Booster") & Has("Freeze Blast")
+    ),
+    "VFP: Disguise Alcove Fuel Cell Left": SFALocationData(
+        7202, GameBit(0x0973), SFARegion.VFP, Has("Staff Booster") & Has("SharpClaw Disguise")
+    ),
+    "VFP: Disguise Alcove Fuel Cell Right": SFALocationData(
+        7203, GameBit(0x0974), SFARegion.VFP, Has("Staff Booster") & Has("SharpClaw Disguise")
+    ),
+    "VFP: Below Bridge Fuel Cell": SFALocationData(7204, GameBit(0x098A), SFARegion.VFP, True_()),
+    "VFP: Cheat Well Fuel Cell Left": SFALocationData(
+        7205, GameBit(0x097A), SFARegion.VFP_PAST_BRIDGE, CanGrowMoonSeed()
+    ),
+    "VFP: Cheat Well Fuel Cell Right": SFALocationData(
+        7206, GameBit(0x097B), SFARegion.VFP_PAST_BRIDGE, CanGrowMoonSeed()
+    ),
+    "VFP: Round Room Ledge Fuel Cell": SFALocationData(
+        7207, GameBit(0x0989), SFARegion.VFP_WARP_ROOM, True_()
+    ),
+    "VFP: Warp Room Fuel Cell": SFALocationData(
+        7208,
+        GameBit(0x0962),
+        SFARegion.VFP_WARP_ROOM,
+        True_(),
+    ),
+    "VFP: Second Visit Fuel Cell 1": SFALocationData(
+        7209, GameBit(0x097F), SFARegion.VFP_SECOND, True_()
+    ),
+    "VFP: Second Visit Fuel Cell 2": SFALocationData(
+        7210, GameBit(0x0980), SFARegion.VFP_SECOND, True_()
+    ),
+    "VFP: Second Visit Fuel Cell 3": SFALocationData(
+        7211, GameBit(0x0981), SFARegion.VFP_SECOND, True_()
+    ),
+    "CC: Transition Bottom Platform Fuel Cell": SFALocationData(
+        8200,
+        GameBit(0x0983),
+        SFARegion.CC_TRANSITION,
+        Has("Staff Booster") | Has(UT_GLITCH_LOGIC),
+    ),
+    "CC: Transition Bottom Waterfall Fuel Cell": SFALocationData(
+        8201,
+        GameBit(0x0982),
+        SFARegion.CC_TRANSITION,
+        Has("Staff Booster") | Has(UT_GLITCH_LOGIC),
+    ),
+    "CC: Transition Bottom Weeds Fuel Cell": SFALocationData(
+        8202,
+        GameBit(0x0986),
+        SFARegion.CC_TRANSITION,
+        Has("Staff Booster") | Has(UT_GLITCH_LOGIC),
+    ),
+    "CC: Drop from Bridge Fuel Cell": SFALocationData(
+        8203, GameBit(0x0964), SFARegion.CC_OPEN, True_()
+    ),
+    "CC: Drop from Deck Fuel Cell": SFALocationData(
+        8204, GameBit(0x0963), SFARegion.CC_OPEN, True_()
+    ),
+    "CC: Dig in Back Cave Fuel Cell": SFALocationData(
+        8205, GameBit(0x0965), SFARegion.CC_OPEN, Has("Tricky (Progressive)")
+    ),
+    "CC: Poison Room Fuel Cell Left": SFALocationData(
+        8206, GameBit(0x0972), SFARegion.CC_POST_QUEST, True_()
+    ),
+    "CC: Poison Room Fuel Cell Right": SFALocationData(
+        8207, GameBit(0x0971), SFARegion.CC_POST_QUEST, True_()
+    ),
+    "OFP: Small Platform Fuel Cell Left": SFALocationData(
+        10200, GameBit(0x096D), SFARegion.OFP_ENTRANCE, True_()
+    ),
+    "OFP: Small Platform Fuel Cell Right": SFALocationData(
+        10201, GameBit(0x096E), SFARegion.OFP_ENTRANCE, True_()
+    ),
+    "OFP: Warp Platform Fuel Cell Left": SFALocationData(
+        10202, GameBit(0x0988), SFARegion.OFP_ENTRANCE, True_()
+    ),
+    "OFP: Warp Platform Fuel Cell Right": SFALocationData(
+        10203, GameBit(0x0987), SFARegion.OFP_ENTRANCE, True_()
+    ),
+    "OFP: Booster Ledge Fuel Cell Left": SFALocationData(
+        10204, GameBit(0x0975), SFARegion.OFP_ENTRANCE, Has("Staff Booster")
+    ),
+    "OFP: Booster Ledge Fuel Cell Right": SFALocationData(
+        10205, GameBit(0x0976), SFARegion.OFP_ENTRANCE, Has("Staff Booster")
+    ),
+    "LFV: Entrance Booster Ledge Right": SFALocationData(
+        11200, GameBit(0x096B), SFARegion.LFV_ENTRANCE, Has("Staff Booster")
+    ),
+    "LFV: Entrance Booster Ledge Left": SFALocationData(
+        11201, GameBit(0x096C), SFARegion.LFV_ENTRANCE, Has("Staff Booster")
+    ),
+    "LFV: Forest near Chief Fuel Cell": SFALocationData(
+        11202,
+        GameBit(0x0969),
+        SFARegion.LFV_MAIN,
+        Has("Tricky (Progressive)", 2) & Has("Staff Booster"),
+    ),
+    "LFV: Forest Cheat Well Fuel Cell": SFALocationData(
+        11203, GameBit(0x096A), SFARegion.LFV_MAIN, Has("Staff Booster")
+    ),
+    "LFV: Lone Hut Fuel Cell Left": SFALocationData(
+        11204, GameBit(0x098C), SFARegion.LFV_MAIN, Has("Triangle Block Platforms")
+    ),
+    "LFV: Lone Hut Fuel Cell Right": SFALocationData(
+        11205, GameBit(0x098B), SFARegion.LFV_MAIN, Has("Triangle Block Platforms")
+    ),
     "WC: Gold Tooth Chest": SFALocationData(
-        349,
+        12000,
         GameBit(0x0452),
         SFARegion.WC_ACROSS_BRIDGE,
         HasAll("Ground Quake", "Super Ground Quake") & Has("Tricky (Progressive)", 2),
         tags=[SFALocationTags.RUNTIME],
     ),
     "WC: Silver Tooth Chest": SFALocationData(
-        350,
+        12001,
         GameBit(0x0451),
         SFARegion.WC_ACROSS_BRIDGE,
         Has("Fire Blaster"),
         tags=[SFALocationTags.RUNTIME],
     ),
-    "TTH: Queen Cave Fuel Cell": SFALocationData(100, GameBit(0x0945), SFARegion.TH, True_()),
-    "TTH: Portal Device Upgrade": SFALocationData(
-        342, GameBit(0x0702), SFARegion.TH, True_(), tags=[SFALocationTags.RUNTIME]
-    ),
-    "TTH: WarpStone 100 Scarab Bag": SFALocationData(
-        347, GameBit(0x035C), SFARegion.TH, Has(SFAEvent.SPIRIT_2), tags=[SFALocationTags.RUNTIME]
-    ),
     "WC: Collect Sun Stone": SFALocationData(
-        343,
+        12004,
         GameBit(0x0455),
         SFARegion.WC_PALACES,
         HasAll("Ground Quake", "Portal Device", "Fire Blaster", "Hi-Tech Display Device"),
         tags=[SFALocationTags.RUNTIME],
     ),
     "WC: Collect Moon Stone": SFALocationData(
-        344,
+        12005,
         GameBit(0x0456),
         SFARegion.WC_PALACES,
         Has("Hi-Tech Display Device"),
         tags=[SFALocationTags.RUNTIME],
     ),
     "WC: Place Sun Stone": SFALocationData(
-        345, GameBit(0x0457), SFARegion.WC_SECOND_TEMPLE, Has("Sun Stone")
+        12006, GameBit(0x0457), SFARegion.WC_SECOND_TEMPLE, Has("Sun Stone")
     ),
     "WC: Place Moon Stone": SFALocationData(
-        346, GameBit(0x0458), SFARegion.WC_SECOND_TEMPLE, Has("Moon Stone")
-    ),
-    "TTH: Pillar Fuel Cell Left": SFALocationData(101, GameBit(0x0946), SFARegion.TH, True_()),
-    "TTH: Pillar Fuel Cell Right": SFALocationData(102, GameBit(0x0943), SFARegion.TH, True_()),
-    "TTH: Beside WarpStone Fuel Cell Left": SFALocationData(
-        103, GameBit(0x0947), SFARegion.TH, CanExplodeBombPlant()
-    ),
-    "TTH: Beside WarpStone Fuel Cell Right": SFALocationData(
-        104, GameBit(0x0949), SFARegion.TH, CanExplodeBombPlant()
-    ),
-    "TTH: Waterfall Cave Fuel Cell Center": SFALocationData(
-        105, GameBit(0x094E), SFARegion.TH, CanExplodeBombPlant()
-    ),
-    "TTH: Waterfall Cave Fuel Cell Left": SFALocationData(
-        106, GameBit(0x094C), SFARegion.TH, CanExplodeBombPlant()
-    ),
-    "TTH: Waterfall Cave Fuel Cell Right": SFALocationData(
-        107, GameBit(0x0950), SFARegion.TH, CanExplodeBombPlant()
-    ),
-    "TTH: Waterfall Cave Fuel Cell Back": SFALocationData(
-        108, GameBit(0x0948), SFARegion.TH, CanExplodeBombPlant()
-    ),
-    "TTH: South Cave Fuel Cell Center": SFALocationData(
-        109, GameBit(0x0944), SFARegion.TH, CanExplodeBombPlant()
-    ),
-    "TTH: South Cave Fuel Cell Right": SFALocationData(
-        110, GameBit(0x0942), SFARegion.TH, CanExplodeBombPlant()
-    ),
-    "TTH: South Cave Fuel Cell Left": SFALocationData(
-        111, GameBit(0x0941), SFARegion.TH, CanExplodeBombPlant()
-    ),
-    "TTH: Above Store Fuel Cell Left": SFALocationData(
-        112, GameBit(0x094F), SFARegion.TH, Has("Staff Booster")
-    ),
-    "TTH: Above Store Fuel Cell Right": SFALocationData(
-        113, GameBit(0x094D), SFARegion.TH, Has("Staff Booster")
-    ),
-    "TTH Well: Fuel Cell Left": SFALocationData(
-        128, GameBit(0x095D), SFARegion.TH_WELL, Has("Staff Booster")
-    ),
-    "TTH Well: Fuel Cell Right": SFALocationData(
-        129, GameBit(0x095E), SFARegion.TH_WELL, Has("Staff Booster")
-    ),
-    "IM: Cheat Well Fuel Cell": SFALocationData(114, GameBit(0x0957), SFARegion.IM, True_()),
-    "IM: Race Cave Fuel Cell Front": SFALocationData(115, GameBit(0x0955), SFARegion.IM, True_()),
-    "IM: Race Cave Fuel Cell Back": SFALocationData(116, GameBit(0x0956), SFARegion.IM, True_()),
-    "SHW: Ice Block Fuel Cell Left": SFALocationData(117, GameBit(0x0958), SFARegion.IM, True_()),
-    "SHW: Ice Block Fuel Cell Right": SFALocationData(118, GameBit(0x0959), SFARegion.IM, True_()),
-    "SHW: Water Platform Fuel Cell Left": SFALocationData(
-        119, GameBit(0x0952), SFARegion.IM, True_()
-    ),
-    "SHW: Water Platform Fuel Cell Right": SFALocationData(
-        120, GameBit(0x0953), SFARegion.IM, True_()
-    ),
-    "SHW: Dig Cave near Entrance Fuel Cell": SFALocationData(
-        121, GameBit(0x0954), SFARegion.SW_ENTRANCE, Has("Tricky (Progressive)")
-    ),
-    "SHW: Path to TTH Booster Fuel Cell Left": SFALocationData(
-        122,
-        GameBit(0x095F),
-        SFARegion.SW_ENTRANCE,
-        Has("Fire Blaster") & Has("Staff Booster"),
-    ),
-    "SHW: Path to TTH Booster Fuel Cell Right": SFALocationData(
-        123,
-        GameBit(0x0960),
-        SFARegion.SW_ENTRANCE,
-        Has("Fire Blaster") & Has("Staff Booster"),
-    ),
-    "SHW: Blast Tree past Gate Fuel Cell Left": SFALocationData(
-        133, GameBit(0x0967), SFARegion.SW_GATE, Has("Fire Blaster")
-    ),
-    "SHW: Blast Tree past Gate Fuel Cell Right": SFALocationData(
-        134, GameBit(0x0968), SFARegion.SW_GATE, Has("Fire Blaster")
-    ),
-    "SHW: River past Gate Cheat Well Fuel Cell": SFALocationData(
-        135, GameBit(0x0984), SFARegion.SW_GATE, True_()
-    ),
-    "SHW: River Ledge past Gate Fuel Cell Center": SFALocationData(
-        136, GameBit(0x095A), SFARegion.SW_GATE, True_()
-    ),
-    "SHW: River Ledge past Gate Fuel Cell Right": SFALocationData(
-        137, GameBit(0x095B), SFARegion.SW_GATE, Has("Fire Blaster")
-    ),
-    "SHW: River Ledge past Gate Fuel Cell Left": SFALocationData(
-        138, GameBit(0x095C), SFARegion.SW_GATE, Has("Fire Blaster")
-    ),
-    "SHW: Behind Strength Shrine Gate Fuel Cell Left": SFALocationData(
-        352, GameBit(0x088F), SFARegion.SHW_KRAZOA4, True_()
-    ),
-    "SHW: Behind Strength Shrine Gate Fuel Cell Right": SFALocationData(
-        353, GameBit(0x0890), SFARegion.SHW_KRAZOA4, True_()
-    ),
-    "TTH: Entrance to LFV Fuel Cell Right": SFALocationData(
-        124, GameBit(0x094A), SFARegion.LFV_ENTRANCE, Has("Staff")
-    ),
-    "TTH: Entrance to LFV Fuel Cell Left": SFALocationData(
-        125, GameBit(0x094B), SFARegion.LFV_ENTRANCE, Has("Staff")
-    ),
-    "LFV: Entrance Booster Ledge Right": SFALocationData(
-        126, GameBit(0x096B), SFARegion.LFV_ENTRANCE, Has("Staff Booster")
-    ),
-    "LFV: Entrance Booster Ledge Left": SFALocationData(
-        127, GameBit(0x096C), SFARegion.LFV_ENTRANCE, Has("Staff Booster")
-    ),
-    "LFV: Forest near Chief Fuel Cell": SFALocationData(
-        166,
-        GameBit(0x0969),
-        SFARegion.LFV_MAIN,
-        Has("Tricky (Progressive)", 2) & Has("Staff Booster"),
-    ),
-    "LFV: Forest Cheat Well Fuel Cell": SFALocationData(
-        167, GameBit(0x096A), SFARegion.LFV_MAIN, Has("Staff Booster")
-    ),
-    "LFV: Lone Hut Fuel Cell Left": SFALocationData(
-        168, GameBit(0x098C), SFARegion.LFV_MAIN, Has("Triangle Block Platforms")
-    ),
-    "LFV: Lone Hut Fuel Cell Right": SFALocationData(
-        169, GameBit(0x098B), SFARegion.LFV_MAIN, Has("Triangle Block Platforms")
-    ),
-    "MMP: Entrance Wind Draft North Fuel Cell": SFALocationData(
-        130, GameBit(0x0985), SFARegion.MMP, True_()
-    ),
-    "MMP: Entrance Wind Draft South Fuel Cell": SFALocationData(
-        131, GameBit(0x097E), SFARegion.MMP, True_()
-    ),
-    "MMP: Barrel Hill Fuel Cell": SFALocationData(132, GameBit(0x0961), SFARegion.MMP, True_()),
-    "MMP: Behind Fort Fuel Cell": SFALocationData(
-        139, GameBit(0x0966), SFARegion.MMP, Has("Moon Pass Key")
-    ),
-    "MMP: Meteorite Area Fuel Cell": SFALocationData(
-        149, GameBit(0x0977), SFARegion.MMP_METEORITE, True_()
-    ),
-    "MMP: Cheat Well near Combat Shrine Fuel Cell": SFALocationData(
-        150, GameBit(0x0978), SFARegion.MMP_SHRINE, CanGrowMoonSeed()
-    ),
-    "MMP: Beside Combat Shrine Fuel Cell": SFALocationData(
-        151, GameBit(0x0979), SFARegion.MMP_SHRINE, True_()
-    ),
-    "VFP: Freeze Blast Alcove Fuel Cell Left": SFALocationData(
-        140, GameBit(0x096F), SFARegion.VFP, Has("Staff Booster") & Has("Freeze Blast")
-    ),
-    "VFP: Freeze Blast Alcove Fuel Cell Right": SFALocationData(
-        141, GameBit(0x0970), SFARegion.VFP, Has("Staff Booster") & Has("Freeze Blast")
-    ),
-    "VFP: Disguise Alcove Fuel Cell Left": SFALocationData(
-        142, GameBit(0x0973), SFARegion.VFP, Has("Staff Booster") & Has("SharpClaw Disguise")
-    ),
-    "VFP: Disguise Alcove Fuel Cell Right": SFALocationData(
-        143, GameBit(0x0974), SFARegion.VFP, Has("Staff Booster") & Has("SharpClaw Disguise")
-    ),
-    "VFP: Below Bridge Fuel Cell": SFALocationData(144, GameBit(0x098A), SFARegion.VFP, True_()),
-    "VFP: Cheat Well Fuel Cell Left": SFALocationData(
-        145, GameBit(0x097A), SFARegion.VFP_PAST_BRIDGE, CanGrowMoonSeed()
-    ),
-    "VFP: Cheat Well Fuel Cell Right": SFALocationData(
-        146, GameBit(0x097B), SFARegion.VFP_PAST_BRIDGE, CanGrowMoonSeed()
-    ),
-    "VFP: Round Room Ledge Fuel Cell": SFALocationData(
-        147, GameBit(0x0989), SFARegion.VFP_WARP_ROOM, True_()
-    ),
-    "VFP: Warp Room Fuel Cell": SFALocationData(
-        148,
-        GameBit(0x0962),
-        SFARegion.VFP_WARP_ROOM,
-        True_(),
-    ),
-    "VFP: Second Visit Fuel Cell 1": SFALocationData(
-        170, GameBit(0x097F), SFARegion.VFP_SECOND, True_()
-    ),
-    "VFP: Second Visit Fuel Cell 2": SFALocationData(
-        171, GameBit(0x0980), SFARegion.VFP_SECOND, True_()
-    ),
-    "VFP: Second Visit Fuel Cell 3": SFALocationData(
-        172, GameBit(0x0981), SFARegion.VFP_SECOND, True_()
-    ),
-    "CC: Transition Bottom Platform Fuel Cell": SFALocationData(
-        152,
-        GameBit(0x0983),
-        SFARegion.CC_TRANSITION,
-        Has("Staff Booster") | Has(UT_GLITCH_LOGIC),
-    ),
-    "CC: Transition Bottom Waterfall Fuel Cell": SFALocationData(
-        153,
-        GameBit(0x0982),
-        SFARegion.CC_TRANSITION,
-        Has("Staff Booster") | Has(UT_GLITCH_LOGIC),
-    ),
-    "CC: Transition Bottom Weeds Fuel Cell": SFALocationData(
-        154,
-        GameBit(0x0986),
-        SFARegion.CC_TRANSITION,
-        Has("Staff Booster") | Has(UT_GLITCH_LOGIC),
-    ),
-    "CC: Drop from Bridge Fuel Cell": SFALocationData(
-        155, GameBit(0x0964), SFARegion.CC_OPEN, True_()
-    ),
-    "CC: Drop from Deck Fuel Cell": SFALocationData(
-        156, GameBit(0x0963), SFARegion.CC_OPEN, True_()
-    ),
-    "CC: Dig in Back Cave Fuel Cell": SFALocationData(
-        157, GameBit(0x0965), SFARegion.CC_OPEN, Has("Tricky (Progressive)")
-    ),
-    "CC: Poison Room Fuel Cell Left": SFALocationData(
-        158, GameBit(0x0972), SFARegion.CC_POST_QUEST, True_()
-    ),
-    "CC: Poison Room Fuel Cell Right": SFALocationData(
-        159, GameBit(0x0971), SFARegion.CC_POST_QUEST, True_()
-    ),
-    "OFP: Small Platform Fuel Cell Left": SFALocationData(
-        160, GameBit(0x096D), SFARegion.OFP_ENTRANCE, True_()
-    ),
-    "OFP: Small Platform Fuel Cell Right": SFALocationData(
-        161, GameBit(0x096E), SFARegion.OFP_ENTRANCE, True_()
-    ),
-    "OFP: Warp Platform Fuel Cell Left": SFALocationData(
-        162, GameBit(0x0988), SFARegion.OFP_ENTRANCE, True_()
-    ),
-    "OFP: Warp Platform Fuel Cell Right": SFALocationData(
-        163, GameBit(0x0987), SFARegion.OFP_ENTRANCE, True_()
-    ),
-    "OFP: Booster Ledge Fuel Cell Left": SFALocationData(
-        164, GameBit(0x0975), SFARegion.OFP_ENTRANCE, Has("Staff Booster")
-    ),
-    "OFP: Booster Ledge Fuel Cell Right": SFALocationData(
-        165, GameBit(0x0976), SFARegion.OFP_ENTRANCE, Has("Staff Booster")
+        12007, GameBit(0x0458), SFARegion.WC_SECOND_TEMPLE, Has("Moon Stone")
     ),
 }
 
 LOCATION_DIG_AND_BAFOMDAD: dict[str, SFALocationData] = {
     "KP: Krystal Intro Bafomdad Below": SFALocationData(
-        351, GameBit(0x08BD), SFARegion.WORLDMAP, True_(), [SFALocationTags.RUNTIME]
+        1300, GameBit(0x08BD), SFARegion.WORLDMAP, True_(), [SFALocationTags.RUNTIME]
     ),
-    "SHW: Dig Alpine Root near Campfire": SFALocationData(
-        300, GameBit(0x002F), SFARegion.SW_WATERSPOUT, Has("Tricky (Progressive)")
-    ),
-    "SHW: Dig Alpine Root near Fallen Tree": SFALocationData(
-        301, GameBit(0x002E), SFARegion.SW_WATERSPOUT, Has("Tricky (Progressive)")
-    ),
-    "SHW: Dig Egg near Water Spout": SFALocationData(
-        302, GameBit(0x003A), SFARegion.SW_WATERSPOUT, Has("Tricky (Progressive)")
-    ),
-    "SHW: Dig BafomDad near Entrance": SFALocationData(
-        303, GameBit(0x08D3), SFARegion.SW_ENTRANCE, Has("Tricky (Progressive)")
-    ),
-    "SHW: Dig in Cave past Gate": SFALocationData(
-        307, GameBit(0x08D2), SFARegion.SW_GATE, Has("Tricky (Progressive)")
-    ),
-    "SHW: Dig Cave BafomDad near Entrance": SFALocationData(
-        310, GameBit(0x08D4), SFARegion.SW_ENTRANCE, Has("Tricky (Progressive)")
-    ),
-    "SHW: Blast Tree past Gate BafomDad": SFALocationData(
-        311, GameBit(0x08D5), SFARegion.SW_GATE, Has("Fire Blaster")
+    "KP: Dark Room BafomDad Crate": SFALocationData(
+        1301, GameBit(0x08C7), SFARegion.KP_ENTRANCE, CanGoDarkRoom()
     ),
     "TTH: Dig BafomDad near Store": SFALocationData(
-        304, GameBit(0x08BB), SFARegion.TH, Has("Tricky (Progressive)")
+        2300, GameBit(0x08BB), SFARegion.TH, Has("Tricky (Progressive)")
     ),
     "TTH: Dig BafomDad near Queen Cave": SFALocationData(
-        305, GameBit(0x08BA), SFARegion.TH, Has("Tricky (Progressive)")
+        2301, GameBit(0x08BA), SFARegion.TH, Has("Tricky (Progressive)")
     ),
     "TTH: Dig BafomDad in Entrance to LFV": SFALocationData(
-        306, GameBit(0x08BC), SFARegion.LFV_ENTRANCE, Has("Tricky (Progressive)")
+        2302, GameBit(0x08BC), SFARegion.LFV_ENTRANCE, Has("Tricky (Progressive)")
+    ),
+    "SHW: Dig Alpine Root near Campfire": SFALocationData(
+        3101, GameBit(0x002F), SFARegion.SW_WATERSPOUT, Has("Tricky (Progressive)")
+    ),
+    "SHW: Dig Alpine Root near Fallen Tree": SFALocationData(
+        3102, GameBit(0x002E), SFARegion.SW_WATERSPOUT, Has("Tricky (Progressive)")
+    ),
+    "SHW: Dig Egg near Water Spout": SFALocationData(
+        3103, GameBit(0x003A), SFARegion.SW_WATERSPOUT, Has("Tricky (Progressive)")
+    ),
+    "SHW: Dig in Cave past Gate": SFALocationData(
+        3104, GameBit(0x08D2), SFARegion.SW_GATE, Has("Tricky (Progressive)")
+    ),
+    "SHW: Dig BafomDad near Entrance": SFALocationData(
+        3300, GameBit(0x08D3), SFARegion.SW_ENTRANCE, Has("Tricky (Progressive)")
+    ),
+    "SHW: Dig Cave BafomDad near Entrance": SFALocationData(
+        3301, GameBit(0x08D4), SFARegion.SW_ENTRANCE, Has("Tricky (Progressive)")
+    ),
+    "SHW: Blast Tree past Gate BafomDad": SFALocationData(
+        3302, GameBit(0x08D5), SFARegion.SW_GATE, Has("Fire Blaster")
     ),
     "DIM: Dig Alpine Root in Entrance Hut": SFALocationData(
-        308, GameBit(0x037C), SFARegion.DIM_ENTRANCE, Has("Tricky (Progressive)", 2)
+        5100, GameBit(0x037C), SFARegion.DIM_ENTRANCE, Has("Tricky (Progressive)", 2)
     ),
     "DIM: Dig Alpine Root in Boulder Path": SFALocationData(
-        309,
+        5101,
         GameBit(0x037D),
         SFARegion.DIM_ENTRANCE,
         Has("Tricky (Progressive)", 2) & Has("Entrance Bridge Cog"),
     ),
-    "VFP: BafomDad Cell": SFALocationData(
-        312, GameBit(0x08C9), SFARegion.VFP, Has("Staff Booster")
-    ),
-    "VFP: BafomDad Disguise Cell": SFALocationData(
-        313, GameBit(0x08CA), SFARegion.VFP, Has("Staff Booster") & Has("SharpClaw Disguise")
-    ),
-    "VFP: BafomDad Cheat Well": SFALocationData(
-        314, GameBit(0x08CB), SFARegion.VFP_PAST_BRIDGE, CanGrowMoonSeed()
-    ),
     "MMP: BafomDad Ledge near Fort": SFALocationData(
-        315, GameBit(0x08EE), SFARegion.MMP, Has("Moon Pass Key") & CanGrowMoonSeed()
+        6300, GameBit(0x08EE), SFARegion.MMP, Has("Moon Pass Key") & CanGrowMoonSeed()
     ),
     "MMP: BafomDad in Moon Seed Zone": SFALocationData(
-        316, GameBit(0x08ED), SFARegion.MMP, Has("Moon Pass Key") & CanGrowMoonSeed()
+        6301, GameBit(0x08ED), SFARegion.MMP, Has("Moon Pass Key") & CanGrowMoonSeed()
     ),
     "MMP: Meteorite Area BafomDad": SFALocationData(
-        317, GameBit(0x08EF), SFARegion.MMP_METEORITE, True_()
+        6302, GameBit(0x08EF), SFARegion.MMP_METEORITE, True_()
     ),
     "MMP: Cheat Well BafomDad": SFALocationData(
-        318, GameBit(0x08F0), SFARegion.MMP_SHRINE, CanGrowMoonSeed()
+        6303, GameBit(0x08F0), SFARegion.MMP_SHRINE, CanGrowMoonSeed()
     ),
-    "KP: Dark Room BafomDad": SFALocationData(
-        319, GameBit(0x08C7), SFARegion.KP_ENTRANCE, CanGoDarkRoom()
+    "VFP: BafomDad Cell": SFALocationData(
+        7300, GameBit(0x08C9), SFARegion.VFP, Has("Staff Booster")
     ),
-    "LFV: BafomDad Entrance Booster Ledge": SFALocationData(
-        320, GameBit(0x08C5), SFARegion.LFV_ENTRANCE, Has("Staff Booster")
+    "VFP: BafomDad Disguise Cell": SFALocationData(
+        7301, GameBit(0x08CA), SFARegion.VFP, Has("Staff Booster") & Has("SharpClaw Disguise")
     ),
-    "LFV: Forest Cheat Well BafomDad": SFALocationData(
-        332, GameBit(0x08C6), SFARegion.LFV_MAIN, Has("Staff Booster")
-    ),
-    "LFV: Dig Triangle Block": SFALocationData(
-        333, GameBit(0x019C), SFARegion.LFV_MAIN, Has("Tricky (Progressive)")
-    ),
-    "LFV: Dig Square Block": SFALocationData(
-        334, GameBit(0x019D), SFARegion.LFV_MAIN, Has("Tricky (Progressive)", 2)
-    ),
-    "LFV: Dig Circle Block": SFALocationData(
-        335, GameBit(0x019E), SFARegion.LFV_MAIN, Has("Tricky (Progressive)")
-    ),
-    "OFP: Upper Ledge BafomDad": SFALocationData(
-        411, GameBit(0x090A), SFARegion.OFP_SECOND, True_()
-    ),
-    "CC: Magic Cave Rock BafomDad": SFALocationData(
-        410, GameBit(0x08CD), SFARegion.CC_OPEN, HasAll("Freeze Blast", "Portal Device")
-    ),
-    "CC: Dig BafomDad middle of Water": SFALocationData(
-        321, GameBit(0x08CF), SFARegion.CC_OPEN, Has("Tricky (Progressive)")
+    "VFP: BafomDad Cheat Well": SFALocationData(
+        7302, GameBit(0x08CB), SFARegion.VFP_PAST_BRIDGE, CanGrowMoonSeed()
     ),
     "CC: Dig Gold Bar near HighTop": SFALocationData(
-        322, GameBit(0x0231), SFARegion.CC_OPEN, Has("Tricky (Progressive)")
+        8100, GameBit(0x0231), SFARegion.CC_OPEN, Has("Tricky (Progressive)")
     ),
     "CC: Dig Gold Bar behind Bramble": SFALocationData(
-        323, GameBit(0x0233), SFARegion.CC_OPEN, Has("Tricky (Progressive)", 2)
+        8101, GameBit(0x0233), SFARegion.CC_OPEN, Has("Tricky (Progressive)", 2)
     ),
     "CC: Dig Gold Bar before Bramble": SFALocationData(
-        324, GameBit(0x0234), SFARegion.CC_OPEN, Has("Tricky (Progressive)")
+        8102, GameBit(0x0234), SFARegion.CC_OPEN, Has("Tricky (Progressive)")
     ),
     "CC: Dig Gold Bar near CloudRunner Cell": SFALocationData(
-        325, GameBit(0x0235), SFARegion.CC_OPEN, Has("Tricky (Progressive)")
+        8103, GameBit(0x0235), SFARegion.CC_OPEN, Has("Tricky (Progressive)")
+    ),
+    "CC: Dig BafomDad middle of Water": SFALocationData(
+        8300, GameBit(0x08CF), SFARegion.CC_OPEN, Has("Tricky (Progressive)")
     ),
     "CC: Poison Room BafomDad": SFALocationData(
-        331, GameBit(0x08CC), SFARegion.CC_POST_QUEST, True_()
+        8301, GameBit(0x08CC), SFARegion.CC_POST_QUEST, True_()
     ),
-    "CRF: Cage BafomDad": SFALocationData(326, GameBit(0x08C0), SFARegion.CRF_PRISON, True_()),
-    "CRF: Cell BafomDad": SFALocationData(327, GameBit(0x08C4), SFARegion.CRF_PRISON, True_()),
+    "CC: Magic Cave Rock BafomDad": SFALocationData(
+        8302, GameBit(0x08CD), SFARegion.CC_OPEN, HasAll("Freeze Blast", "Portal Device")
+    ),
+    "CRF: Cage BafomDad": SFALocationData(9300, GameBit(0x08C0), SFARegion.CRF_PRISON, True_()),
+    "CRF: Cell BafomDad": SFALocationData(9301, GameBit(0x08C4), SFARegion.CRF_PRISON, True_()),
     "CRF: BafomDad on Back Crates": SFALocationData(
-        328, GameBit(0x08C1), SFARegion.CRF_POWERED, True_()
+        9302, GameBit(0x08C1), SFARegion.CRF_POWERED, True_()
     ),
     "CRF: BafomDad near Boss Door": SFALocationData(
-        329, GameBit(0x08BE), SFARegion.CRF_POWERED, True_()
+        9303, GameBit(0x08BE), SFARegion.CRF_POWERED, True_()
     ),
     "CRF: BafomDad in Dark Room": SFALocationData(
-        330,
+        9304,
         GameBit(0x08C3),
         SFARegion.CRF_POWERED,
         HasAll("Fire Blaster", "Staff Booster", "CloudRunner Flute") & CanGoDarkRoom(),
     ),
+    "OFP: Upper Ledge BafomDad": SFALocationData(
+        10300, GameBit(0x090A), SFARegion.OFP_SECOND, True_()
+    ),
+    "LFV: Dig Triangle Block": SFALocationData(
+        11100, GameBit(0x019C), SFARegion.LFV_MAIN, Has("Tricky (Progressive)")
+    ),
+    "LFV: Dig Square Block": SFALocationData(
+        11101, GameBit(0x019D), SFARegion.LFV_MAIN, Has("Tricky (Progressive)", 2)
+    ),
+    "LFV: Dig Circle Block": SFALocationData(
+        11102, GameBit(0x019E), SFARegion.LFV_MAIN, Has("Tricky (Progressive)")
+    ),
+    "LFV: BafomDad Entrance Booster Ledge": SFALocationData(
+        11300, GameBit(0x08C5), SFARegion.LFV_ENTRANCE, Has("Staff Booster")
+    ),
+    "LFV: Forest Cheat Well BafomDad": SFALocationData(
+        11301, GameBit(0x08C6), SFARegion.LFV_MAIN, Has("Staff Booster")
+    ),
     "WC: BafomDad Near Arwing Dig Spot": SFALocationData(
-        336, GameBit(0x08F4), SFARegion.WC, CanExplodeBombPlant() & Has("Ground Quake")
+        12300, GameBit(0x08F4), SFARegion.WC, CanExplodeBombPlant() & Has("Ground Quake")
     ),
     "WC: BafomDad Across Bridge Dig Spot": SFALocationData(
-        337,
+        12301,
         GameBit(0x08F5),
         SFARegion.WC_ACROSS_BRIDGE,
         CanExplodeBombPlant() & Has("Ground Quake"),
     ),
     "WC: BafomDad Behind Sun Temple Cave": SFALocationData(
-        338,
+        12302,
         GameBit(0x08F6),
         SFARegion.WC_ACROSS_BRIDGE,
         CanExplodeBombPlant() & Has("Ground Quake"),
     ),
     "WC: BafomDad Near Bomb Plant Cave": SFALocationData(
-        339,
+        12303,
         GameBit(0x08F7),
         SFARegion.WC_ACROSS_BRIDGE,
         CanExplodeBombPlant() & Has("Ground Quake"),
     ),
     "DR: BafomDad HighTop Cage Bottom": SFALocationData(
-        340, GameBit(0x086C), SFARegion.DR, HasAll("Fire Blaster", "Staff Booster")
+        13300, GameBit(0x086C), SFARegion.DR, HasAll("Fire Blaster", "Staff Booster")
     ),
     "DR: BafomDad Near CloudRunner Cage": SFALocationData(
-        341,
+        13301,
         GameBit(0x086D),
         SFARegion.DR,
         HasAll("Fire Blaster", "Freeze Blast", "Staff Booster") & Has("Tricky (Progressive)", 2),
@@ -1073,27 +1073,27 @@ LOCATION_DIG_AND_BAFOMDAD: dict[str, SFALocationData] = {
 }
 
 LOCATION_CHEAT_WELLS: dict[str, SFALocationData] = {
-    "TTH Store: Cheat Token Well": SFALocationData(400, GameBit(0x62C), SFARegion.TH, CanBuy(20)),
-    "MMP: Krazoa Shrine Moon Seed Ledge Cheat Token Well": SFALocationData(
-        401, GameBit(0x62D), SFARegion.MMP_SHRINE, CanGrowMoonSeed() & CanBuy(20)
+    "TTH Store: Cheat Token Well": SFALocationData(2400, GameBit(0x62C), SFARegion.TH, CanBuy(20)),
+    "SHW: Frozen Lake Underwater Cheat Token Well": SFALocationData(
+        3400, GameBit(0x631), SFARegion.SW_GATE, CanBuy(20)
     ),
     "IM: Bomb Wall Near Cannon Cheat Token Well": SFALocationData(
-        402, GameBit(0x62E), SFARegion.IM, CanBuy(20)
+        4400, GameBit(0x62E), SFARegion.IM, CanBuy(20)
+    ),
+    "MMP: Krazoa Shrine Moon Seed Ledge Cheat Token Well": SFALocationData(
+        6400, GameBit(0x62D), SFARegion.MMP_SHRINE, CanGrowMoonSeed() & CanBuy(20)
     ),
     "VFP: Moon Seed Ledge Cheat Token Well": SFALocationData(
-        403, GameBit(0x62F), SFARegion.VFP_PAST_BRIDGE, CanGrowMoonSeed() & CanBuy(20)
-    ),
-    "LFV: Forest Booster Ledge Cheat Token Well": SFALocationData(
-        404, GameBit(0x630), SFARegion.LFV_MAIN, Has("Staff Booster") & CanBuy(20)
-    ),
-    "SHW: Frozen Lake Underwater Cheat Token Well": SFALocationData(
-        405, GameBit(0x631), SFARegion.SW_GATE, CanBuy(20)
+        7400, GameBit(0x62F), SFARegion.VFP_PAST_BRIDGE, CanGrowMoonSeed() & CanBuy(20)
     ),
     "CC: Cannon Wall Under Wooden Walkway Cheat Token Well": SFALocationData(
-        406, GameBit(0x632), SFARegion.CC_OPEN, HasAll("Freeze Blast", "Portal Device") & CanBuy(20)
+        8400, GameBit(0x632), SFARegion.CC_OPEN, HasAll("Freeze Blast", "Portal Device") & CanBuy(20)
     ),
     "OFP: Electric Floor Portal Room Cheat Token Well": SFALocationData(
-        407, GameBit(0x633), SFARegion.OFP_ENTRANCE, Has("Portal Device") & CanBuy(20)
+        10400, GameBit(0x633), SFARegion.OFP_ENTRANCE, Has("Portal Device") & CanBuy(20)
+    ),
+    "LFV: Forest Booster Ledge Cheat Token Well": SFALocationData(
+        11400, GameBit(0x630), SFARegion.LFV_MAIN, Has("Staff Booster") & CanBuy(20)
     ),
 }
 
@@ -1112,3 +1112,5 @@ LOCATION_TABLE: dict[str, SFALocationData] = {
     **LOCATION_DIG_AND_BAFOMDAD,
     **LOCATION_CHEAT_WELLS,
 }
+
+LOCATION_TABLE = dict(sorted(LOCATION_TABLE.items(), key=lambda entry: entry[1].id))

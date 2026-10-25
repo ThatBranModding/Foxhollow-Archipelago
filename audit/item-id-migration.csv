@@ -1,0 +1,67 @@
+old_id,new_id,area,group,old_name,name
+1,14000,Items,Staff powers and abilities,Staff,Staff
+2,14001,Items,Staff powers and abilities,Fire Blaster,Fire Blaster
+3,14002,Items,Staff powers and abilities,Staff Booster,Staff Booster
+4,14003,Items,Staff powers and abilities,Freeze Blast,Freeze Blast
+5,14004,Items,Staff powers and abilities,Ground Quake,Ground Quake
+6,14005,Items,Staff powers and abilities,SharpClaw Disguise,SharpClaw Disguise
+7,14006,Items,Staff powers and abilities,Portal Device,Portal Device
+8,14007,Items,Staff powers and abilities,Super Ground Quake,Super Ground Quake
+10,14008,Items,Staff powers and abilities,Tricky (Progressive),Tricky (Progressive)
+116,14100,Items,Krazoa Spirits,Krazoa Spirit 2,Krazoa Spirit 2
+129,14101,Items,Krazoa Spirits,Krazoa Spirit 3,Krazoa Spirit 3
+133,14102,Items,Krazoa Spirits,Krazoa Spirit 4,Krazoa Spirit 4
+134,14103,Items,Krazoa Spirits,Krazoa Spirit 5,Krazoa Spirit 5
+135,14104,Items,Krazoa Spirits,Krazoa Spirit 6,Krazoa Spirit 6
+113,14200,Items,SpellStones,Fire SpellStone 1,Fire SpellStone 1
+123,14201,Items,SpellStones,Water SpellStone 1,Water SpellStone 1
+130,14202,Items,SpellStones,Fire SpellStone 2,Fire SpellStone 2
+131,14203,Items,SpellStones,Water SpellStone 2,Water SpellStone 2
+50,14300,Items,Access and key items,Dinosaur Planet Access,Dinosaur Planet Access
+51,14301,Items,Access and key items,DarkIce Mines Access,DarkIce Mines Access
+52,14302,Items,Access and key items,CloudRunner Fortress Access,CloudRunner Fortress Access
+53,14303,Items,Access and key items,Walled City Access,Walled City Access
+54,14304,Items,Access and key items,Dragon Rock Access,Dragon Rock Access
+200,14305,Items,Access and key items,Rock Candy,Rock Candy
+201,14306,Items,Access and key items,Hi-Tech Display Device,Hi-Tech Display Device
+202,14307,Items,Access and key items,Tricky Ball,Tricky Ball
+203,14308,Items,Access and key items,BafomDad Holder,BafomDad Holder
+204,14309,Items,Access and key items,FireFly Lantern,FireFly Lantern
+102,14310,Items,Access and key items,SHW Alpine Root,SHW Alpine Root
+132,14311,Items,Access and key items,SnowHorn Artifact,SnowHorn Artifact
+104,14312,Items,Access and key items,Gate Key,Gate Key
+105,14313,Items,Access and key items,Entrance Bridge Cog,Entrance Bridge Cog
+103,14314,Items,Access and key items,White GrubTub,White GrubTub
+101,14315,Items,Access and key items,Bomb Plant,Bomb Plant
+100,14316,Items,Access and key items,Scarab Bag (Progressive),Scarab Bag (Progressive)
+106,14317,Items,Access and key items,DIM Alpine Root,DIM Alpine Root
+107,14318,Items,Access and key items,SharpClaw Fort Bridge Cogs,SharpClaw Fort Bridge Cogs
+108,14319,Items,Access and key items,DIM Shackle Key,DIM Shackle Key
+110,14320,Items,Access and key items,Dinosaur Horn,Dinosaur Horn
+111,14321,Items,Access and key items,DIM Silver Key,DIM Silver Key
+112,14322,Items,Access and key items,DIM Gold Key,DIM Gold Key
+114,14323,Items,Access and key items,Moon Pass Key,Moon Pass Key
+115,14324,Items,Access and key items,Moon Seed,Moon Seed
+117,14325,Items,Access and key items,Gold Bars,Gold Bars
+124,14326,Items,Access and key items,Fire Gem,Fire Gem
+118,14327,Items,Access and key items,CRF Power Key,CRF Power Key
+119,14328,Items,Access and key items,CRF Light Gem (Progressive),CRF Light Gem (Progressive)
+122,14329,Items,Access and key items,CloudRunner Flute,CloudRunner Flute
+125,14330,Items,Access and key items,LightFoot Village Gate,LightFoot Village Gate
+126,14331,Items,Access and key items,Triangle Block Platforms,Triangle Block Platforms
+127,14332,Items,Access and key items,Square Block Platforms,Square Block Platforms
+128,14333,Items,Access and key items,Circle Block Platforms,Circle Block Platforms
+138,14334,Items,Access and key items,Gold Tooth,Gold Tooth
+139,14335,Items,Access and key items,Silver Tooth,Silver Tooth
+136,14336,Items,Access and key items,Sun Stone,Sun Stone
+137,14337,Items,Access and key items,Moon Stone,Moon Stone
+0,14338,Items,Access and key items,FireFly,FireFly
+301,14400,Items,Useful upgrades,HP Upgrade,HP Upgrade
+300,14401,Items,Useful upgrades,MP Upgrade,MP Upgrade
+1001,14500,Items,Filler and refills,Fuel Cell,Fuel Cell
+1002,14501,Items,Filler and refills,Health Refill,Health Refill
+1003,14502,Items,Filler and refills,Magic Refill,Magic Refill
+1004,14503,Items,Filler and refills,10 Scarabs,10 Scarabs
+1005,14504,Items,Filler and refills,20 Scarabs,20 Scarabs
+1006,14505,Items,Filler and refills,50 Scarabs,50 Scarabs
+2000,14700,Items,Internal and event items,Victory,Victory

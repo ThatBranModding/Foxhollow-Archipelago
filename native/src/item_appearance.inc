@@ -96,8 +96,7 @@ static unsigned char *g_appearanceShadowPass;
 static void (*g_appearanceAlphaCompare)(int, unsigned char, int, int, unsigned char);
 static void (*g_appearanceInvalidate)(void);
 static void (*g_appearanceResetStages)(void);
-static const int g_appearanceShopLocations[18] = {200, 201, 202, 203, 204, 205, 210, 211, 212,
-                                                  213, 214, 215, 216, 217, 218, 219, 220, 221};
+static const int g_appearanceShopLocations[18] = {SFA_AP_LOCATION_TTH_STORE_ROCK_CANDY, SFA_AP_LOCATION_TTH_STORE_HI_TECH_DISPLAY_DEVICE, SFA_AP_LOCATION_TTH_STORE_TRICKY_BALL, SFA_AP_LOCATION_TTH_STORE_BAFOMDAD_HOLDER, SFA_AP_LOCATION_TTH_STORE_FIREFLY_LANTERN, SFA_AP_LOCATION_TTH_STORE_SNOWHORN_ARTIFACT, SFA_AP_LOCATION_TTH_STORE_MAP_CAPE_CLAW, SFA_AP_LOCATION_TTH_STORE_MAP_OCEAN_FORCE_POINT, SFA_AP_LOCATION_TTH_STORE_MAP_KRAZOA_PALACE, SFA_AP_LOCATION_TTH_STORE_MAP_DRAGON_ROCK, SFA_AP_LOCATION_TTH_STORE_MAP_THORNTAIL_HOLLOW, SFA_AP_LOCATION_TTH_STORE_MAP_MOON_PASS, SFA_AP_LOCATION_TTH_STORE_MAP_LIGHTFOOT_VILLAGE, SFA_AP_LOCATION_TTH_STORE_MAP_DARKICE_MINES, SFA_AP_LOCATION_TTH_STORE_MAP_CLOUDRUNNER_FORTRESS, SFA_AP_LOCATION_TTH_STORE_MAP_WALLED_CITY, SFA_AP_LOCATION_TTH_STORE_MAP_SNOWHORN_WASTES, SFA_AP_LOCATION_TTH_STORE_MAP_VOLCANO_FORCE_POINT};
 static const int g_appearanceShopText[18] = {0x52, 0xF,   0x53,  0x4B,  0x48,  0x49,
                                              0x4E, 0x13D, 0x13C, 0x13B, 0x50,  0x4F,
                                              0x55, 0x4D,  0x54,  0x51,  0x13E, 0x13F};
@@ -241,17 +240,17 @@ static void appearance_track(GameObject *obj, int kind) {
         if (!entry && kind == AP_APPEARANCE_COLLECTIBLE)
             entry = appearance_by_gamebit(appearance_placement_bit(obj, placement, 0x1C));
         if (kind == AP_APPEARANCE_FUEL_CELL && entry &&
-            (entry->location == 352 || entry->location == 353))
+            (entry->location == SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_LEFT || entry->location == SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_RIGHT))
             entry = 0;
         if (kind == AP_APPEARANCE_FUEL_CELL && runtime_map() == 0x0A) {
             unsigned char *ident = (unsigned char *)placement + 0x14;
             uint32_t id = (uint32_t)ident[0] << 24 | (uint32_t)ident[1] << 16 |
                           (uint32_t)ident[2] << 8 | ident[3];
             if (id == 0x4CDA9 || id == 0xA9CD0400)
-                entry = appearance_by_location(352);
+                entry = appearance_by_location(SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_LEFT);
             else if (id == 0x4CDAD || id == 0xADCD0400)
-                entry = appearance_by_location(353);
-            else if (entry && (entry->location == 352 || entry->location == 353))
+                entry = appearance_by_location(SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_RIGHT);
+            else if (entry && (entry->location == SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_LEFT || entry->location == SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_RIGHT))
                 entry = 0;
         }
     }

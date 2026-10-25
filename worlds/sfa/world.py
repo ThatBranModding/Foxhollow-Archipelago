@@ -11,7 +11,8 @@ from .items import (
     get_random_filler_item_name,
     items_name_to_id_dict,
 )
-from .locations import create_all_locations, locations_name_to_id_dict
+from .locations import LOCATION_TABLE, create_all_locations, locations_name_to_id_dict
+from .id_layout import ID_LAYOUT_VERSION, ITEM_ID_GROUPS, LOCATION_ID_GROUPS
 from .options import SFAOptions
 from .regions import connect_regions, create_all_regions
 from .rules import Victory
@@ -26,7 +27,7 @@ class SFAWorld(World):
 
     game = "Star Fox Adventures"
 
-    data_version = 9
+    data_version = 10
 
     web = SFAWebWorld()
 
@@ -38,7 +39,7 @@ class SFAWorld(World):
     item_name_to_id = items_name_to_id_dict()
     location_name_to_id = locations_name_to_id_dict()
 
-    location_id_to_alias = {347: "release K2 first"}
+    location_id_to_alias = {LOCATION_TABLE["TTH: WarpStone 100 Scarab Bag"].id: "release K2 first"}
 
     origin_region_name = "World Map"
 
@@ -74,6 +75,22 @@ class SFAWorld(World):
             "DR: Defeat Boss Drakor",
         },
     }
+
+    item_name_groups.update({
+        label: set(group["items"])
+        for label, group in ITEM_ID_GROUPS.items()
+        if group["items"]
+    })
+    location_name_groups.update({
+        area: {name for group in data["groups"].values() for name in group}
+        for area, data in LOCATION_ID_GROUPS.items()
+    })
+    location_name_groups.update({
+        f"{area}: {label}": set(names)
+        for area, data in LOCATION_ID_GROUPS.items()
+        for label, names in data["groups"].items()
+        if names
+    })
 
     def create_regions(self) -> None:
 
@@ -112,7 +129,7 @@ class SFAWorld(World):
             "required_spirits",
         )
         options["spellstone_goal"], options["spirit_goal"] = self.goal_modes()
-        return {"options": options}
+        return {"options": options, "id_layout_version": ID_LAYOUT_VERSION}
 
     def goal_modes(self):
         legacy = self.options.goal_completion.value
