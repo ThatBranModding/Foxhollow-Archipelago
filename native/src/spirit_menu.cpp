@@ -48,7 +48,7 @@ extern "C" void ap_spirit_menu_draw(const FhUi *ui) {
     }
     ui->text(ui, row == spiritCursor ? "\x1b#FFDC60;  >  Cancel" : "\x1b#C5CFDA;      Cancel");
     ui->text(ui, " ");
-    ui->text(ui, "\x1b#A8B8C8;Up / Down: Choose     A: Travel     B: Back");
+    ui->text(ui, "\x1b#A8B8C8;Left stick / D-pad: Choose     A: Travel     B: Back");
     ui->end(ui);
 }
 extern "C" void ap_spirit_menu_hide() {

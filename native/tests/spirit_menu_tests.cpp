@@ -27,6 +27,7 @@ int main() {
     check(menu->window.flags == (FH_UI_WINDOW_PASSIVE | FH_UI_WINDOW_FIXED | FH_UI_WINDOW_RELATIVE |
                                  FH_UI_WINDOW_AUTO_HEIGHT));
     check(menu->window.x == 0.32f && menu->window.y == 0.27f && menu->window.width == 520);
+    check(rows.find("Left stick / D-pad: Choose") != std::string::npos);
     check(rows.find("Krazoa Spirit 2") != std::string::npos);
     check(rows.find("\x1b#FFDC60;  >  Krazoa Spirit 5") != std::string::npos);
     check(rows.find("Spirit 3") == std::string::npos && rows.find("Spirit 6") == std::string::npos);
