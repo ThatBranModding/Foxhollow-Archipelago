@@ -75,6 +75,8 @@ static int g_redeyeDefeated = 0, g_drakorDefeated = 0, g_androssDefeated = 0;
 static unsigned g_progressEvents;
 static int g_forcepointExitTemple = -1, g_forcepointExitDestination = -1;
 static int g_forcepointRecoveryPending = 1, g_forcepointLoadedPlacements = -1;
+static int g_vfpCenterPresentationScope;
+static int vfp_center_presentation_allowed(GameObject *);
 static int g_planetFlightArrivalScope;
 static const int g_progressBits[13] = {0x311, 0xBC3, 0x564, 0x7AE, 0x4E9, 0x5F3, 0x63C,
                                        0x5F4, 0x29A, 0x8A0, 0xC70, 0xCB5, 0xCB7};
@@ -253,11 +255,14 @@ static void prepare_fire_return_lock(GameObject *obj, void *placement) {
     int inner = ident == 0x4B2B2 || ident == 0x4C0A1;
     if (!outer && !inner)
         return;
+    int placedBit = ident == 0x4B291 || ident == 0x4B2B2 ? 0x4E9 : 0x63C;
     int reusable = g_routingEnabled && ap_player_is_fox() && g_orig_mainGetBit &&
-                   (g_orig_mainGetBit(0x4E9) || g_orig_mainGetBit(0x63C));
+                   g_orig_mainGetBit(placedBit);
     unsigned char *data = placement;
     int trigger = reusable ? 0xFFFF : (ident == 0x4B291 || ident == 0x4B2B2 ? 0x123 : 0x83B);
-    int required = reusable || inner ? 0xFFFF : 0x4EC;
+    int entered = g_routingEnabled && ap_player_is_fox() && g_orig_mainGetBit &&
+                  (g_orig_mainGetBit(0x4E9) || g_orig_mainGetBit(0x63C));
+    int required = entered || inner ? 0xFFFF : 0x4EC;
     uint16_t objectFlags = 0;
     if (obj)
         memcpy(&objectFlags, (unsigned char *)obj + 6, sizeof(objectFlags));
@@ -282,7 +287,11 @@ static int fire_return_lock_available(GameObject *obj) {
     memcpy(&placement, (unsigned char *)obj + 0x58, sizeof(placement));
     if (placement)
         memcpy(&ident, (unsigned char *)placement + 0x14, sizeof(ident));
-    return ident == 0x4B291 || ident == 0x4B2B2 || ident == 0x4C0A0 || ident == 0x4C0A1;
+    if (ident == 0x4B291 || ident == 0x4B2B2)
+        return g_orig_mainGetBit(0x4E9) != 0;
+    if (ident == 0x4C0A0 || ident == 0x4C0A1)
+        return g_orig_mainGetBit(0x63C) != 0;
+    return 0;
 }
 static void hook_doorLockInit(GameObject *obj, void *placement) {
     prepare_fire_return_lock(obj, placement);
@@ -293,7 +302,14 @@ static void hook_doorLockUpdate(GameObject *obj) {
     if (obj)
         memcpy(&placement, (unsigned char *)obj + 0x58, sizeof(placement));
     prepare_fire_return_lock(obj, placement);
+    uint32_t ident = 0;
+    if (placement)
+        memcpy(&ident, (unsigned char *)placement + 0x14, sizeof(ident));
+    int previousScope = g_vfpCenterPresentationScope;
+    if (ident == 0x417CD && vfp_center_presentation_allowed(obj))
+        g_vfpCenterPresentationScope = 1;
     g_orig_doorLockUpdate(obj);
+    g_vfpCenterPresentationScope = previousScope;
 }
 static GameObject *g_tthSnowhornLever;
 static int g_tthLeverInteraction;
@@ -1088,6 +1104,8 @@ static void hook_mainSetBits(int bit, int value) {
         g_orig_mainSetBits(bit, value);
         return;
     }
+    if (bit == 0xA85 && value && g_routingEnabled && !g_vfpCenterPresentationScope)
+        return;
     if (forcepoint_fire_gate_unlocked(bit))
         value = 0;
     if (!value && forcepoint_gate_stays_open(bit))
@@ -3237,6 +3255,20 @@ static void rearm_dim_snowhorn_summon(int map, float x, float y, float z) {
         if (g_orig_mainGetBit(travelBits[i]))
             g_orig_mainSetBits(travelBits[i], 0);
 }
+static int vfp_center_presentation_allowed(GameObject *obj) {
+    if (!obj || !g_routingEnabled || !ap_player_is_fox() || runtime_map() != 4 ||
+        !g_getMapAct || g_getMapAct(4) != 2 || !g_orig_mainGetBit ||
+        !g_orig_mainGetBit(0x4E9) || g_orig_mainGetBit(0x63C) ||
+        !g_orig_mainGetBit(0x83B) || !g_getPlayerWorldPosition)
+        return 0;
+    float px, py, pz, x, y, z;
+    if (!read_player_position(&px, &py, &pz))
+        return 0;
+    g_getPlayerWorldPosition(obj, &x, &y, &z);
+    float dx = px - x, dy = py - y, dz = pz - z;
+    return isfinite(dx) && isfinite(dy) && isfinite(dz) &&
+           dx * dx + dy * dy + dz * dz <= 160.0f * 160.0f;
+}
 static int route_act(int map, float x, float y, float z) {
     if (map == 0x0B && g_getMapAct && g_getMapAct(map) == 1)
         return -1;
@@ -3282,11 +3314,11 @@ static int route_act(int map, float x, float y, float z) {
         return -1;
     }
 }
-static void restore_fire_door_exterior_groups(void) {
+static void restore_fire_door_groups(int outside) {
     if (!g_SaveGame_gplaySetObjGroupStatus)
         return;
     const uint32_t mask = (1u << 1) | (1u << 2) | (1u << 3) | (1u << 22);
-    const uint32_t exterior = (1u << 1) | (1u << 2) | (1u << 22);
+    const uint32_t desired = outside ? (1u << 1) | (1u << 2) | (1u << 22) : 1u << 3;
     uint32_t current = g_SaveGame_mapGetObjGroups ? g_SaveGame_mapGetObjGroups(4) : 0;
     uint32_t saved = current;
     if (g_SaveGame_getMapObjGroupBit && g_orig_mainGetBit) {
@@ -3294,14 +3326,18 @@ static void restore_fire_door_exterior_groups(void) {
         if (bit)
             saved = g_orig_mainGetBit(bit);
     }
-    if (g_SaveGame_mapGetObjGroups && (current & mask) == exterior && (saved & mask) == exterior)
+    if (g_SaveGame_mapGetObjGroups && (current & mask) == desired && (saved & mask) == desired)
         return;
     const int groups[] = {1, 2, 3, 22};
     for (int index = 0; index < 4; ++index)
-        g_SaveGame_gplaySetObjGroupStatus(4, groups[index], groups[index] != 3);
+        g_SaveGame_gplaySetObjGroupStatus(4, groups[index],
+                                            outside ? groups[index] != 3 : groups[index] == 3);
     if (g_SaveGame_mapUpdateObjGroups)
         g_SaveGame_mapUpdateObjGroups(4);
     request_map_streaming_refresh();
+}
+static void restore_fire_door_exterior_groups(void) {
+    restore_fire_door_groups(1);
 }
 static void (*g_orig_interpretTrigger)(GameObject *, GameObject *, signed char, int);
 static void hook_interpretTrigger(GameObject *obj, GameObject *target, signed char leg, int range) {
@@ -3335,8 +3371,7 @@ static void hook_interpretTrigger(GameObject *obj, GameObject *target, signed ch
     g_orig_interpretTrigger(obj, target, leg, range);
     if (changed >= 0) {
         commands[changed] = 0x22;
-        if (x >= doorX)
-            restore_fire_door_exterior_groups();
+        restore_fire_door_groups(x >= doorX);
     }
 }
 static int g_fireDoorAnchorValid;
@@ -3364,9 +3399,13 @@ static void check_fire_door_exterior_groups(float x, float y, float z) {
         g_fireDoorAnchorValid = 1;
         break;
     }
-    if (g_fireDoorAnchorValid && x >= g_fireDoorAnchorX + 8.0f &&
-        fabsf(y - g_fireDoorAnchorY) <= 180.0f && fabsf(z - g_fireDoorAnchorZ) <= 512.0f)
-        restore_fire_door_exterior_groups();
+    if (g_fireDoorAnchorValid && fabsf(y - g_fireDoorAnchorY) <= 180.0f &&
+        fabsf(z - g_fireDoorAnchorZ) <= 512.0f) {
+        if (x >= g_fireDoorAnchorX + 8.0f)
+            restore_fire_door_exterior_groups();
+        else if (x <= g_fireDoorAnchorX - 8.0f && x >= g_fireDoorAnchorX - 128.0f)
+            restore_fire_door_groups(0);
+    }
 }
 static void process_region_routing(void) {
     float x, y, z;
@@ -3991,7 +4030,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.150\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.157\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4690,7 +4729,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.150\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.157\"}");
         }
         return;
     }
@@ -4972,14 +5011,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     dim_pad_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.150 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.157 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.150: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.157: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);

@@ -3307,7 +3307,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.150"));
+    CHECK(strstr(response, "0.0.157"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -4084,6 +4084,7 @@ int main(void) {
     test_native_flight_preload_and_warp_share_route();
     test_forcepoint_gates_remain_open_after_both_placements();
     test_fire_entrance_uses_a_button_after_first_placement();
+    test_fire_center_requires_local_second_visit_presentation();
     test_fire_return_prompt_matches_a_button();
     test_fire_door_exterior_restores_from_either_group_state();
     test_fire_exterior_repairs_without_doorway_callback();
