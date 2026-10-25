@@ -5004,6 +5004,14 @@ FH_MOD_EXPORT void fh_mod_update(FhMod *mod) {
     trace_tick();
 }
 
+FH_MOD_EXPORT void fh_mod_draw(FhMod *mod, const FhUi *ui) {
+    (void)mod;
+    if (!g_host)
+        return;
+    ap_spirit_menu_draw(ui);
+    ap_chat_draw(ui);
+}
+
 FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
     restore_cape_claw_local_act();
     dim_return_shutdown();

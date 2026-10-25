@@ -16,7 +16,7 @@ python tools/check_foxhollow_release.py --check-latest
 python tools/fetch_dependencies.py
 ```
 
-Only the pinned Archipelago core is fetched. The overlay provider is built and released from its separate repository.
+Only the pinned Archipelago core is fetched.
 
 ## Windows x64
 
@@ -54,7 +54,7 @@ python tools/test_client_bundle.py
 python tools/package.py --platform windows-amd64
 ```
 
-Use `linux-amd64` or `macos-arm64` on those hosts. PyInstaller builds a native executable, so each package must be compiled on its target platform. Output goes to `dist`. Packages contain the AP mod, its companion, the APWorld and licenses. Install the overlay and optional multiplayer mod separately.
+Use `linux-amd64` or `macos-arm64` on those hosts. PyInstaller builds a native executable, so each package must be compiled on its target platform. Output goes to `dist`. Packages contain the AP mod, its companion, the APWorld and licenses. Install the optional multiplayer mod separately.
 
 To build only the APWorld:
 
