@@ -76,7 +76,7 @@ Cape Claw water height stays at its pre-check state until the waterfall Fire Gem
 
 After the first Fire SpellStone placement, the Volcano Force Point entrance uses the standard A interaction without consuming another stone. Ocean Force Point reuses its original automatic entrance after the first Water SpellStone placement. Revisits keep the first interior act until the second SpellStone is held; completed second placements retain access to act 2.
 
-The reusable Volcano Force Point entrance displays the A-button marker after the first Fire SpellStone placement, matching its interaction. First-entry SpellStone markers are retained.
+The reusable Volcano Force Point entrance displays the A-button marker after the first Fire SpellStone placement, matching its interaction. First-entry SpellStone markers are retained. First entry requires the matching carried Fire SpellStone without also requiring the door-close request flag, which could suppress a valid SpellStone interaction.
 
 Crossing the Volcano Force Point doorway explicitly restores the exterior object group on the outside and unloads it on the inside, independent of its previous saved or streamed state.
 

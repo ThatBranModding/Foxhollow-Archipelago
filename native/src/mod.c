@@ -253,11 +253,11 @@ static void prepare_fire_return_lock(GameObject *obj, void *placement) {
     int inner = ident == 0x4B2B2 || ident == 0x4C0A1;
     if (!outer && !inner)
         return;
-    int reusable = g_routingEnabled && ap_player_is_fox() && g_orig_mainGetBit &&
-                   (g_orig_mainGetBit(0x4E9) || g_orig_mainGetBit(0x63C));
+    int ap = g_routingEnabled && ap_player_is_fox() && g_orig_mainGetBit;
+    int reusable = ap && (g_orig_mainGetBit(0x4E9) || g_orig_mainGetBit(0x63C));
     unsigned char *data = placement;
     int trigger = reusable ? 0xFFFF : (ident == 0x4B291 || ident == 0x4B2B2 ? 0x123 : 0x83B);
-    int required = reusable || inner ? 0xFFFF : 0x4EC;
+    int required = ap || inner ? 0xFFFF : 0x4EC;
     uint16_t objectFlags = 0;
     if (obj)
         memcpy(&objectFlags, (unsigned char *)obj + 6, sizeof(objectFlags));
