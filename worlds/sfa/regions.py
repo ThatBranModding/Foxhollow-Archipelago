@@ -293,7 +293,6 @@ def connect_regions(world: SFAWorld) -> None:
         "Reach Krazoa Shrine 5",
         Has("Sun Stone")
         & Has("Moon Stone")
-        & Has("Hi-Tech Display Device")
         & Has("Freeze Blast")
         & Has("Fire Blaster")
         & Has("Krazoa Spirit 6"),
