@@ -1,11 +1,13 @@
 #ifndef AP_CHAT_H
 #define AP_CHAT_H
+#include "foxhollow_mod_api.h"
 #include <stdint.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
 void ap_chat_start_client(const char *directory);
 void ap_chat_update(void);
+void ap_chat_draw(const FhUi *ui);
 void ap_chat_shutdown(void);
 void ap_chat_set_connected(int connected);
 void ap_chat_set_server(int connected);
