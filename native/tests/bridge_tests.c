@@ -2014,6 +2014,53 @@ static void test_previous_wind_lifts_cannot_cancel_the_current_lift(void) {
     g_routingEnabled = g_spiritPolicyKnown = 0;
     current_map = pending_map = 0x1D;
 }
+static void test_palace_wind_stops_above_its_lift_column(void) {
+    unsigned char fan[0x110] = {0}, placement[0x20] = {0}, rider[0x110] = {0};
+    void *p = placement;
+    memcpy(fan + 0x58, &p, sizeof(p));
+    wind_a = (GameObject *)fan;
+    wind_b = 0;
+    SfaWindLiftSlot slot = {0};
+    void (*saved_position)(GameObject *, float *, float *, float *) = g_getPlayerWorldPosition;
+    g_getPlayerWorldPosition = wind_owner_position;
+    g_playerSetVerticalVel = wind_owner_velocity;
+    g_orig_windLiftUpdateRider = wind_owner_update;
+    g_routingEnabled = g_spiritPolicyKnown = 1;
+    save_data[0x20] = 1;
+    current_map = pending_map = 11;
+    position_x = position_z = 0;
+    const uint32_t ids[] = {0x472CB, 0x4729C, 0x472CF, 0x4C578, 0xCB720400, 0x78C50400};
+    for (size_t i = 0; i < sizeof(ids) / sizeof(ids[0]); ++i) {
+        memcpy(placement + 0x14, &ids[i], sizeof(ids[i]));
+        float strength = i == 3 || i == 5 ? 205.0f : 280.0f;
+        position_y = 150;
+        wind_updates = 0;
+        hook_windLiftUpdateRider(wind_a, (GameObject *)rider, &slot, strength, 0, 1, 100, 108);
+        CHECK(wind_updates == 1 && g_kpWindOwner == wind_a && wind_velocity == 2);
+        position_y = 1263.06f - 349.62f;
+        hook_windLiftUpdateRider(wind_a, (GameObject *)rider, &slot, strength, 0, 1, 100, 108);
+        CHECK(wind_updates == 1 && !g_kpWindOwner && wind_velocity == 0);
+        CHECK(slot.phaseFlags == 0 && slot.riseSpeed == 0 && slot.speedDelta == 0);
+        wind_velocity = 3;
+        hook_windLiftUpdateRider(wind_a, (GameObject *)rider, &slot, strength, 0, 1, 100, 108);
+        CHECK(wind_updates == 1 && wind_velocity == 3);
+        position_y = 150;
+        hook_windLiftUpdateRider(wind_a, (GameObject *)rider, &slot, strength, 0, 1, 100, 108);
+        CHECK(wind_updates == 2 && g_kpWindOwner == wind_a);
+    }
+    uint32_t id = 0x472A3;
+    memcpy(placement + 0x14, &id, sizeof(id));
+    position_y = 1263.06f - 709.22f;
+    wind_updates = 0;
+    hook_windLiftUpdateRider(wind_a, (GameObject *)rider, &slot, 971, 0, 1, 100, 108);
+    CHECK(wind_updates == 1 && wind_velocity == 2);
+    g_getPlayerWorldPosition = saved_position;
+    g_playerSetVerticalVel = 0;
+    g_orig_windLiftUpdateRider = 0;
+    g_kpWindOwner = g_kpWindPlayer = 0;
+    g_routingEnabled = g_spiritPolicyKnown = 0;
+    current_map = pending_map = 0x1D;
+}
 static int exit_icon, exit_buttons, exit_menu_opened, exit_marker_updates, exit_native_updates;
 static unsigned char exit_confirm;
 static void arwing_menu_fixture(void) {
@@ -4028,6 +4075,7 @@ int main(void) {
     test_all_spirit_release_zones_and_cached_modes();
     test_k5_wind_motion_is_scoped_to_its_player_lift();
     test_previous_wind_lifts_cannot_cancel_the_current_lift();
+    test_palace_wind_stops_above_its_lift_column();
     test_kp_arwing_offers_an_early_world_map_exit();
     test_kp_midpoint_exit_needs_no_spirit_release();
     test_k2_platform_after_midpoint_return();

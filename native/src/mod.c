@@ -1557,7 +1557,8 @@ static void hook_windLiftUpdateRider(GameObject *obj, GameObject *rider, SfaWind
                 g_kpWindPlayer = rider;
                 g_kpWindOwner = 0;
             }
-            if (dx * dx + dz * dz >= radius * radius || py < fy) {
+            float heightLimit = (target ? 280.0f : strength) * 0.6f + 20.0f;
+            if (dx * dx + dz * dz >= radius * radius || py < fy || py - fy > heightLimit) {
                 if (g_kpWindOwner == obj) {
                     g_playerSetVerticalVel(rider, 0.0f);
                     g_kpWindOwner = 0;
