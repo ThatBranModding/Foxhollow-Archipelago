@@ -2320,7 +2320,7 @@ static void track_forcepoint_exit(int warp) {
     if (temple < 0 || !g_orig_mainGetBit(placedBit))
         return;
     int destination = resolve_warptab_map(warp, 0, 0, 0, 0);
-    if (destination < 0 || destination == temple)
+    if (destination < 0)
         return;
     g_forcepointExitTemple = temple;
     g_forcepointExitDestination = destination;
@@ -2955,8 +2955,13 @@ static void process_forcepoint_acts(void) {
     }
     if (g_forcepointExitTemple < 0 || map != g_forcepointExitDestination)
         return;
+    int previousAct = g_getMapAct ? g_getMapAct(g_forcepointExitTemple) : -1;
     prepare_forcepoint_act(g_forcepointExitTemple);
+    int refresh = map == g_forcepointExitTemple && g_getMapAct &&
+                  previousAct != g_getMapAct(map);
     g_forcepointExitTemple = g_forcepointExitDestination = -1;
+    if (refresh && g_mapReload)
+        g_mapReload();
 }
 static void restore_cape_claw_local_act(void) {
     if (!g_capeClawLocalActive)
