@@ -144,19 +144,19 @@ class FeatureLogicTests(unittest.TestCase):
         self.assertTrue(state.has("Super Ground Quake", 1))
         names = (
             "WC: Super Ground Quake Upgrade",
-            "WC: Gold Tooth Chest",
-            "WC: Defeat Boss RedEye King",
+            "WC1: Gold Tooth Chest",
+            "WC1: Defeat Boss RedEye King",
         )
         for name in names:
             self.assertFalse(world.get_location(name).access_rule(state), name)
         state.collect(world.create_item("Ground Quake"), prevent_sweep=True)
         for name in names:
-            if name != "WC: Defeat Boss RedEye King":
+            if name != "WC1: Defeat Boss RedEye King":
                 self.assertTrue(world.get_location(name).access_rule(state), name)
         state.collect(world.create_item("Fire Blaster"), prevent_sweep=True)
-        self.assertTrue(world.get_location("WC: Defeat Boss RedEye King").access_rule(state))
+        self.assertTrue(world.get_location("WC1: Defeat Boss RedEye King").access_rule(state))
         state.remove(world.create_item("Super Ground Quake"))
-        self.assertFalse(world.get_location("WC: Gold Tooth Chest").access_rule(state))
+        self.assertFalse(world.get_location("WC1: Gold Tooth Chest").access_rule(state))
 
     def test_default_options_and_location_ids(self):
         multiworld = build_world(102)
@@ -192,13 +192,9 @@ class FeatureLogicTests(unittest.TestCase):
             "WC: BafomDad Behind Sun Temple Cave",
             "WC: BafomDad Near Bomb Plant Cave",
             "WC: Super Ground Quake Upgrade",
-            "WC: Gold Tooth Chest",
-            "WC: Silver Tooth Chest",
-            "WC: Defeat Boss RedEye King",
-            "WC: Collect Sun Stone",
-            "WC: Collect Moon Stone",
-            "WC: Place Sun Stone",
-            "WC: Place Moon Stone",
+            "WC1: Gold Tooth Chest",
+            "WC1: Silver Tooth Chest",
+            "WC1: Defeat Boss RedEye King",
         )
         for name in ("Ground Quake", "Tricky (Progressive)"):
             while state.has(name, 1):
@@ -221,17 +217,140 @@ class FeatureLogicTests(unittest.TestCase):
                     world.get_location("WC: BafomDad Near Arwing Dig Spot").can_reach(state)
                 )
 
+    def test_walled_city_sun_stone_requires_freeze_blast(self):
+        multiworld = build_world(113)
+        world = multiworld.worlds[1]
+        state = multiworld.get_all_state()
+        sun = world.get_location("WC2: Collect Sun Stone")
+        moon = world.get_location("WC2: Collect Moon Stone")
+        self.assertTrue(sun.can_reach(state))
+        while state.has("Freeze Blast", 1):
+            state.remove(world.create_item("Freeze Blast"))
+        self.assertTrue(sun.parent_region.can_reach(state))
+        self.assertTrue(moon.can_reach(state))
+        self.assertFalse(sun.can_reach(state))
+        state.collect(world.create_item("Freeze Blast"), prevent_sweep=True)
+        self.assertTrue(sun.can_reach(state))
+
+    def test_walled_city_moon_stone_requires_portal_fire_and_display(self):
+        for required in ("Ground Quake", "Portal Device", "Fire Blaster", "Hi-Tech Display Device"):
+            with self.subTest(required=required):
+                multiworld = build_world(114)
+                world = multiworld.worlds[1]
+                state = multiworld.get_all_state()
+                moon = world.get_location("WC2: Collect Moon Stone")
+                self.assertTrue(moon.can_reach(state))
+                while state.has(required, 1):
+                    state.remove(world.create_item(required))
+                self.assertTrue(moon.parent_region.can_reach(state))
+                self.assertFalse(moon.can_reach(state))
+                state.collect(world.create_item(required), prevent_sweep=True)
+                self.assertTrue(moon.can_reach(state))
+
+    def test_walled_city_moon_palace_does_not_require_central_temple_access(self):
+        multiworld = build_world(115)
+        world = multiworld.worlds[1]
+        state = multiworld.get_all_state()
+        while state.has("Tricky (Progressive)", 1):
+            state.remove(world.create_item("Tricky (Progressive)"))
+        moon = world.get_location("WC2: Collect Moon Stone")
+        self.assertTrue(moon.can_reach(state))
+        self.assertFalse(world.get_region("Walled City - Central Temple").can_reach(state))
+        self.assertFalse(world.get_location("WC2: Collect Sun Stone").can_reach(state))
+        self.assertTrue(world.get_location("WC2: Place Moon Stone").can_reach(state))
+        while state.has("Krazoa Spirit 6", 1):
+            state.remove(world.create_item("Krazoa Spirit 6"))
+        self.assertTrue(moon.can_reach(state))
+        state.collect(world.create_item("Krazoa Spirit 6"), prevent_sweep=True)
+        self.assertTrue(moon.can_reach(state))
+
+    def test_walled_city_sun_palace_has_direct_access_but_requires_tricky_flame(self):
+        multiworld = build_world(116)
+        world = multiworld.worlds[1]
+        state = multiworld.get_all_state()
+        sun = world.get_location("WC2: Collect Sun Stone")
+        moon = world.get_location("WC2: Collect Moon Stone")
+        city = world.get_region("Walled City")
+        for palace in (sun.parent_region, moon.parent_region):
+            self.assertTrue(any(exit.connected_region == palace for exit in city.exits))
+        while state.has("Tricky (Progressive)", 1):
+            state.remove(world.create_item("Tricky (Progressive)"))
+        self.assertTrue(sun.parent_region.can_reach(state))
+        for tricky in range(3):
+            with self.subTest(tricky=tricky):
+                self.assertEqual(sun.can_reach(state), tricky == 2)
+                self.assertTrue(moon.can_reach(state))
+            if tricky < 2:
+                state.collect(world.create_item("Tricky (Progressive)"), prevent_sweep=True)
+        while state.has("Ground Quake", 1):
+            state.remove(world.create_item("Ground Quake"))
+        self.assertFalse(sun.can_reach(state))
+        self.assertFalse(moon.can_reach(state))
+
+    def test_walled_city_visit_labels_keep_all_location_ids(self):
+        expected = {
+            "WC1: Defeat Boss RedEye King": 67,
+            "WC1: Gold Tooth Chest": 349,
+            "WC1: Silver Tooth Chest": 350,
+            "WC2: Collect Sun Stone": 343,
+            "WC2: Collect Moon Stone": 344,
+            "WC2: Place Sun Stone": 345,
+            "WC2: Place Moon Stone": 346,
+            "WC2: Test of Knowledge": 72,
+            "WC: Super Ground Quake Upgrade": 348,
+            "WC: BafomDad Near Arwing Dig Spot": 336,
+            "WC: BafomDad Across Bridge Dig Spot": 337,
+            "WC: BafomDad Behind Sun Temple Cave": 338,
+            "WC: BafomDad Near Bomb Plant Cave": 339,
+        }
+        for name, identifier in expected.items():
+            self.assertEqual(LOCATION_TABLE[name].id, identifier)
+        self.assertEqual(
+            {name for name in LOCATION_TABLE if name.startswith(("WC:", "WC1:", "WC2:"))},
+            set(expected),
+        )
+        multiworld = build_world(117)
+        world = multiworld.worlds[1]
+        state = multiworld.get_all_state()
+        for name in expected:
+            self.assertTrue(world.get_location(name).can_reach(state))
+
+    def test_krazoa_five_requires_all_six_prerequisites_without_endgame(self):
+        multiworld = build_world(117)
+        world = multiworld.worlds[1]
+        state = CollectionState(multiworld)
+        requirements = {
+            "Walled City Access": 1,
+            "Sun Stone": 1,
+            "Moon Stone": 1,
+            "Tricky (Progressive)": 2,
+            "Freeze Blast": 1,
+            "Fire Blaster": 1,
+        }
+        for name, count in requirements.items():
+            for _ in range(count):
+                state.collect(world.create_item(name), prevent_sweep=True)
+        knowledge = world.get_location("WC2: Test of Knowledge")
+        self.assertTrue(knowledge.can_reach(state))
+        self.assertFalse(state.has("Krazoa Spirit 6", 1))
+        for name in requirements:
+            with self.subTest(missing=name):
+                state.remove(world.create_item(name))
+                self.assertFalse(knowledge.can_reach(state))
+                state.collect(world.create_item(name), prevent_sweep=True)
+                self.assertTrue(knowledge.can_reach(state))
+
     def test_walled_city_central_temple_routes_are_separate_from_bridge(self):
         multiworld = build_world(112)
         world = multiworld.worlds[1]
-        boss = world.get_location("WC: Defeat Boss RedEye King")
-        sun = world.get_location("WC: Place Sun Stone")
-        moon = world.get_location("WC: Place Moon Stone")
+        boss = world.get_location("WC1: Defeat Boss RedEye King")
+        sun = world.get_location("WC2: Place Sun Stone")
+        moon = world.get_location("WC2: Place Moon Stone")
         self.assertEqual(boss.parent_region.name, "Walled City - Central Temple")
         self.assertEqual(sun.parent_region.name, "Walled City - Act 2 Central Temple")
         self.assertEqual(moon.parent_region, sun.parent_region)
-        central = boss.parent_region
-        self.assertTrue(any(e.connected_region == sun.parent_region for e in central.exits))
+        city = world.get_region("Walled City")
+        self.assertTrue(any(e.connected_region == sun.parent_region for e in city.exits))
         state = multiworld.get_all_state()
         while state.has("Moon Stone", 1):
             state.remove(world.create_item("Moon Stone"))

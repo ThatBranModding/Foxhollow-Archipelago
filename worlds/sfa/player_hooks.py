@@ -140,7 +140,7 @@ async def _handle_map_entry_state(ctx: "SFAContext", entered_map: int, from_map:
     if entered_map == STRENGTH_SHRINE_ID:
         LOCATION_ANY["SHW: Test of Strength"].set_bit(False)
     if entered_map == KNOWLEDGE_SHRINE_ID:
-        LOCATION_ANY["WC: Test of Knowledge"].set_bit(False)
+        LOCATION_ANY["WC2: Test of Knowledge"].set_bit(False)
     if entered_map == LIGHTFOOT_VILLAGE_ID:
         LFV_ACT_GAMEBIT.set_value(6)
 

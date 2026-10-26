@@ -133,7 +133,7 @@ def create_regular_locations(world: SFAWorld) -> None:
             )
 
         if loc_name in {
-            "WC: Test of Knowledge",
+            "WC2: Test of Knowledge",
             "KP: Release Spirit 5",
             "KP: Obtain Spirit 6",
             "KP: Release Spirit 6",
@@ -166,12 +166,12 @@ def create_events(world: SFAWorld) -> None:
     _create_loc_event("CC: Give HighTop Gold Bars", SFAEvent.HIGHTOP_GOLD_BARS)
     _create_loc_event("KP: Release Spirit 2", SFAEvent.SPIRIT_2)
     _create_loc_event("KP: Release Spirit 3", SFAEvent.SPIRIT_3)
-    _create_loc_event("WC: Defeat Boss RedEye King", SFAFullGameEvent.BOSS_WC)
+    _create_loc_event("WC1: Defeat Boss RedEye King", SFAFullGameEvent.BOSS_WC)
     _create_loc_event("VFP: Insert Fire SpellStone 2", SFAFullGameEvent.FIRE_SPELLSTONE_2)
     _create_loc_event("SHW: Test of Strength", SFAFullGameEvent.SPIRIT_4)
     _create_loc_event("DR: Defeat Boss Drakor", SFAFullGameEvent.BOSS_DR)
     _create_loc_event("OFP: Insert Water SpellStone 2", SFAFullGameEvent.WATER_SPELLSTONE_2)
-    _create_loc_event("WC: Test of Knowledge", SFAFullGameEvent.SPIRIT_5)
+    _create_loc_event("WC2: Test of Knowledge", SFAFullGameEvent.SPIRIT_5)
     _create_loc_event("KP: Release Spirit 4", SFAFullGameEvent.RELEASE_SPIRIT_4)
     _create_loc_event("KP: Release Spirit 5", SFAFullGameEvent.RELEASE_SPIRIT_5)
     _create_loc_event("KP: Obtain Spirit 6", SFAFullGameEvent.OBTAIN_SPIRIT_6)
@@ -576,7 +576,7 @@ LOCATION_ANY: dict[str, SFALocationData] = {
         HasAll("Fire Blaster", "Staff Booster"),
         [SFALocationTags.ACTIVE_ZONE],
     ),
-    "WC: Defeat Boss RedEye King": SFALocationData(
+    "WC1: Defeat Boss RedEye King": SFALocationData(
         67,
         GameBit(0x0000),
         SFARegion.WC_CENTRAL_TEMPLE,
@@ -614,11 +614,11 @@ LOCATION_ANY: dict[str, SFALocationData] = {
         Has("Water SpellStone 2"),
         tags=[SFALocationTags.SPELLSTONE],
     ),
-    "WC: Test of Knowledge": SFALocationData(
+    "WC2: Test of Knowledge": SFALocationData(
         72,
         GameBit(0x0540),
         SFARegion.WC_KRAZOA5,
-        True_(),
+        HasAll("Freeze Blast", "Fire Blaster"),
         tags=[SFALocationTags.SPIRIT, SFALocationTags.ACTIVE_ZONE],
     ),
     "KP: Release Spirit 4": SFALocationData(
@@ -652,14 +652,14 @@ LOCATION_ANY: dict[str, SFALocationData] = {
 }
 
 LOCATION_FUEL_CELL: dict[str, SFALocationData] = {
-    "WC: Gold Tooth Chest": SFALocationData(
+    "WC1: Gold Tooth Chest": SFALocationData(
         349,
         GameBit(0x0452),
         SFARegion.WC_ACROSS_BRIDGE,
         HasAll("Ground Quake", "Super Ground Quake") & Has("Tricky (Progressive)", 2),
         tags=[SFALocationTags.RUNTIME],
     ),
-    "WC: Silver Tooth Chest": SFALocationData(
+    "WC1: Silver Tooth Chest": SFALocationData(
         350,
         GameBit(0x0451),
         SFARegion.WC_ACROSS_BRIDGE,
@@ -673,24 +673,27 @@ LOCATION_FUEL_CELL: dict[str, SFALocationData] = {
     "TTH: WarpStone 100 Scarab Bag": SFALocationData(
         347, GameBit(0x035C), SFARegion.TH, Has(SFAEvent.SPIRIT_2), tags=[SFALocationTags.RUNTIME]
     ),
-    "WC: Collect Sun Stone": SFALocationData(
+    "WC2: Collect Sun Stone": SFALocationData(
         343,
         GameBit(0x0455),
         SFARegion.WC_PALACES,
-        HasAll("Ground Quake", "Portal Device", "Fire Blaster", "Hi-Tech Display Device"),
+        HasAll(
+            "Ground Quake", "Portal Device", "Fire Blaster", "Freeze Blast", "Hi-Tech Display Device"
+        )
+        & Has("Tricky (Progressive)", 2),
         tags=[SFALocationTags.RUNTIME],
     ),
-    "WC: Collect Moon Stone": SFALocationData(
+    "WC2: Collect Moon Stone": SFALocationData(
         344,
         GameBit(0x0456),
-        SFARegion.WC_PALACES,
-        Has("Hi-Tech Display Device"),
+        SFARegion.WC_MOON_PALACE,
+        HasAll("Ground Quake", "Hi-Tech Display Device", "Portal Device", "Fire Blaster"),
         tags=[SFALocationTags.RUNTIME],
     ),
-    "WC: Place Sun Stone": SFALocationData(
+    "WC2: Place Sun Stone": SFALocationData(
         345, GameBit(0x0457), SFARegion.WC_SECOND_TEMPLE, Has("Sun Stone")
     ),
-    "WC: Place Moon Stone": SFALocationData(
+    "WC2: Place Moon Stone": SFALocationData(
         346, GameBit(0x0458), SFARegion.WC_SECOND_TEMPLE, Has("Moon Stone")
     ),
     "TTH: Pillar Fuel Cell Left": SFALocationData(101, GameBit(0x0946), SFARegion.TH, True_()),

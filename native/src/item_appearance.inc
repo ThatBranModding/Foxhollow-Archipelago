@@ -414,6 +414,26 @@ static void hook_appearanceFuelRender(GameObject *obj, int p2, int p3, int p4, i
 }
 static void *hook_appearanceText(int id) {
     ApTextDefinition *original = (ApTextDefinition *)g_orig_appearanceText(id);
+    if (original && id == 0x43A && g_worldFlightDialog) {
+        static ApTextDefinition definition;
+        static char wcQuestion[] = "Choose a Walled City visit.";
+        static char wcFirst[] = "  Walled City 1";
+        static char wcSecond[] = "  Walled City 2";
+        static char kpQuestion[] = "You meet the requirements to finish the game.";
+        static char kpQuestionNext[] = "Would you like to go straight to Krazoa Palace?";
+        static char kpYes[] = "  Krazoa Palace";
+        static char kpNo[] = "  Thorntail Hollow";
+        static char controls[] = "Press " "\xEF\xA3\xB7\x00\x02" "A" "\xEF\xA3\xB7\x00\x04" " to select, "
+                                 "\xEF\xA3\xB7\x00\x02" "B" "\xEF\xA3\xB7\x00\x04" " to go back.";
+        static char *wcPhrases[] = {wcQuestion, wcFirst, wcSecond, controls};
+        static char *kpPhrases[] = {kpQuestion, kpQuestionNext, kpYes, kpNo, controls};
+        wcFirst[0] = kpYes[0] = g_worldFlightCursor == 0 ? '>' : ' ';
+        wcSecond[0] = kpNo[0] = g_worldFlightCursor == 1 ? '>' : ' ';
+        definition = *original;
+        definition.count = g_worldFlightDialog == 1 ? 4 : 5;
+        definition.strings = g_worldFlightDialog == 1 ? wcPhrases : kpPhrases;
+        return &definition;
+    }
     if (original && id == 0x43A && dim_return_confirmation_active()) {
         static ApTextDefinition definition;
         static char question[] = "Teleport to the start of Darkice Mines?";
