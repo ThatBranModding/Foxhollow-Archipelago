@@ -26,7 +26,7 @@ def main():
         raise ValueError("macOS must produce mod.so")
     if (ROOT / "overlay").exists():
         raise ValueError("The overlay provider belongs in its separate repository")
-    for name in ("sfa_chat_api.h", "sfa_chat_client.h", "fh_overlay_api.h", "fh_overlay_client.h"):
+    for name in ("sfa_chat_api.h", "sfa_chat_client.h", "fh_overlay_api.h"):
         if not (ROOT / "native/include" / name).is_file():
             raise ValueError(f"Missing optional integration interface: {name}")
     for directory in ("native", "worlds", "client", "tools", "tests"):

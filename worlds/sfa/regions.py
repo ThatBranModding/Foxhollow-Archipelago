@@ -52,6 +52,7 @@ class SFARegion(Enum):
     WC_SECOND_TEMPLE = "Walled City - Act 2 Central Temple"
     WC_ACROSS_BRIDGE = "Walled City - Across Bridge"
     WC_PALACES = "Walled City - Sun and Moon Palaces"
+    WC_MOON_PALACE = "Walled City - Moon Palace"
     SHW_KRAZOA4 = "SnowHorn Wastes - Krazoa Shrine 4"
     VFP_SECOND = "Volcano Force Point - Second SpellStone"
     DR = "Dragon Rock"
@@ -103,6 +104,7 @@ def connect_regions(world: SFAWorld) -> None:
     wc_second_temple = world.get_region(SFARegion.WC_SECOND_TEMPLE.value)
     wc_across_bridge = world.get_region(SFARegion.WC_ACROSS_BRIDGE.value)
     wc_palaces = world.get_region(SFARegion.WC_PALACES.value)
+    wc_moon_palace = world.get_region(SFARegion.WC_MOON_PALACE.value)
     shw_krazoa4 = world.get_region(SFARegion.SHW_KRAZOA4.value)
     vfp_second = world.get_region(SFARegion.VFP_SECOND.value)
     dragon_rock = world.get_region(SFARegion.DR.value)
@@ -278,29 +280,35 @@ def connect_regions(world: SFAWorld) -> None:
         "Raise Walled City Bridge by Talking to Tricky's Dad",
         True_(),
     )
-    wc_central_temple.connect(
+    walled_city.connect(
         wc_second_temple,
         "Enter Walled City Act 2 Central Temple",
-        GoalRequirements(opening_endgame=True),
+        True_(),
     )
-    wc_across_bridge.connect(
+    walled_city.connect(
         wc_palaces,
-        "Open Walled City Sun and Moon Palaces",
-        GoalRequirements(opening_endgame=True),
+        "Open Walled City Sun Palace",
+        True_(),
+    )
+    walled_city.connect(
+        wc_moon_palace,
+        "Open Walled City Moon Palace",
+        True_(),
     )
     wc_second_temple.connect(
         wc_krazoa5,
         "Reach Krazoa Shrine 5",
-        Has("Sun Stone")
-        & Has("Moon Stone")
-        & Has("Freeze Blast")
-        & Has("Fire Blaster")
-        & Has("Krazoa Spirit 6"),
+        HasAll("Sun Stone", "Moon Stone") & Has("Tricky (Progressive)", 2),
     )
     krazoa_palace_main.connect(
         kp_endgame,
         "Open Krazoa Palace Endgame",
-        GoalRequirements(opening_endgame=True) & Has(SFAFullGameEvent.SPIRIT_5),
+        GoalRequirements(releasing_final_spirit=True),
+    )
+    world_map.connect(
+        kp_endgame,
+        "Fly Directly to Krazoa Palace Endgame",
+        Has("Dinosaur Planet Access") & GoalRequirements(releasing_final_spirit=True),
     )
     kp_endgame.connect(
         final_battle,

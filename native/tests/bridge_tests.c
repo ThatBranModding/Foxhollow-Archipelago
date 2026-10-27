@@ -267,28 +267,28 @@ static void test_trial_rewards(void) {
     bits[0x63C] = bits[0x29A] = 1;
     bits[0x5F4] = 0;
     command("sync_spirits 96 0 0 0");
-    CHECK(!bits[0xC85] && !g_k5GateOpen);
+    CHECK(!bits[0xC85] && g_k5GateOpen);
     hook_mainSetBits(0x235, 1);
-    CHECK(!hook_mainGetBit(0x235));
+    CHECK(hook_mainGetBit(0x235));
     bits[0x5F4] = 1;
     command("sync_spirits 32 0 0 0");
-    CHECK(!g_k5GateOpen);
+    CHECK(g_k5GateOpen);
     command("sync_spirits 64 0 0 0");
-    CHECK(!g_k5GateOpen);
+    CHECK(g_k5GateOpen);
     static const int required_bits[] = {0x63C, 0x5F4, 0x29A};
     for (int i = 0; i < 3; ++i) {
         bits[required_bits[i]] = 0;
         bits[0x235] = 1;
         command("sync_spirits 96 0 0 0");
-        CHECK(!g_k5GateOpen && !bits[0x235]);
+        CHECK(g_k5GateOpen && bits[0x235]);
         hook_mainSetBits(0x235, 1);
-        CHECK(!hook_mainGetBit(0x235));
+        CHECK(hook_mainGetBit(0x235));
         bits[required_bits[i]] = 1;
     }
     command("sync_endgame 1");
     command("sync_spirits 96 0 0 0");
     CHECK(g_k5GateOpen && !bits[0xC85]);
-    CHECK(!hook_mainGetBit(0x235));
+    CHECK(hook_mainGetBit(0x235));
     hook_mainSetBits(0x235, 1);
     CHECK(hook_mainGetBit(0x235));
     command("sync_spirits 96 0 1 0");
@@ -1414,6 +1414,23 @@ static void test_staff_pedestals(void) {
     g_orig_mcupgradeUpdate = 0;
 }
 
+static void test_tricky_badge_only_in_walled_city(void) {
+    int saved_map = current_map;
+    g_orig_mainGetBit = get_bit;
+    g_orig_mainSetBits = set_bit;
+    bits[0x186] = 1;
+    current_map = 0x0D;
+    CHECK(hook_mainGetBit(0x186));
+    current_map = 0x13;
+    CHECK(!hook_mainGetBit(0x186));
+    CHECK(bits[0x186]);
+    current_map = 0x1B;
+    CHECK(!hook_mainGetBit(0x186));
+    bits[0x186] = 0;
+    current_map = saved_map;
+    g_orig_mainGetBit = 0;
+}
+
 static int wc_race_seen;
 static void wc_controller(GameObject *obj) {
     (void)obj;
@@ -1443,6 +1460,92 @@ static void test_wc_race_before_temples(void) {
     bits[0x7F9] = bits[0x7FA] = 0;
     g_orig_wcLevelContInit = g_orig_wcLevelContUpdate = 0;
     g_orig_mainGetBit = 0;
+}
+
+static void configure_game(void);
+static void test_wc_button_presses_do_not_cross_arrivals(void) {
+    configure_game();
+    g_orig_mainGetBit = get_bit;
+    g_orig_mainSetBits = set_bit;
+    g_orig_wcLevelContInit = wc_controller;
+    g_orig_wcLevelContUpdate = wc_controller;
+    g_routingEnabled = 1;
+    save_data[0x20] = 1;
+    current_map = 13;
+    static const int pending[] = {0x7ED, 0x7EE, 0x7EF, 0x7F0, 0xEDC, 0xEDD, 0xBA6};
+    for (int act = 1; act <= 2; ++act) {
+        acts[13] = act;
+        for (int solved = 0; solved <= 1; ++solved) {
+            bits[0x7F9] = bits[0x7FA] = solved;
+            bits[0x81D] = bits[0x81E] = 1;
+            for (unsigned i = 0; i < sizeof(pending) / sizeof(pending[0]); ++i)
+                bits[pending[i]] = 1;
+            hook_wcLevelContInit(get_player());
+            for (unsigned i = 0; i < sizeof(pending) / sizeof(pending[0]); ++i)
+                CHECK(!bits[pending[i]]);
+            CHECK(bits[0x7F9] == solved && bits[0x7FA] == solved);
+            CHECK(bits[0x81D] && bits[0x81E]);
+            bits[0x7ED] = 1;
+            hook_wcLevelContUpdate(get_player());
+            CHECK(bits[0x7ED]);
+        }
+    }
+    bits[0x7ED] = bits[0x7EE] = 1;
+    g_routingEnabled = 0;
+    hook_wcLevelContInit(get_player());
+    CHECK(bits[0x7ED] && bits[0x7EE]);
+    g_routingEnabled = 1; save_data[0x20] = 0;
+    hook_wcLevelContInit(get_player());
+    CHECK(bits[0x7ED] && bits[0x7EE]);
+    save_data[0x20] = 1;
+    g_orig_wcLevelContInit = g_orig_wcLevelContUpdate = 0;
+    g_orig_mainGetBit = 0;
+    g_routingEnabled = 0;
+}
+
+static int food_money_delta;
+static void food_charge(GameObject *obj, int amount) {
+    CHECK(obj == get_player());
+    food_money_delta += amount;
+}
+static void test_food_shop_one_reward_then_sold_out(void) {
+    configure_game();
+    g_shopGetItemIndex = fake_shop_index;
+    g_orig_shopIsItemBought = fake_shop_bought;
+    g_orig_shopBuyItem = fake_shop_buy;
+    g_orig_shopItemUpdate = fake_shop_item_update;
+    g_orig_shopBeamUpdate = fake_shop_beam_update;
+    g_addMoney = food_charge;
+    g_Obj_GetPlayerObject = get_player;
+    command("reset_shop");
+    command("sync_shop 67108863 0");
+    CHECK(g_shopEnabled == 67108863u);
+    food_money_delta = 0;
+    for (int index = 18; index < SFA_AP_SHOP_COUNT; ++index) {
+        shop_row = g_shopRows[index]; shop_owned = 0;
+        CHECK(!hook_shopIsItemBought(0, shop_row));
+        int originalCharges = shop_charges;
+        hook_shopBuyItem(0, 5);
+        CHECK(food_money_delta == -5 * (index - 17));
+        CHECK(shop_charges == originalCharges);
+        CHECK(g_shopEvents & (1u << index));
+        CHECK(hook_shopIsItemBought(0, shop_row));
+        hook_shopBuyItem(0, 5);
+        CHECK(food_money_delta == -5 * (index - 17));
+    }
+    command("sync_shop 67108863 67108863");
+    for (int index = 18; index < SFA_AP_SHOP_COUNT; ++index)
+        CHECK(hook_shopIsItemBought(0, g_shopRows[index]));
+    command("reset_shop"); command("sync_shop 262143 0");
+    shop_row = 0; shop_owned = 0;
+    CHECK(!hook_shopIsItemBought(0, shop_row));
+    int before = shop_charges;
+    hook_shopBuyItem(0, 3);
+    CHECK(shop_charges == before + 1 && !g_shopEvents);
+    command("reset_shop");
+    g_addMoney = 0;
+    g_shopGetItemIndex = 0; g_orig_shopIsItemBought = 0; g_orig_shopBuyItem = 0;
+    g_orig_shopItemUpdate = 0; g_orig_shopBeamUpdate = 0;
 }
 
 static int redeye_death(GameObject *obj, void *state) {
@@ -1997,6 +2100,53 @@ static void test_previous_wind_lifts_cannot_cancel_the_current_lift(void) {
     g_routingEnabled = g_spiritPolicyKnown = 0;
     current_map = pending_map = 0x1D;
 }
+static void test_palace_wind_stops_above_its_lift_column(void) {
+    unsigned char fan[0x110] = {0}, placement[0x20] = {0}, rider[0x110] = {0};
+    void *p = placement;
+    memcpy(fan + 0x58, &p, sizeof(p));
+    wind_a = (GameObject *)fan;
+    wind_b = 0;
+    SfaWindLiftSlot slot = {0};
+    void (*saved_position)(GameObject *, float *, float *, float *) = g_getPlayerWorldPosition;
+    g_getPlayerWorldPosition = wind_owner_position;
+    g_playerSetVerticalVel = wind_owner_velocity;
+    g_orig_windLiftUpdateRider = wind_owner_update;
+    g_routingEnabled = g_spiritPolicyKnown = 1;
+    save_data[0x20] = 1;
+    current_map = pending_map = 11;
+    position_x = position_z = 0;
+    const uint32_t ids[] = {0x472CB, 0x4729C, 0x472CF, 0x4C578, 0xCB720400, 0x78C50400};
+    for (size_t i = 0; i < sizeof(ids) / sizeof(ids[0]); ++i) {
+        memcpy(placement + 0x14, &ids[i], sizeof(ids[i]));
+        float strength = i == 3 || i == 5 ? 205.0f : 280.0f;
+        position_y = 150;
+        wind_updates = 0;
+        hook_windLiftUpdateRider(wind_a, (GameObject *)rider, &slot, strength, 0, 1, 100, 108);
+        CHECK(wind_updates == 1 && g_kpWindOwner == wind_a && wind_velocity == 2);
+        position_y = 1263.06f - 349.62f;
+        hook_windLiftUpdateRider(wind_a, (GameObject *)rider, &slot, strength, 0, 1, 100, 108);
+        CHECK(wind_updates == 1 && !g_kpWindOwner && wind_velocity == 0);
+        CHECK(slot.phaseFlags == 0 && slot.riseSpeed == 0 && slot.speedDelta == 0);
+        wind_velocity = 3;
+        hook_windLiftUpdateRider(wind_a, (GameObject *)rider, &slot, strength, 0, 1, 100, 108);
+        CHECK(wind_updates == 1 && wind_velocity == 3);
+        position_y = 150;
+        hook_windLiftUpdateRider(wind_a, (GameObject *)rider, &slot, strength, 0, 1, 100, 108);
+        CHECK(wind_updates == 2 && g_kpWindOwner == wind_a);
+    }
+    uint32_t id = 0x472A3;
+    memcpy(placement + 0x14, &id, sizeof(id));
+    position_y = 1263.06f - 709.22f;
+    wind_updates = 0;
+    hook_windLiftUpdateRider(wind_a, (GameObject *)rider, &slot, 971, 0, 1, 100, 108);
+    CHECK(wind_updates == 1 && wind_velocity == 2);
+    g_getPlayerWorldPosition = saved_position;
+    g_playerSetVerticalVel = 0;
+    g_orig_windLiftUpdateRider = 0;
+    g_kpWindOwner = g_kpWindPlayer = 0;
+    g_routingEnabled = g_spiritPolicyKnown = 0;
+    current_map = pending_map = 0x1D;
+}
 static int exit_icon, exit_buttons, exit_menu_opened, exit_marker_updates, exit_native_updates;
 static unsigned char exit_confirm;
 static void arwing_menu_fixture(void) {
@@ -2259,12 +2409,15 @@ static void test_kp_warpstone_priority_and_final_safeguards(void) {
           g_pendingNav.warp == 0x4E);
     g_pendingNav.active = g_kpWarpstoneNavigation = 0;
     current_map = pending_map = 0x3A;
+    g_dpShortcutRequested = 1;
+    g_endgameReady = g_k6Ready = 1;
     g_progressEvents = 1u << 13;
     hook_warpToMap(0x22, 0);
     CHECK(g_pendingNav.active && g_pendingNav.act == 6 && g_pendingNav.warp == 0x4E &&
           g_pendingNav.kind == 1);
     g_pendingNav.active = 0;
     g_progressEvents = 0;
+    g_dpShortcutRequested = 0;
     int before = warp_count;
     g_k5Ready = 0;
     g_trialChecked = g_trialEvents = 0;
@@ -2273,14 +2426,16 @@ static void test_kp_warpstone_priority_and_final_safeguards(void) {
     CHECK(!g_pendingNav.active && warp_count == before + 1 && last_warp == 0x6C);
     g_releasedSpirits |= 1u << 5;
     g_k5Ready = 1;
-    CHECK(wc2_test_complete());
+    CHECK(kp_final_flight_ready());
+    g_dpShortcutRequested = 1;
     hook_warpToMap(0x6C, 0);
     CHECK(g_pendingNav.active && g_pendingNav.warp == 0x4E && g_pendingNav.act == 6);
     g_pendingNav.active = 0;
     g_k5Ready = 0;
     g_trialPolicyKnown = 1;
     g_trialChecked = 8;
-    CHECK(wc2_test_complete());
+    CHECK(kp_final_flight_ready());
+    g_dpShortcutRequested = 1;
     hook_warpToMap(0x6C, 0);
     CHECK(g_pendingNav.active && g_pendingNav.warp == 0x4E);
     g_pendingNav.active = 0;
@@ -2295,7 +2450,7 @@ static void test_kp_warpstone_priority_and_final_safeguards(void) {
     g_endgameReady = g_k6Ready = 0;
     g_trialChecked = 0;
     g_trialPolicyKnown = 0;
-    CHECK(!wc2_test_complete());
+    CHECK(!kp_final_release_ready());
     current_map = pending_map = 11;
     acts[11] = 5;
     CHECK(route_act(11, 13154, -84, 2880) == 5);
@@ -2327,6 +2482,7 @@ static void test_kp_warpstone_priority_and_final_safeguards(void) {
     g_progressEvents = 0;
     CHECK(kp_visit_act() == 0);
     current_map = pending_map = 11;
+    g_endgameReady = 0;
     bits[0xCB7] = 0;
     hook_mainSetBits(0xCB7, 1);
     CHECK(bits[0xCB7] == 0 && !(g_progressEvents & (1u << 12)));
@@ -2337,6 +2493,7 @@ static void test_kp_warpstone_priority_and_final_safeguards(void) {
     CHECK(warp_count == last + 1 && resolve_warptab_map(last_warp, 0, 0, 0, 0) == 0x29);
     tab_map = saved_tab;
     g_progressEvents = 1u << 13;
+    g_endgameReady = 1;
     hook_mainSetBits(0xCB7, 1);
     CHECK(bits[0xCB7] == 1 && (g_progressEvents & (1u << 12)));
     hook_warpToMap(0x32, 0);
@@ -2486,6 +2643,8 @@ static void test_native_flight_preload_and_warp_share_route(void) {
     g_rcpPendingWarpDest = &dest;
     g_pendingWarpIndex = &pending;
     g_routingEnabled = g_spiritPolicyKnown = g_k5Ready = 1;
+    g_dpShortcutRequested = 1;
+    g_endgamePolicyKnown = g_endgameReady = g_k6Ready = 1;
     g_ownedSpirits = 96;
     g_releasedSpirits = 32;
     bits[0xC85] = bits[0xC92] = 0;
@@ -2516,7 +2675,7 @@ static void test_native_flight_preload_and_warp_share_route(void) {
     bits[0xC85] = 0;
     g_ownedSpirits = 1u << 6;
     g_k5Ready = 0;
-    CHECK(!kp_final_flight_ready() && !kp_final_release_ready());
+    CHECK(kp_final_flight_ready() && kp_final_release_ready());
     g_endgamePolicyKnown = g_endgameReady = g_k6Ready = 0;
     obj[0xF4] = 0x3B;
     current_map = pending_map = 59;
@@ -2602,59 +2761,32 @@ static void test_routing(void) {
 }
 
 static void test_endgame_goal_policy(void) {
-    int saved_map = current_map, saved_pending = pending_map;
+    int saved_map = current_map, saved_pending = pending_map, saved_visit = g_wcVisitAct;
     uint32_t (*saved_get)(int) = g_orig_mainGetBit;
     g_orig_mainGetBit = get_bit;
     g_routingEnabled = 1;
     save_data[0x20] = 1;
     current_map = pending_map = 0x0D;
-    g_endgamePolicyKnown = g_endgameReady = 0;
+    command("sync_spirits 64 0 0 0");
+    for (int visit = 1; visit <= 2; ++visit) {
+        g_wcVisitAct = visit;
+        for (int ready = 0; ready <= 1; ++ready) {
+            command(ready ? "sync_endgame 1" : "sync_endgame 0");
+            acts[0x0D] = 3 - visit;
+            prepare_map_entry(0x0D);
+            CHECK(acts[0x0D] == visit && route_act(0x0D, 0, 0, 0) == visit);
+            CHECK(g_endgameReady == ready);
+        }
+    }
+    g_wcVisitAct = 0;
     acts[0x0D] = 2;
-    prepare_map_entry(0x0D);
-    CHECK(acts[0x0D] == 1);
-    bits[0x63C] = bits[0x5F4] = bits[0x29A] = 0;
-    command("sync_spirits 96 0 0 0");
     command("sync_endgame 0");
-    CHECK(g_endgamePolicyKnown && !g_endgameReady && !g_k5GateOpen);
-    CHECK(route_act(0x0D, 0, 0, 0) == 1);
-    acts[0x0D] = 2;
-    prepare_map_entry(0x0D);
-    CHECK(acts[0x0D] == 1);
-    command("sync_endgame 1");
-    CHECK(g_endgameReady && g_k5GateOpen);
-    CHECK(route_act(0x0D, 0, 0, 0) == 2);
     prepare_map_entry(0x0D);
     CHECK(acts[0x0D] == 2);
-    CHECK(!bits[0x63C] && !bits[0x5F4] && !bits[0x29A]);
-    command("sync_endgame 2");
-    CHECK(g_endgameReady);
-    command("sync_spirits 32 0 0 0");
-    CHECK(!g_k5GateOpen && g_endgameReady);
-    command("sync_spirits 96 0 0 0");
-    CHECK(g_k5GateOpen);
-    acts[0x0D] = 1;
-    g_routingLastMap = -1;
-    position_x = position_y = position_z = 0;
-    load_flag = 1;
-    process_region_routing();
-    CHECK(acts[0x0D] == 1);
-    load_flag = 0;
-    process_region_routing();
-    CHECK(acts[0x0D] == 2);
-    g_routingEnabled = 0;
-    acts[0x0D] = 1;
-    prepare_map_entry(0x0D);
-    CHECK(acts[0x0D] == 1);
-    g_routingEnabled = 1;
-    save_data[0x20] = 0;
-    prepare_map_entry(0x0D);
-    CHECK(acts[0x0D] == 1);
-    save_data[0x20] = 1;
+    g_wcVisitAct = saved_visit;
     g_endgamePolicyKnown = g_endgameReady = 0;
-    g_k5GateOpen = 0;
     g_orig_mainGetBit = saved_get;
-    current_map = saved_map;
-    pending_map = saved_pending;
+    current_map = saved_map; pending_map = saved_pending;
 }
 
 static void test_navigation(void) {
@@ -3243,7 +3375,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.149"));
+    CHECK(strstr(response, "0.0.162"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3497,7 +3629,7 @@ static void test_warpstone_spirit_choice(void) {
     spirit_choice_reset();
     choice_callback_first = 1;
     sequence.condition = 0;
-    choice_horizontal = 50;
+    choice_horizontal = 1;
     CHECK(hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1) == 77);
     CHECK(g_choiceActive && !choice_result && sequence.condition == choice_native_condition);
     spirit_choice_reset();
@@ -3506,7 +3638,7 @@ static void test_warpstone_spirit_choice(void) {
     hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1);
     CHECK(!g_choiceActive && !choice_result);
     choice_can_present = 1;
-    choice_horizontal = 50;
+    choice_horizontal = 1;
     choice_vertical = 0;
     choice_buttons = 0x100;
     choice_labels[0] = 0;
@@ -3548,7 +3680,7 @@ static void test_warpstone_spirit_choice(void) {
     spirit_choice_reset();
     g_ownedSpirits = 1u << 6;
     CHECK(kp_spirit_choices() == 0);
-    choice_horizontal = 50;
+    choice_horizontal = 1;
     hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1);
     CHECK(!g_choiceActive && choice_result == 0x16);
     g_ownedSpirits = (1u << 2) | (1u << 5);
@@ -3563,26 +3695,46 @@ static void test_warpstone_spirit_choice(void) {
     CHECK(!g_choiceActive && !choice_result);
     choice_horizontal = 0;
     hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1);
-    choice_horizontal = 50;
+    choice_horizontal = 1;
     hook_spiritChoiceSeqUpdate((GameObject *)seqobj, 1);
     CHECK(g_choiceActive);
     choice_buttons = 0;
-    choice_vertical = -60;
+    choice_vertical = -1;
     choice_labels[0] = 0;
     process_spirit_choice();
-    choice_labels[0] = 0;
-    process_spirit_choice();
-    CHECK(g_choiceCursor == 1);
     choice_labels[0] = 0;
     process_spirit_choice();
     CHECK(g_choiceCursor == 1);
     choice_vertical = 0;
     choice_labels[0] = 0;
     process_spirit_choice();
-    choice_vertical = 60;
+    CHECK(g_choiceCursor == 1);
+    choice_vertical = -1;
+    process_spirit_choice();
+    CHECK(g_choiceCursor == 2);
+    choice_vertical = 0;
+    process_spirit_choice();
+    CHECK(g_choiceCursor == 2);
+    choice_vertical = 1;
+    process_spirit_choice();
+    CHECK(g_choiceCursor == 1);
+    choice_vertical = 0;
+    choice_labels[0] = 0;
+    process_spirit_choice();
+    choice_vertical = 1;
     choice_labels[0] = 0;
     process_spirit_choice();
     CHECK(g_choiceCursor == 0);
+    choice_vertical = 1;
+    process_spirit_choice();
+    CHECK(g_choiceCursor == 2);
+    choice_vertical = -1;
+    process_spirit_choice();
+    CHECK(g_choiceCursor == 0);
+    choice_buttons = 0x8;
+    process_spirit_choice();
+    CHECK(g_choiceCursor == 2);
+    choice_buttons = 0;
     choice_vertical = 0;
     g_releasedSpirits = 1u << 5;
     choice_buttons = 0;
@@ -3621,6 +3773,22 @@ static void test_warpstone_spirit_choice(void) {
 }
 
 static int appearance_model_draws, appearance_vertices, appearance_uvs, appearance_texture_frees;
+static int appearance_scene_renders;
+static void appearance_fake_scene(unsigned char renderType, signed char *order) {
+    (void)renderType; (void)order;
+    ++appearance_scene_renders;
+}
+static int appearance_shop_renders, appearance_shop_definition;
+static void appearance_fake_shop_render(GameObject *obj, int p2, int p3, int p4, int p5,
+                                        signed char visible) {
+    (void)obj; (void)p2; (void)p3; (void)p4; (void)p5; (void)visible;
+    ++appearance_shop_renders;
+}
+static void appearance_fake_shop_update(GameObject *obj) {
+    uint16_t definition;
+    memcpy(&definition, (unsigned char *)obj + 0x52, 2);
+    appearance_shop_definition = definition;
+}
 static int appearance_fuel_renders;
 static int appearance_fake_fuel_size(void) {
     return sizeof(ApFuelCellState);
@@ -3730,19 +3898,26 @@ static void *appearance_fake_text(int id) {
     (void)id;
     return &appearance_original_text;
 }
+static void appearance_fake_position(GameObject *obj, float *x, float *y, float *z) {
+    float position[3];
+    memcpy(position, (unsigned char *)obj + 0x18, sizeof(position));
+    *x = position[0];
+    *y = position[1];
+    *z = position[2];
+}
 static void test_item_appearances(void) {
     g_appearanceReady = 1;
     appearance_reset();
-    CHECK(appearance_store("appearance 2200 2 2373 1 936 53756e2053746f6e65 4c6f63616c20466f78"));
-    CHECK(appearance_store("appearance 2101 2 300 1 -1 426f6d6220426167 4f7468657220466f78"));
+    CHECK(appearance_store("appearance 100 2 2373 1 936 53756e2053746f6e65 4c6f63616c20466f78"));
+    CHECK(appearance_store("appearance 200 2 300 1 -1 426f6d6220426167 4f7468657220466f78"));
     CHECK(g_appearanceCount == 2 && !strcmp(g_appearances[1].name, "Bomb Bag"));
-    CHECK(!appearance_store("appearance 2200 2 2373 1 936 00 41"));
-    CHECK(!appearance_store("appearance 2200 2 2373 1 936 0a 41"));
-    CHECK(!appearance_store("appearance 2200 2 2373 1 936 0 41"));
-    CHECK(!appearance_store("appearance 2200 4 2373 1 936 41 41"));
+    CHECK(!appearance_store("appearance 100 2 2373 1 936 00 41"));
+    CHECK(!appearance_store("appearance 100 2 2373 1 936 0a 41"));
+    CHECK(!appearance_store("appearance 100 2 2373 1 936 0 41"));
+    CHECK(!appearance_store("appearance 100 4 2373 1 936 41 41"));
     CHECK(!appearance_store("appearance 999999999999999999 2 2373 1 936 41 41"));
-    CHECK(!appearance_store("appearance 2200 2 99999 1 936 41 41"));
-    CHECK(!appearance_store("appearance 2200 2 2373 1 936 41 41 trailing"));
+    CHECK(!appearance_store("appearance 100 2 99999 1 936 41 41"));
+    CHECK(!appearance_store("appearance 100 2 2373 1 936 41 41 trailing"));
     CHECK(g_appearanceCount == 2);
     unsigned char obj[0x210] = {0}, placement[0x40] = {0}, extra[0x100] = {0};
     void *place_ptr = placement, *extra_ptr = extra;
@@ -3756,18 +3931,17 @@ static void test_item_appearances(void) {
     table[bit].firstBit = 2373;
     table[bit].flags = 2 << 6;
     appearance_track(obj, 0);
-    CHECK(appearance_for_object(obj)->location == SFA_AP_LOCATION_TTH_QUEEN_CAVE_FUEL_CELL);
+    CHECK(appearance_for_object(obj)->location == 100);
     flags = 0;
     memcpy(obj + 6, &flags, 2);
     placement[0x1E] = 3;
     placement[0x1F] = 0;
     appearance_track(obj, 0);
-    CHECK(appearance_for_object(obj)->location == SFA_AP_LOCATION_TTH_QUEEN_CAVE_FUEL_CELL);
+    CHECK(appearance_for_object(obj)->location == 100);
     memcpy(extra + 0xC, &bit, 2);
     appearance_track(obj, 1);
-    CHECK(appearance_for_object(obj)->location == SFA_AP_LOCATION_TTH_QUEEN_CAVE_FUEL_CELL);
+    CHECK(appearance_for_object(obj)->location == 100);
     const int16_t pickup_bits[][3] = {{0x716, 0x6B2, 0x86C}, {0x717, 0x6B3, 0x86D}, {0x750, 0x750, 0x90A}};
-    const int pickup_locations[] = {SFA_AP_LOCATION_DR_BAFOMDAD_HIGHTOP_CAGE_BOTTOM, SFA_AP_LOCATION_DR_BAFOMDAD_NEAR_CLOUDRUNNER_CAGE, SFA_AP_LOCATION_OFP_UPPER_LEDGE_BAFOMDAD};
     for (unsigned i = 0; i < 3; ++i) {
         int16_t complete = pickup_bits[i][0], active = pickup_bits[i][1];
         GameBitDef old_complete = table[complete], old_active = table[active];
@@ -3777,15 +3951,15 @@ static void test_item_appearances(void) {
         table[active].flags = 2 << 6;
         char command[160];
         snprintf(command, sizeof(command), "appearance %u 2 %u 1 -1 53756e2053746f6e65 4f7468657220466f78",
-                 pickup_locations[i], pickup_bits[i][2]);
+                 340 + i, pickup_bits[i][2]);
         CHECK(appearance_store(command));
         memcpy(extra + 0xC, &complete, 2);
         memcpy(extra + 0xE, &active, 2);
         appearance_track(obj, AP_APPEARANCE_BAFOMDAD);
-        CHECK(appearance_for_object(obj) && appearance_for_object(obj)->location == pickup_locations[i]);
+        CHECK(appearance_for_object(obj) && appearance_for_object(obj)->location == 340 + i);
         CHECK(appearance_for_object(obj)->texture == -1);
         snprintf(command, sizeof(command), "appearance %u 2 %u 1 936 53756e2053746f6e65 4c6f63616c20466f78",
-                 pickup_locations[i], pickup_bits[i][2]);
+                 340 + i, pickup_bits[i][2]);
         CHECK(appearance_store(command));
         appearance_track(obj, AP_APPEARANCE_BAFOMDAD);
         CHECK(appearance_for_object(obj)->texture == 936);
@@ -3796,13 +3970,23 @@ static void test_item_appearances(void) {
     placement[0x1C] = 3;
     placement[0x1D] = 0;
     appearance_track(obj, 2);
-    CHECK(appearance_for_object(obj)->location == SFA_AP_LOCATION_TTH_QUEEN_CAVE_FUEL_CELL);
+    CHECK(appearance_for_object(obj)->location == 100);
     placement[0x19] = 25;
     g_shopEnabled = 1;
     g_shopPolicyKnown = 1;
     appearance_track(obj, 3);
-    CHECK(appearance_for_object(obj)->location == SFA_AP_LOCATION_TTH_STORE_ROCK_CANDY);
+    CHECK(appearance_for_object(obj)->location == 200);
     CHECK(appearance_shop_ready(obj));
+    CHECK(appearance_store("appearance 417 2 0 1 -1 53756e2053746f6e65 4f7468657220466f78"));
+    placement[0x19] = 0; g_shopEnabled = 1u << 18;
+    appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
+    CHECK(appearance_for_object(obj) && appearance_for_object(obj)->location == 417);
+    CHECK(appearance_for_object(obj)->texture == -1 && appearance_shop_ready(obj));
+    CHECK(appearance_store("appearance 417 2 0 1 936 53756e2053746f6e65 4c6f63616c20466f78"));
+    appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
+    CHECK(appearance_for_object(obj)->texture == 936);
+    placement[0x19] = 25; g_shopEnabled = 1;
+    appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
     placement[0x19] = 27;
     g_shopEnabled = 3;
     CHECK(!appearance_shop_ready(obj));
@@ -3812,6 +3996,35 @@ static void test_item_appearances(void) {
     g_orig_appearanceText = appearance_fake_text;
     appearance_original_text.count = 2;
     appearance_original_text.box = 14;
+    void (*savedNearbyPosition)(GameObject *, float *, float *, float *) = g_getPlayerWorldPosition;
+    g_getPlayerWorldPosition = appearance_fake_position;
+    float nearbyPosition[3] = {10, 20, 30};
+    memcpy(obj + 0x18, nearbyPosition, sizeof(nearbyPosition));
+    uint16_t nearbyFlags = 2;
+    memcpy(obj + 6, &nearbyFlags, 2);
+    unsigned savedShopChecked = g_shopChecked, savedShopEvents = g_shopEvents;
+    g_shopChecked = g_shopEvents = 0;
+    CHECK(appearance_nearby(10, 20, 30)->location == 200);
+    CHECK(!appearance_nearby(200, 20, 30));
+    CHECK(!appearance_nearby(10, 120, 30));
+    nearbyFlags |= 0x4000;
+    memcpy(obj + 6, &nearbyFlags, 2);
+    CHECK(!appearance_nearby(10, 20, 30));
+    nearbyFlags = 2;
+    memcpy(obj + 6, &nearbyFlags, 2);
+    g_shopEvents = 1;
+    CHECK(!appearance_nearby(10, 20, 30));
+    g_shopEvents = 0;
+    g_appearanceNearbyLocation = 200;
+    ApTextDefinition *nearbyText = hook_appearanceText(0x7FFE);
+    CHECK(nearbyText && nearbyText->count == 1 && nearbyText->identifier == 0x7FFE);
+    CHECK(!strcmp(nearbyText->strings[0], "Bomb Bag\nFor Other Fox"));
+    g_appearanceNearbyLocation = 0;
+    CHECK(!hook_appearanceText(0x7FFE));
+    g_getPlayerWorldPosition = savedNearbyPosition;
+    g_shopChecked = savedShopChecked;
+    g_shopEvents = savedShopEvents;
+
     int old_map = current_map;
     current_map = 27;
     g_routingEnabled = g_dimReturnConfirm = 1;
@@ -3827,7 +4040,7 @@ static void test_item_appearances(void) {
     CHECK(text != &appearance_original_text && text->count == 2 && text->box == 14);
     CHECK(!strcmp(text->strings[0], "Bomb Bag\nFor Other Fox"));
     CHECK(hook_appearanceText(0x53) == &appearance_original_text);
-    CHECK(appearance_store("appearance 2101 2 300 1 -1 53756e2053746f6e65 4f7468657220466f78"));
+    CHECK(appearance_store("appearance 200 2 300 1 -1 53756e2053746f6e65 4f7468657220466f78"));
     CHECK(text->count == 2 && text->strings[0] &&
           !strcmp(text->strings[0], "Sun Stone\nFor Other Fox"));
     current_map = old_map;
@@ -3859,7 +4072,7 @@ static void test_item_appearances(void) {
     float pos[3] = {10, 20, 30};
     memcpy(obj + 0x18, pos, sizeof(pos));
     g_archipelagoPixelsReady = 1;
-    CHECK(appearance_draw(obj, appearance_by_location(2101)));
+    CHECK(appearance_draw(obj, appearance_by_location(200)));
     CHECK(appearance_vertices == 4 && appearance_uvs == 4);
     for (int vertex = 0; vertex < 4; ++vertex)
         CHECK(appearance_vertex_positions[vertex * 3 + 1] > pos[1]);
@@ -3870,13 +4083,63 @@ static void test_item_appearances(void) {
     float overrideMatrix[12] = {1, 0, 0, -8182, 0, 1, 0, 20, 0, 0, 1, -4066};
     float *overridePointer = overrideMatrix;
     g_appearanceMatrixOverride = &overridePointer;
-    CHECK(appearance_draw(obj, appearance_by_location(2101)));
+    CHECK(appearance_draw(obj, appearance_by_location(200)));
     CHECK(appearance_vertex_positions[0] == -4 && appearance_vertex_positions[1] == 50 &&
           appearance_vertex_positions[2] == -170);
     g_appearanceMatrixOverride = 0;
-    CHECK(appearance_draw(obj, appearance_by_location(2200)));
+    CHECK(appearance_draw(obj, appearance_by_location(100)));
     hook_appearanceModel(obj, 2, 3, 4, 5, 1.0f);
     CHECK(appearance_matrix_cleared == 1 && appearance_model_draws == 0);
+    CHECK(appearance_store("appearance 423 2 0 1 -1 53756e2053746f6e65 4f7468657220466f78"));
+    placement[0x19] = 7;
+    g_shopEnabled = 1u << 24;
+    uint16_t fireflyDefinition = 0x467;
+    memcpy(obj + 0x52, &fireflyDefinition, 2);
+    g_orig_shopItemUpdate = appearance_fake_shop_update;
+    g_orig_appearanceShopRender = appearance_fake_shop_render;
+    appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
+    appearance_shop_update(obj);
+    CHECK(appearance_shop_definition == 0x464);
+    CHECK(!memcmp(obj + 0x52, &fireflyDefinition, 2));
+    uint64_t shopDraws = g_appearanceForeignDraws;
+    hook_appearanceShopRender(obj, 2, 3, 4, 5, 1);
+    CHECK(g_appearanceForeignDraws == shopDraws && !appearance_shop_renders);
+    g_orig_appearanceScene = appearance_fake_scene;
+    int sceneMap = current_map;
+    current_map = 51;
+    obj[0x3A] = 255;
+    obj[0x3B] = 0;
+    uint16_t visibleFlags = 2;
+    memcpy(obj + 6, &visibleFlags, 2);
+    g_shopChecked = g_shopEvents = 0;
+    hook_appearanceScene(0, 0);
+    CHECK(g_appearanceForeignDraws == shopDraws);
+    hook_appearanceScene(2, 0);
+    CHECK(g_appearanceForeignDraws == shopDraws + 1 && obj[0x3B] == 0);
+    visibleFlags |= 0x4000;
+    memcpy(obj + 6, &visibleFlags, 2);
+    hook_appearanceScene(2, 0);
+    CHECK(g_appearanceForeignDraws == shopDraws + 1);
+    visibleFlags = 2;
+    memcpy(obj + 6, &visibleFlags, 2);
+    g_shopEvents = 1u << 24;
+    hook_appearanceScene(2, 0);
+    CHECK(g_appearanceForeignDraws == shopDraws + 1);
+    g_shopEvents = 0;
+    current_map = sceneMap;
+    g_orig_appearanceScene = 0;
+    obj[0x3B] = 255;
+    g_shopEnabled = 0;
+    appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
+    appearance_shop_update(obj);
+    CHECK(appearance_shop_definition == 0x467);
+    hook_appearanceShopRender(obj, 2, 3, 4, 5, 1);
+    CHECK(appearance_shop_renders == 1);
+    g_orig_shopItemUpdate = 0;
+    g_orig_appearanceShopRender = 0;
+    placement[0x19] = 25;
+    g_shopEnabled = 1;
+    appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
     g_orig_appearanceFuelRender = appearance_fake_fuel_render;
     g_appearanceFuelStateSize = appearance_fake_fuel_size;
     memcpy(obj + 6, &flags, 2);
@@ -3905,7 +4168,7 @@ static void test_item_appearances(void) {
     hook_appearanceFuelRender(obj, 2, 3, 4, 5);
     CHECK(appearance_fuel_renders == 2);
     appearance_track(obj, 3);
-    CHECK(appearance_store("appearance 2101 2 300 1 -1 53756e2053746f6e65 4f7468657220466f78"));
+    CHECK(appearance_store("appearance 200 2 300 1 -1 53756e2053746f6e65 4f7468657220466f78"));
     appearance_track(obj, 3);
     g_orig_appearanceFuelRender = 0;
     g_appearanceFuelStateSize = 0;
@@ -3932,6 +4195,7 @@ static void test_item_appearances(void) {
 #include "forcepoint_gate_tests.inc"
 #include "moon_seed_combat_tests.inc"
 
+#include "world_flight_tests.inc"
 int main(void) {
     FhModHost host = {0};
     FhMod *mod = (FhMod *)&host;
@@ -3992,6 +4256,7 @@ int main(void) {
     test_all_spirit_release_zones_and_cached_modes();
     test_k5_wind_motion_is_scoped_to_its_player_lift();
     test_previous_wind_lifts_cannot_cancel_the_current_lift();
+    test_palace_wind_stops_above_its_lift_column();
     test_kp_arwing_offers_an_early_world_map_exit();
     test_kp_midpoint_exit_needs_no_spirit_release();
     test_k2_platform_after_midpoint_return();
@@ -4000,6 +4265,7 @@ int main(void) {
     test_native_flight_preload_and_warp_share_route();
     test_forcepoint_gates_remain_open_after_both_placements();
     test_fire_entrance_uses_a_button_after_first_placement();
+    test_fire_center_requires_local_second_visit_presentation();
     test_fire_return_prompt_matches_a_button();
     test_fire_door_exterior_restores_from_either_group_state();
     test_fire_exterior_repairs_without_doorway_callback();
@@ -4014,6 +4280,8 @@ int main(void) {
     test_cape_cannon_activation_requires_both_completed_interactions();
     test_routing();
     test_endgame_goal_policy();
+    test_world_flight_destination_dialogs();
+    test_final_pedestal_locks_early_act_six_arrival();
     test_navigation();
     test_late_cave_setup();
     test_queen_cave_zone();
@@ -4032,7 +4300,9 @@ int main(void) {
     test_trial_entrances();
     test_vanilla_capacity_rewards();
     test_inventory_policy();
+    test_tricky_badge_only_in_walled_city();
     test_wc_race_before_temples();
+    test_wc_button_presses_do_not_cross_arrivals();
     test_crf_entrance_is_open_without_awarding_race();
     test_tth_snowhorn_passage_preserves_return_access();
     test_dim_landing_gate_stays_open_after_boss_return();
@@ -4049,6 +4319,7 @@ int main(void) {
     test_shw_fuel_cells_ignore_walled_city_reveal_flag();
     test_staff_inventory_cache();
     test_shop_purchases();
+    test_food_shop_one_reward_then_sold_out();
     test_item_appearances();
     test_dim_return_geometry_patch_is_bounded_and_scoped();
     test_bafomdad_pickups();

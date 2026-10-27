@@ -33,7 +33,7 @@ static void (*g_choiceHide)(void) = ap_spirit_menu_hide;
 static SfaSpiritChoiceSequence *g_choiceUpdatingSequence;
 static SfaSpiritChoiceCondition g_choiceOriginalCondition;
 static int g_choiceActive, g_choiceCursor, g_choiceConfirmed;
-static int g_choiceWaitNeutral, g_choiceAnalogLatched, g_choiceIgnoreInput;
+static int g_choiceWaitNeutral, g_choiceIgnoreInput;
 static unsigned g_choiceMenuMask;
 static int g_choiceHooksReady;
 static int spirit_choice_context(void) {
@@ -43,7 +43,7 @@ static int spirit_choice_context(void) {
 }
 static void spirit_choice_reset(void) {
     g_choiceActive = g_choiceCursor = g_choiceConfirmed = 0;
-    g_choiceWaitNeutral = g_choiceAnalogLatched = g_choiceIgnoreInput = 0;
+    g_choiceWaitNeutral = g_choiceIgnoreInput = 0;
     g_choiceMenuMask = 0;
     g_kpChosenSpirit = 0;
     g_choiceHide();
@@ -92,7 +92,7 @@ static int spirit_choice_condition(void *context, unsigned char *obj, int option
                 return 0;
             g_choiceMenuMask = choices;
             g_choiceActive = 1;
-            g_choiceCursor = g_choiceAnalogLatched = 0;
+            g_choiceCursor = 0;
             g_choiceIgnoreInput = 1;
             g_kpChosenSpirit = 0;
         }
@@ -203,9 +203,8 @@ static void update_spirit_choice_input(void) {
             direction = -1;
         else if (buttons & 0x4u)
             direction = 1;
-        else if (!g_choiceAnalogLatched && (vertical > 40 || vertical < -40))
+        else if (vertical)
             direction = vertical > 0 ? -1 : 1;
-        g_choiceAnalogLatched = vertical > 40 || vertical < -40;
         if (direction)
             g_choiceCursor = (g_choiceCursor + direction + count + 1) % (count + 1);
         if ((buttons & 0x200u) || ((buttons & 0x100u) && g_choiceCursor == count)) {

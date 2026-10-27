@@ -30,7 +30,7 @@ class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_forcepoint_and_cape_bafomdads_use_direct_collection_flags(self):
         cape = client.LOCATION_TABLE["CC: Magic Cave Rock BafomDad"]
-        ocean = client.LOCATION_TABLE["OFP: Upper Ledge BafomDad"]
+        ocean = client.LOCATION_TABLE["OFP: Second Visit Upper Ledge BafomDad"]
         self.assertEqual(backend.retail_gamebit_id(2, 0x90A, 1), 0x750)
         context = SimpleNamespace(
             server_locations={cape.id, ocean.id}, locations_checked=set(),
@@ -257,7 +257,7 @@ class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
         items = [
             location
             for location in LOCATION_SHOP.values()
-            if SFALocationTags.MAP not in location.tags
+            if SFALocationTags.MAP not in location.tags and SFALocationTags.FOOD_SHOP not in location.tags
         ]
         for mode, enabled in (("all_items", items + maps), ("no_map", items), ("nothing", [])):
             with self.subTest(mode=mode):
@@ -277,7 +277,7 @@ class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(client._shop_masks(context), ((1 << len(enabled)) - 1, 0))
                 self.assertFalse(context.locations_checked)
                 if mode == "all_items":
-                    for index, location in enumerate(LOCATION_SHOP.values()):
+                    for index, location in enumerate(list(LOCATION_SHOP.values())[:18]):
                         context.foxhollow_state["shop_events"] |= 1 << index
                         client._capture_native_shop_checks(context)
                         sync_shop_maps(context)

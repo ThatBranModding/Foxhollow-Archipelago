@@ -7,33 +7,33 @@ class GoalOption(Choice):
 
     display_name = "Goal"
 
-    option_collect = "collect"
-    option_place = "place"
-    option_independent = "independent"
-    default = "independent"
+    option_collect = 0
+    option_place = 1
+    option_independent = 2
+    default = 2
     visibility = Visibility.none
 
 
 class SpellStoneGoal(Choice):
 
     display_name = "SpellStone Requirement"
-    option_carried = "collect"
-    option_placed = "place"
-    alias_collect = "collect"
-    alias_place = "place"
-    default = "collect"
+    option_carried = 0
+    option_placed = 1
+    alias_collect = 0
+    alias_place = 1
+    default = 0
 
 
 class SpiritGoal(Choice):
 
     display_name = "Krazoa Spirit Requirement"
-    option_carried = "collect"
-    option_released = "place"
-    alias_placed = "place"
-    alias_collect = "collect"
-    alias_place = "place"
+    option_carried = 0
+    option_released = 1
+    alias_placed = 1
+    alias_collect = 0
+    alias_place = 1
 
-    default = "collect"
+    default = 0
 
 
 class RequiredBoss(Range):
@@ -72,12 +72,12 @@ class ShopLocations(Choice):
 
     display_name = "Shop Locations"
 
-    option_all_items = "all"
-    alias_all = "all"
-    option_no_map = "no_map"
-    option_nothing = "nothing"
+    option_all_items = 0
+    alias_all = 0
+    option_no_map = 1
+    option_nothing = 2
 
-    default = "no_map"
+    default = 0
 
 
 class PlantShuffle(Toggle):
@@ -91,11 +91,11 @@ class LightfootEntrance(Choice):
 
     display_name = "LightFoot Village Entrance"
 
-    option_vanilla = "vanilla"
-    option_always_open = "always_open"
-    option_ap_item = "ap_item"
+    option_vanilla = 0
+    option_always_open = 1
+    option_ap_item = 2
 
-    default = "vanilla"
+    default = 0
 
 
 class LightfootQuests(Toggle):
@@ -182,8 +182,8 @@ Placed counts SpellStones actually placed in the Force Point Temples."""
 
 
 SpiritGoal.__doc__ = """Carried counts distinct Krazoa Spirits received. Released counts actual releases.
-Before WC2, release mode counts K2-K5 and reserves only K6 for the final visit.
-K6 ownership is required for WC2. K5 is required only by the selected spirit count."""
+The configured requirements gate the Spirit 6 release pedestal and the final boss route.
+Both Walled City visits are available with Walled City Access."""
 
 
 RequiredBoss.__doc__ = (
@@ -196,13 +196,13 @@ RequiredSpellStones.__doc__ = (
 )
 
 
-RequiredSpirits.__doc__ = """Required number of distinct Krazoa Spirits (2-6), using the selected carried or released requirement."""
+RequiredSpirits.__doc__ = """Required number of distinct Krazoa Spirits (0-5), using the selected carried or released requirement. Krazoa Spirits 2 through 6 are the five randomized spirits."""
 
 
 ShopLocations.__doc__ = """Choose which objects appear in the shop as locations.
 
 All maps are available from the start in every mode.
-all_items: All shop item and map slots award randomized checks when purchased
+all_items: All shop item, map and food-room slots award randomized checks when purchased
 no_map: Only the six normal shop item slots award randomized checks
 nothing: No shop checks; normal shop items are also obtained from the start"""
 

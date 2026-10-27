@@ -89,9 +89,16 @@ static int fire_lock_fixture_calls;
 static void fire_lock_fixture(GameObject *obj) {
     void *placement;
     memcpy(&placement, (unsigned char *)obj + 0x58, sizeof(placement));
-    CHECK(appearance_placement_bit(obj, placement, 0x1E) == -1);
-    CHECK(appearance_placement_bit(obj, placement, 0x22) == -1);
-    CHECK(!(((unsigned char *)placement)[0x1B] & 8));
+    uint32_t ident;
+    memcpy(&ident, (unsigned char *)placement + 0x14, sizeof(ident));
+    int first = ident == 0x4B291 || ident == 0x4B2B2;
+    int outer = ident == 0x4B291 || ident == 0x4C0A0;
+    int reusable = bits[first ? 0x4E9 : 0x63C] != 0;
+    CHECK(appearance_placement_bit(obj, placement, 0x1E) ==
+          (reusable ? -1 : first ? 0x123 : 0x83B));
+    CHECK(appearance_placement_bit(obj, placement, 0x22) ==
+          (bits[0x4E9] || bits[0x63C] || !outer ? -1 : 0x4EC));
+    CHECK(fire_return_lock_available(obj) == reusable);
     fire_lock_fixture_calls++;
 }
 static void test_fire_entrance_uses_a_button_after_first_placement(void) {
@@ -133,10 +140,12 @@ static void test_fire_entrance_uses_a_button_after_first_placement(void) {
             g_routingEnabled = 0;
             prepare_fire_return_lock(object, record);
             CHECK(appearance_placement_bit(object, record, 0x1E) == (index < 2 ? 0x123 : 0x83B));
+            CHECK(appearance_placement_bit(object, record, 0x22) == (index % 2 ? -1 : 0x4EC));
             g_routingEnabled = 1;
             save_data[0x20] = 0;
             prepare_fire_return_lock(object, record);
             CHECK(appearance_placement_bit(object, record, 0x1E) == (index < 2 ? 0x123 : 0x83B));
+            CHECK(appearance_placement_bit(object, record, 0x22) == (index % 2 ? -1 : 0x4EC));
             save_data[0x20] = 1;
         }
     }
@@ -249,6 +258,72 @@ static void fire_door_position(GameObject *obj, float *x, float *y, float *z) {
     } else
         get_position(obj, x, y, z);
 }
+static int fire_center_use;
+static void fire_center_update(GameObject *obj) {
+    (void)obj;
+    if (fire_center_use)
+        hook_mainSetBits(0xA85, 1);
+}
+static void test_fire_center_requires_local_second_visit_presentation(void) {
+    uint32_t (*savedGet)(int) = g_orig_mainGetBit;
+    void (*savedSet)(int, int) = g_orig_mainSetBits;
+    void (*savedUpdate)(GameObject *) = g_orig_doorLockUpdate;
+    void (*savedPosition)(GameObject *, float *, float *, float *) = g_getPlayerWorldPosition;
+    int savedMap = current_map, savedPending = pending_map, savedRouting = g_routingEnabled;
+    int oldAct = acts[4];
+    uint32_t oldBits[sizeof(bits) / sizeof(bits[0])];
+    memcpy(oldBits, bits, sizeof(bits));
+    configure_game();
+    g_orig_mainGetBit = get_bit;
+    g_orig_mainSetBits = set_bit;
+    g_orig_doorLockUpdate = fire_center_update;
+    g_getPlayerWorldPosition = fire_door_position;
+    g_routingEnabled = loaded = 1;
+    save_data[0x20] = 1;
+    current_map = pending_map = 4;
+    unsigned char object[0x160] = {0}, record[0x28] = {0};
+    void *placement = record;
+    uint32_t ident = 0x417CD;
+    memcpy(record + 0x14, &ident, sizeof(ident));
+    memcpy(object + 0x58, &placement, sizeof(placement));
+    fire_door_trigger_object = object;
+    bits[0xA85] = bits[0x63C] = 0;
+    bits[0x4E9] = bits[0x83B] = 1;
+    acts[4] = 2;
+    position_x = 110; position_y = 20; position_z = 40;
+    fire_center_use = 0;
+    for (int frame = 0; frame < 120; ++frame)
+        hook_doorLockUpdate(object);
+    CHECK(!bits[0xA85]);
+    hook_mainSetBits(0xA85, 1);
+    CHECK(!bits[0xA85]);
+    fire_center_use = 1;
+    acts[4] = 1;
+    hook_doorLockUpdate(object);
+    CHECK(!bits[0xA85]);
+    acts[4] = 2;
+    position_x = 1000;
+    hook_doorLockUpdate(object);
+    CHECK(!bits[0xA85]);
+    position_x = 110;
+    bits[0x83B] = 0;
+    hook_doorLockUpdate(object);
+    CHECK(!bits[0xA85]);
+    bits[0x83B] = 1;
+    ident = 0x4C0A0;
+    memcpy(record + 0x14, &ident, sizeof(ident));
+    hook_doorLockUpdate(object);
+    CHECK(!bits[0xA85]);
+    ident = 0x417CD;
+    memcpy(record + 0x14, &ident, sizeof(ident));
+    hook_doorLockUpdate(object);
+    CHECK(bits[0xA85] == 1 && bits[0x83B] == 1 && !bits[0x63C]);
+    CHECK(g_vfpCenterPresentationScope == 0);
+    g_orig_mainGetBit = savedGet; g_orig_mainSetBits = savedSet;
+    g_orig_doorLockUpdate = savedUpdate; g_getPlayerWorldPosition = savedPosition;
+    current_map = savedMap; pending_map = savedPending; g_routingEnabled = savedRouting;
+    acts[4] = oldAct; memcpy(bits, oldBits, sizeof(bits));
+}
 static void fire_trigger_interpreter(GameObject *obj, GameObject *target, signed char leg,
                                      int range) {
     CHECK(obj == fire_door_trigger_object && !target && range == 77);
@@ -317,7 +392,7 @@ static void test_fire_door_exterior_restores_from_either_group_state(void) {
                 CHECK(fire_exterior_groups == ((1u << 9) | 0x400006));
                 position_x = 90;
                 hook_interpretTrigger(object, 0, (signed char)-leg, 77);
-                CHECK(fire_exterior_groups == ((1u << 9) | 6));
+                CHECK(fire_exterior_groups == ((1u << 9) | 8));
                 CHECK(!memcmp(record, original, sizeof(record)));
             }
         }
@@ -342,6 +417,16 @@ static void test_fire_door_exterior_restores_from_either_group_state(void) {
     hook_interpretTrigger(object, 0, 1, 77);
     CHECK(fire_exterior_groups == 0);
     CHECK(!memcmp(record, original, sizeof(record)));
+    current_map = pending_map = 4;
+    for (int state = 0; state < 4; ++state) {
+        const uint32_t masks[] = {0x400006, 0x40000C, 6, 8};
+        fire_exterior_groups = masks[state] | (1u << 9);
+        position_x = 90;
+        for (int pass = 0; pass < 3; ++pass) {
+            hook_interpretTrigger(object, 0, 1, 77);
+            CHECK(fire_exterior_groups == ((1u << 9) | 8));
+        }
+    }
     g_SaveGame_mapGetObjGroups = savedGetGroups;
     g_SaveGame_gplaySetObjGroupStatus = savedSetGroups;
     g_orig_interpretTrigger = savedInterpret;
@@ -399,7 +484,8 @@ static void test_fire_exterior_repairs_without_doorway_callback(void) {
     }
     fire_exterior_groups = 0xC;
     check_fire_door_exterior_groups(90, 20, 40);
-    CHECK(fire_exterior_groups == 0xC);
+    CHECK(fire_exterior_groups == 8);
+    fire_exterior_groups = 0xC;
     check_fire_door_exterior_groups(110, 201, 40);
     CHECK(fire_exterior_groups == 0xC);
     check_fire_door_exterior_groups(110, 20, 553);

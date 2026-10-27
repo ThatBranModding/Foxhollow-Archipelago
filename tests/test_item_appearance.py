@@ -71,7 +71,7 @@ class ItemAppearanceTests(unittest.IsolatedAsyncioTestCase):
                 for location in LOCATION_SHOP.values()
             }
             pending = dict(appearance.pending_appearances(ctx))
-            self.assertEqual(len(pending), 18)
+            self.assertEqual(len(pending), 26)
             for command in pending.values():
                 fields = command.split()
                 self.assertEqual(int(fields[5]), 0x3A8 if player == 1 else -1)
@@ -91,7 +91,7 @@ class ItemAppearanceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(appearance.display_text("", 95), "Unknown")
 
     async def test_scouts_include_only_seed_locations_and_never_create_hints(self):
-        for mode, count in (("all_items", 18), ("no_map", 6), ("nothing", 0)):
+        for mode, count in (("all_items", 26), ("no_map", 6), ("nothing", 0)):
             multiworld = build_world(1, shop_locations=mode)
             ctx = self.context()
             ctx.server_locations = {

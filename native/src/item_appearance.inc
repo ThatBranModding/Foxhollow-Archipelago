@@ -62,10 +62,15 @@ static uint64_t g_appearanceLocalDraws, g_appearanceForeignDraws, g_appearanceDr
 static int g_appearanceLastLocation;
 static uint64_t g_appearanceFrame;
 static int g_appearanceReady;
+static int g_appearanceNearbyLocation;
+static void (*g_appearanceShowHelpText)(int16_t);
+static void (*g_orig_appearanceFrameEnd)(void);
 static ApTexture *g_archipelagoTexture;
 static unsigned char g_archipelagoPixels[128 * 128 * 4];
 static int g_archipelagoPixelsReady;
 static int (*g_appearanceFuelStateSize)(void);
+static void (*g_orig_appearanceScene)(unsigned char, signed char *);
+static void (*g_orig_appearanceShopRender)(GameObject *, int, int, int, int, signed char);
 static void (*g_orig_appearanceFuelRender)(GameObject *, int, int, int, int);
 static void (*g_orig_appearanceModel)(GameObject *, int, int, int, int, float);
 static void (*g_appearanceBuildTransform)(GameObject *, float *, int);
@@ -96,10 +101,13 @@ static unsigned char *g_appearanceShadowPass;
 static void (*g_appearanceAlphaCompare)(int, unsigned char, int, int, unsigned char);
 static void (*g_appearanceInvalidate)(void);
 static void (*g_appearanceResetStages)(void);
-static const int g_appearanceShopLocations[18] = {SFA_AP_LOCATION_TTH_STORE_ROCK_CANDY, SFA_AP_LOCATION_TTH_STORE_HI_TECH_DISPLAY_DEVICE, SFA_AP_LOCATION_TTH_STORE_TRICKY_BALL, SFA_AP_LOCATION_TTH_STORE_BAFOMDAD_HOLDER, SFA_AP_LOCATION_TTH_STORE_FIREFLY_LANTERN, SFA_AP_LOCATION_TTH_STORE_SNOWHORN_ARTIFACT, SFA_AP_LOCATION_TTH_STORE_MAP_CAPE_CLAW, SFA_AP_LOCATION_TTH_STORE_MAP_OCEAN_FORCE_POINT, SFA_AP_LOCATION_TTH_STORE_MAP_KRAZOA_PALACE, SFA_AP_LOCATION_TTH_STORE_MAP_DRAGON_ROCK, SFA_AP_LOCATION_TTH_STORE_MAP_THORNTAIL_HOLLOW, SFA_AP_LOCATION_TTH_STORE_MAP_MOON_PASS, SFA_AP_LOCATION_TTH_STORE_MAP_LIGHTFOOT_VILLAGE, SFA_AP_LOCATION_TTH_STORE_MAP_DARKICE_MINES, SFA_AP_LOCATION_TTH_STORE_MAP_CLOUDRUNNER_FORTRESS, SFA_AP_LOCATION_TTH_STORE_MAP_WALLED_CITY, SFA_AP_LOCATION_TTH_STORE_MAP_SNOWHORN_WASTES, SFA_AP_LOCATION_TTH_STORE_MAP_VOLCANO_FORCE_POINT};
-static const int g_appearanceShopText[18] = {0x52, 0xF,   0x53,  0x4B,  0x48,  0x49,
+static const int g_appearanceShopLocations[SFA_AP_SHOP_COUNT] = {200, 201, 202, 203, 204, 205, 210, 211, 212,
+                                                  213, 214, 215, 216, 217, 218, 219, 220, 221,
+                                                  417, 418, 419, 420, 421, 422, 423, 424};
+static const int g_appearanceShopText[SFA_AP_SHOP_COUNT] = {0x52, 0xF,   0x53,  0x4B,  0x48,  0x49,
                                              0x4E, 0x13D, 0x13C, 0x13B, 0x50,  0x4F,
-                                             0x55, 0x4D,  0x54,  0x51,  0x13E, 0x13F};
+                                             0x55, 0x4D,  0x54,  0x51,  0x13E, 0x13F,
+                                             0x3F, 0x40, 0x41, 0x42, 0x43, 0x45, 0x46, 0x47};
 static ApAppearance *appearance_by_location(int location) {
     for (unsigned i = 0; i < g_appearanceCount; ++i)
         if (g_appearances[i].location == location)
@@ -146,6 +154,7 @@ static int appearance_parse(const char *line, ApAppearance *entry) {
            appearance_hex(recipient, entry->recipient, sizeof(entry->recipient));
 }
 static void appearance_reset(void) {
+    g_appearanceNearbyLocation = 0;
     for (unsigned i = 0; i < g_appearanceCount; ++i)
         g_appearances[i].location = 0;
     memset(g_appearanceObjects, 0, sizeof(g_appearanceObjects));
@@ -180,6 +189,8 @@ static ApAppearance *appearance_by_gamebit(int bit) {
     GameBitDef def = table[bit];
     for (unsigned i = 0; i < g_appearanceCount; ++i) {
         ApAppearance *entry = &g_appearances[i];
+        if (entry->location >= 417 && entry->location <= 424)
+            continue;
         if (entry->bank == (def.flags >> 6) && entry->offset == def.firstBit &&
             entry->width == (def.flags & 31) + 1)
             return entry;
@@ -240,17 +251,17 @@ static void appearance_track(GameObject *obj, int kind) {
         if (!entry && kind == AP_APPEARANCE_COLLECTIBLE)
             entry = appearance_by_gamebit(appearance_placement_bit(obj, placement, 0x1C));
         if (kind == AP_APPEARANCE_FUEL_CELL && entry &&
-            (entry->location == SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_LEFT || entry->location == SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_RIGHT))
+            (entry->location == 352 || entry->location == 353))
             entry = 0;
         if (kind == AP_APPEARANCE_FUEL_CELL && runtime_map() == 0x0A) {
             unsigned char *ident = (unsigned char *)placement + 0x14;
             uint32_t id = (uint32_t)ident[0] << 24 | (uint32_t)ident[1] << 16 |
                           (uint32_t)ident[2] << 8 | ident[3];
             if (id == 0x4CDA9 || id == 0xA9CD0400)
-                entry = appearance_by_location(SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_LEFT);
+                entry = appearance_by_location(352);
             else if (id == 0x4CDAD || id == 0xADCD0400)
-                entry = appearance_by_location(SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_RIGHT);
-            else if (entry && (entry->location == SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_LEFT || entry->location == SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_RIGHT))
+                entry = appearance_by_location(353);
+            else if (entry && (entry->location == 352 || entry->location == 353))
                 entry = 0;
         }
     }
@@ -383,6 +394,67 @@ static int appearance_draw(GameObject *obj, ApAppearance *entry) {
     g_appearanceInvalidate();
     return 1;
 }
+static void appearance_shop_update(GameObject *obj) {
+    ApAppearance *entry = appearance_for_object(obj);
+    uint16_t definition;
+    memcpy(&definition, (unsigned char *)obj + 0x52, sizeof(definition));
+    if (entry && entry->location == 423 && g_appearanceReady && definition == 0x467) {
+        uint16_t stationary = 0x464;
+        memcpy((unsigned char *)obj + 0x52, &stationary, sizeof(stationary));
+        g_orig_shopItemUpdate(obj);
+        memcpy((unsigned char *)obj + 0x52, &definition, sizeof(definition));
+    } else {
+        g_orig_shopItemUpdate(obj);
+    }
+}
+static void hook_appearanceShopRender(GameObject *obj, int p2, int p3, int p4, int p5,
+                                      signed char visible) {
+    appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
+    ApAppearance *entry = appearance_for_object(obj);
+    if (entry && entry->location == 423 && g_appearanceReady)
+        return;
+    if (entry && g_appearanceReady) {
+        if (!visible || (g_appearanceShadowPass && *g_appearanceShadowPass))
+            return;
+        if (appearance_draw(obj, entry)) {
+            g_appearanceClearObjectMatrix(0);
+            if (g_appearanceUpdateHitVolumes && appearance_object_pointer(obj, 0xA8))
+                g_appearanceUpdateHitVolumes(obj);
+            return;
+        }
+    }
+    g_orig_appearanceShopRender(obj, p2, p3, p4, p5, visible);
+}
+static void hook_appearanceScene(unsigned char renderType, signed char *order) {
+    g_orig_appearanceScene(renderType, order);
+    if (renderType != 2 || !g_appearanceReady || runtime_map() != 51 ||
+        (g_appearanceShadowPass && *g_appearanceShadowPass))
+        return;
+    for (unsigned i = 0; i < AP_TRACKED_OBJECTS; ++i) {
+        ApTrackedObject *tracked = &g_appearanceObjects[i];
+        if (tracked->location != 423 || !tracked->object ||
+            g_appearanceFrame - tracked->frame > 2)
+            continue;
+        GameObject *obj = tracked->object;
+        ApAppearance *entry = appearance_for_object(obj);
+        uint16_t flags;
+        memcpy(&flags, (unsigned char *)obj + 6, sizeof(flags));
+        if (!entry || (flags & 0x4000) || !(g_shopEnabled & (1u << 24)) ||
+            ((g_shopChecked | g_shopEvents) & (1u << 24)))
+            continue;
+        unsigned char *bytes = (unsigned char *)obj;
+        unsigned char alpha = bytes[0x3B];
+        float *override = g_appearanceMatrixOverride ? *g_appearanceMatrixOverride : 0;
+        if (g_appearanceMatrixOverride)
+            *g_appearanceMatrixOverride = 0;
+        bytes[0x3B] = bytes[0x3A];
+        appearance_draw(obj, entry);
+        bytes[0x3B] = alpha;
+        if (g_appearanceMatrixOverride)
+            *g_appearanceMatrixOverride = override;
+        g_appearanceClearObjectMatrix(0);
+    }
+}
 static void hook_appearanceModel(GameObject *obj, int p2, int p3, int p4, int p5, float scale) {
     ApAppearance *entry = appearance_for_object(obj);
     if (entry && (!g_appearanceShadowPass || !*g_appearanceShadowPass) &&
@@ -411,8 +483,92 @@ static void hook_appearanceFuelRender(GameObject *obj, int p2, int p3, int p4, i
     }
     g_orig_appearanceFuelRender(obj, p2, p3, p4, p5);
 }
+static ApAppearance *appearance_nearby(float px, float py, float pz) {
+    ApAppearance *nearest = 0;
+    float best = 120.0f * 120.0f;
+    if (!g_getPlayerWorldPosition)
+        return 0;
+    for (unsigned i = 0; i < AP_TRACKED_OBJECTS; ++i) {
+        ApTrackedObject *tracked = &g_appearanceObjects[i];
+        if (!tracked->object || g_appearanceFrame - tracked->frame > 2)
+            continue;
+        GameObject *obj = tracked->object;
+        uint16_t flags;
+        memcpy(&flags, (unsigned char *)obj + 6, sizeof(flags));
+        if (flags & 0x4000)
+            continue;
+        ApAppearance *entry = appearance_for_object(obj);
+        if (!entry)
+            continue;
+        int shop = -1;
+        for (int slot = 0; slot < SFA_AP_SHOP_COUNT; ++slot)
+            if (g_appearanceShopLocations[slot] == entry->location)
+                shop = slot;
+        if (shop >= 0 && (!(g_shopEnabled & (1u << shop)) ||
+                         ((g_shopChecked | g_shopEvents) & (1u << shop))))
+            continue;
+        float x, y, z;
+        g_getPlayerWorldPosition(obj, &x, &y, &z);
+        float dx = x - px, dy = y - py, dz = z - pz;
+        float distance = dx * dx + dy * dy + dz * dz;
+        if (isfinite(distance) && fabsf(dy) <= 80.0f && distance < best) {
+            nearest = entry;
+            best = distance;
+        }
+    }
+    return nearest;
+}
+static void hook_appearanceFrameEnd(void) {
+    g_appearanceNearbyLocation = 0;
+    if (g_appearanceReady && g_appearanceShowHelpText && nav_is_safe() &&
+        !navigation_busy()) {
+        float x, y, z;
+        if (read_player_position(&x, &y, &z)) {
+            ApAppearance *nearby = appearance_nearby(x, y, z);
+            if (nearby) {
+                g_appearanceNearbyLocation = nearby->location;
+                g_appearanceShowHelpText(0x7FFE);
+            }
+        }
+    }
+    g_orig_appearanceFrameEnd();
+}
 static void *hook_appearanceText(int id) {
+    if (id == 0x7FFE) {
+        ApAppearance *entry = appearance_by_location(g_appearanceNearbyLocation);
+        ApTextDefinition *template = (ApTextDefinition *)g_orig_appearanceText(0x52);
+        static ApTextDefinition definition;
+        static char *phrases[1];
+        if (!entry || !template)
+            return 0;
+        definition = *template;
+        definition.identifier = 0x7FFE;
+        definition.count = 1;
+        phrases[0] = entry->caption;
+        definition.strings = phrases;
+        return &definition;
+    }
     ApTextDefinition *original = (ApTextDefinition *)g_orig_appearanceText(id);
+    if (original && id == 0x43A && g_worldFlightDialog) {
+        static ApTextDefinition definition;
+        static char wcQuestion[] = "Choose a Walled City visit.";
+        static char wcFirst[] = "  Walled City 1";
+        static char wcSecond[] = "  Walled City 2";
+        static char kpQuestion[] = "You meet the requirements to finish the game.";
+        static char kpQuestionNext[] = "Would you like to go straight to Krazoa Palace?";
+        static char kpYes[] = "  Krazoa Palace";
+        static char kpNo[] = "  Thorntail Hollow";
+        static char controls[] = "Press " "\xEF\xA3\xB7\x00\x02" "A" "\xEF\xA3\xB7\x00\x04" " to select, "
+                                 "\xEF\xA3\xB7\x00\x02" "B" "\xEF\xA3\xB7\x00\x04" " to go back.";
+        static char *wcPhrases[] = {wcQuestion, wcFirst, wcSecond, controls};
+        static char *kpPhrases[] = {kpQuestion, kpQuestionNext, kpYes, kpNo, controls};
+        wcFirst[0] = kpYes[0] = g_worldFlightCursor == 0 ? '>' : ' ';
+        wcSecond[0] = kpNo[0] = g_worldFlightCursor == 1 ? '>' : ' ';
+        definition = *original;
+        definition.count = g_worldFlightDialog == 1 ? 4 : 5;
+        definition.strings = g_worldFlightDialog == 1 ? wcPhrases : kpPhrases;
+        return &definition;
+    }
     if (original && id == 0x43A && dim_return_confirmation_active()) {
         static ApTextDefinition definition;
         static char question[] = "Teleport to the start of Darkice Mines?";
@@ -426,7 +582,7 @@ static void *hook_appearanceText(int id) {
     }
     if (!original || runtime_map() != 51 || !g_shopPolicyKnown)
         return original;
-    for (unsigned i = 0; i < 18; ++i) {
+    for (unsigned i = 0; i < SFA_AP_SHOP_COUNT; ++i) {
         if (g_appearanceShopText[i] != id || !(g_shopEnabled & (1u << i)))
             continue;
         ApAppearance *entry = appearance_by_location(g_appearanceShopLocations[i]);
@@ -488,6 +644,7 @@ static void appearance_install(FhMod *mod, const FhModHost *host) {
     } while (0)
     AP_APPEARANCE_SYMBOL(g_appearanceFuelStateSize, "FuelCell_getExtraSize");
     AP_APPEARANCE_SYMBOL(g_appearanceTextureAlloc, "textureAlloc");
+    AP_APPEARANCE_SYMBOL(g_appearanceShowHelpText, "showHelpText");
     AP_APPEARANCE_SYMBOL(g_appearanceTextureLoad, "textureLoadAsset");
     AP_APPEARANCE_SYMBOL(g_appearanceTextureFree, "textureFree");
     AP_APPEARANCE_SYMBOL(g_appearanceMemoryFree, "mm_free_");
@@ -514,6 +671,22 @@ static void appearance_install(FhMod *mod, const FhModHost *host) {
 #undef AP_APPEARANCE_SYMBOL
     install_trace_hook("objRenderModelAndHitVolumes", (void *)hook_appearanceModel,
                        (void **)&g_orig_appearanceModel);
+    install_trace_hook("GameUI_frameEnd", (void *)hook_appearanceFrameEnd,
+                       (void **)&g_orig_appearanceFrameEnd);
+    if (!g_orig_appearanceFrameEnd)
+        logi("Nearby item identification could not hook GameUI_frameEnd.");
+    install_trace_hook("renderSceneGeometry", (void *)hook_appearanceScene,
+                       (void **)&g_orig_appearanceScene);
+    if (!g_orig_appearanceScene) {
+        g_appearanceReady = 0;
+        logi("Item appearances could not hook renderSceneGeometry.");
+    }
+    install_trace_hook("shopitem_render", (void *)hook_appearanceShopRender,
+                       (void **)&g_orig_appearanceShopRender);
+    if (!g_orig_appearanceShopRender) {
+        g_appearanceReady = 0;
+        logi("Item appearances could not hook shopitem_render.");
+    }
     install_trace_hook("FuelCell_render", (void *)hook_appearanceFuelRender,
                        (void **)&g_orig_appearanceFuelRender);
     if (!g_orig_appearanceFuelRender) {

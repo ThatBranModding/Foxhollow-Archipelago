@@ -1,3 +1,7 @@
+static int forcepoint_resident_reloads;
+static void forcepoint_reload_fixture(void) {
+    ++forcepoint_resident_reloads;
+}
 static int forcepoint_load_fixture(int map) {
     CHECK(acts[map] == 2);
     return map;
@@ -11,6 +15,7 @@ static void test_forcepoint_acts(void) {
     int (*savedSequence)(void) = g_getCurSeqNo;
     int (*savedLoad)(int) = g_orig_loadMapAndParent;
     void (*savedGroups)(int, int, int) = g_SaveGame_gplaySetObjGroupStatus;
+    void (*savedReload)(void) = g_mapReload;
     unsigned char savedCharacter = save_data[0x20];
     unsigned char savedActs[sizeof(acts)];
     uint32_t savedBits[sizeof(bits) / sizeof(bits[0])];
@@ -26,6 +31,7 @@ static void test_forcepoint_acts(void) {
     g_orig_mainGetBit = get_bit;
     g_orig_warpToMap = warp;
     g_orig_loadMapAndParent = load_map;
+    g_mapReload = forcepoint_reload_fixture;
     g_routingEnabled = 1;
     g_forcepointRecoveryPending = 0;
     g_forcepointLoadedPlacements = 0;
@@ -110,6 +116,26 @@ static void test_forcepoint_acts(void) {
     process_forcepoint_acts();
     CHECK(acts[4] == 2);
     g_forcepointExitTemple = g_forcepointExitDestination = -1;
+    const int fireExitOrigins[] = {4, 0x46};
+    forcepoint_resident_reloads = 0;
+    for (int index = 0; index < 2; ++index) {
+        current_map = pending_map = fireExitOrigins[index];
+        tab_map = 4;
+        acts[4] = 1;
+        bits[0x4E9] = bits[0x83B] = 1;
+        bits[0x63C] = 0;
+        hook_warpToMap(0x7C, 0);
+        CHECK(g_forcepointExitTemple == 4 && g_forcepointExitDestination == 4);
+        load_flag = 1;
+        process_forcepoint_acts();
+        CHECK(acts[4] == 1);
+        current_map = pending_map = 4;
+        load_flag = 0;
+        process_forcepoint_acts();
+        CHECK(acts[4] == 2 && g_forcepointExitTemple == -1);
+        CHECK(forcepoint_resident_reloads == index + 1);
+        CHECK(bits[0x4E9] == 1 && bits[0x63C] == 0 && bits[0x83B] == 1);
+    }
     memcpy(acts, savedActs, sizeof(acts));
     memcpy(bits, savedBits, sizeof(bits));
     g_progressEvents = savedEvents;
@@ -118,6 +144,7 @@ static void test_forcepoint_acts(void) {
     g_getCurSeqNo = savedSequence;
     g_orig_loadMapAndParent = savedLoad;
     g_SaveGame_gplaySetObjGroupStatus = savedGroups;
+    g_mapReload = savedReload;
     save_data[0x20] = savedCharacter;
     g_routingEnabled = savedRouting;
     current_map = savedMap;
@@ -181,8 +208,25 @@ static void test_forcepoint_save_load_without_entry_hook(void) {
     current_map = pending_map = 4;
     acts[4] = 1;
     bits[0x4E9] = 0;
+    bits[0x63C] = 0;
+    bits[0x123] = bits[0x83B] = bits[0x503] = bits[0x504] = 1;
+    acts[4] = 2;
+    prepare_map_entry(4);
+    CHECK(acts[4] == 1);
+    acts[4] = 2;
+    g_forcepointRecoveryPending = 0;
+    g_routingEnabled = 0;
+    process_forcepoint_acts();
+    CHECK(acts[4] == 2);
+    g_routingEnabled = 1;
+    test_sequence = 1;
+    process_forcepoint_acts();
+    CHECK(acts[4] == 2);
+    test_sequence = 0;
     process_forcepoint_acts();
     CHECK(acts[4] == 1);
+    CHECK(bits[0x123] && bits[0x83B] && bits[0x503] && bits[0x504]);
+    CHECK(!bits[0x4E9] && !bits[0x63C]);
     bits[0x4E9] = 1;
     process_forcepoint_acts();
     CHECK(acts[4] == 1);

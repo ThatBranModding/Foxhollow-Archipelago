@@ -385,13 +385,13 @@ PICKUP_LOCATIONS = (
     "DIM: Shackle Key Chest",
     "DIM: Silver Key Chest",
     "DIM: Gold Key Chest",
-    "WC: Collect Sun Stone",
-    "WC: Collect Moon Stone",
+    "WC2: Collect Sun Stone",
+    "WC2: Collect Moon Stone",
     "DIM: Enemy Gate Cog Chest",
     "DIM: Hut Cog Chest",
     "DIM: Ice Cog Chest",
-    "WC: Gold Tooth Chest",
-    "WC: Silver Tooth Chest",
+    "WC1: Gold Tooth Chest",
+    "WC1: Silver Tooth Chest",
     "SHW: Behind Strength Shrine Gate Fuel Cell Left",
     "SHW: Behind Strength Shrine Gate Fuel Cell Right",
 )
@@ -399,7 +399,7 @@ TRIAL_LOCATIONS = (
     "MMP: Test of Combat",
     "LFV: Test of Fear",
     "SHW: Test of Strength",
-    "WC: Test of Knowledge",
+    "WC2: Test of Knowledge",
     "KP: Obtain Spirit 6",
 )
 
@@ -519,14 +519,14 @@ def _restore_pending_checks(ctx):
 GAMEPLAY_LOCATIONS = (
     "DIM: Defeat Boss Galdon",
     "CRF: Defeat Boss SharpClaw Race",
-    "WC: Defeat Boss RedEye King",
+    "WC1: Defeat Boss RedEye King",
     "DR: Defeat Boss Drakor",
     "VFP: Insert Fire SpellStone 1",
     "OFP: Insert Water SpellStone 1",
     "VFP: Insert Fire SpellStone 2",
     "OFP: Insert Water SpellStone 2",
     *(f"KP: Release Spirit {number}" for number in range(2, 7)),
-    "WC: Test of Knowledge",
+    "WC2: Test of Knowledge",
     "KP: Obtain Spirit 6",
 )
 
@@ -565,7 +565,7 @@ def _capture_native_events(ctx):
         if events & 1 << index and location.id in ctx.server_locations:
             ctx.locations_checked.add(location.id)
     for flag, name in (
-        ("boss_redeye", "WC: Defeat Boss RedEye King"),
+        ("boss_redeye", "WC1: Defeat Boss RedEye King"),
         ("boss_drakor", "DR: Defeat Boss Drakor"),
     ):
         location = LOCATION_TABLE[name]
@@ -676,9 +676,9 @@ def _sync_native_spirit_policy(ctx: SFAContext) -> None:
         if release is not None and release.id in _gameplay_checks(ctx):
             released_mask |= 1 << n
     ctx._fh_owned_spirits_mask = owned_mask
-    k5_test = LOCATION_ANY.get("WC: Test of Knowledge")
+    k5_test = LOCATION_ANY.get("WC2: Test of Knowledge")
     k5_ready = bool(k5_test and k5_test.id in _gameplay_checks(ctx))
-    k6_ready = k5_ready and _goal_requirements_met(ctx, releasing_final_spirit=True)
+    k6_ready = _goal_requirements_met(ctx, releasing_final_spirit=True)
     native_state = getattr(ctx, "foxhollow_state", {})
     current_map = fhb.current_map()
     current_act = int(native_state.get("map_act", -1))
@@ -722,7 +722,7 @@ def _sync_spirit_inventory(ctx: SFAContext, item: SFAItemData) -> None:
                 return
             carried = False
     if item.name == "Krazoa Spirit 5":
-        k5_test = LOCATION_ANY.get("WC: Test of Knowledge")
+        k5_test = LOCATION_ANY.get("WC2: Test of Knowledge")
         k5_obtained = (
             k5_test is not None and k5_test.id in ctx.checked_locations | ctx.locations_checked
         )
@@ -748,7 +748,7 @@ def _should_defer_spirit_injection(ctx: SFAContext, item: SFAItemData | None) ->
         "Krazoa Spirit 2": (COMBAT_SHRINE_ID, "MMP: Test of Combat"),
         "Krazoa Spirit 3": (FEAR_SHRINE_ID, "LFV: Test of Fear"),
         "Krazoa Spirit 4": (STRENGTH_SHRINE_ID, "SHW: Test of Strength"),
-        "Krazoa Spirit 5": (KNOWLEDGE_SHRINE_ID, "WC: Test of Knowledge"),
+        "Krazoa Spirit 5": (KNOWLEDGE_SHRINE_ID, "WC2: Test of Knowledge"),
     }
     entry = shrine_tests.get(item.name)
     if entry is None:
@@ -1053,7 +1053,7 @@ async def locations_watcher(ctx):
     if not fhb.enabled() and ctx.stored_map == STRENGTH_SHRINE_ID:
         _check_location_flag(ctx, LOCATION_ANY["SHW: Test of Strength"])
     if not fhb.enabled() and ctx.stored_map == KNOWLEDGE_SHRINE_ID:
-        _check_location_flag(ctx, LOCATION_ANY["WC: Test of Knowledge"])
+        _check_location_flag(ctx, LOCATION_ANY["WC2: Test of Knowledge"])
     if not fhb.enabled() and "DIM_SHACKLE_CHEST" in ctx.hooks.list_active_zones:
         _check_location_flag(ctx, LOCATION_ANY["DIM: Shackle Key Chest"])
     if not fhb.enabled() and "DIM_SILVER_KEY" in ctx.hooks.list_active_zones:
@@ -1277,7 +1277,7 @@ async def runtime_boss_watcher(ctx: SFAContext) -> None:
     native = getattr(ctx, "foxhollow_state", {})
     new_checks = list(_gameplay_checks(ctx) - previous_checks)
     for field, name in (
-        ("boss_redeye", "WC: Defeat Boss RedEye King"),
+        ("boss_redeye", "WC1: Defeat Boss RedEye King"),
         ("boss_drakor", "DR: Defeat Boss Drakor"),
     ):
         if native.get(field):
@@ -1295,6 +1295,9 @@ async def runtime_boss_watcher(ctx: SFAContext) -> None:
 def _goal_requirements_met(
     ctx: SFAContext, opening_endgame: bool = False, releasing_final_spirit: bool = False
 ) -> bool:
+    options = getattr(ctx, "options", None)
+    if not options or not {"required_spellstones", "required_spirits"}.issubset(options):
+        return False
     spellstone_mode, spirit_mode = resolve_goal_modes(ctx.options)
     if spellstone_mode == "collect":
         spellstone_count = sum(
@@ -1360,7 +1363,7 @@ def _check_victory(ctx: SFAContext) -> bool:
 
 
 def _sync_native_endgame_policy(ctx: SFAContext) -> None:
-    ready = _goal_requirements_met(ctx, opening_endgame=True)
+    ready = _goal_requirements_met(ctx, releasing_final_spirit=True)
     if getattr(ctx, "_fh_endgame_policy", None) != ready:
         ctx._fh_endgame_policy = ready
         FOXHOLLOW_DEBUG_COMMANDS.put_nowait(f"sync_endgame {int(ready)}")
@@ -1538,6 +1541,9 @@ async def foxhollow_sync_task(ctx: SFAContext) -> None:
                 raise ConnectionError(
                     f"Native bridge lacks required capabilities: {', '.join(missing)}"
                 )
+            if any(location.id in ctx.server_locations for location in LOCATION_SHOP.values()
+                   if SFALocationTags.FOOD_SHOP in location.tags) and cap.get("shop_count", 0) < 26:
+                raise ConnectionError("Food-room checks require native mod 0.0.160 or newer")
             logger.debug("Foxhollow game APIs: %s", cap)
             if ctx.awaiting_rom:
                 await ctx.server_auth()
@@ -1659,7 +1665,7 @@ async def foxhollow_sync_task(ctx: SFAContext) -> None:
                         boss_names = (
                             "DIM: Defeat Boss Galdon",
                             "CRF: Defeat Boss SharpClaw Race",
-                            "WC: Defeat Boss RedEye King",
+                            "WC1: Defeat Boss RedEye King",
                             "DR: Defeat Boss Drakor",
                         )
                         bosses = sum(

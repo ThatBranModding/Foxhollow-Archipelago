@@ -56,7 +56,7 @@ Item appearances share the renderer with Play as Krystal and use the current map
 
 # Force Point Temple act progression
 
-After the post-placement exit teleport arrives outside a Force Point Temple, placing its first SpellStone prepares act 2 for the next visit. Fire and Ocean use the same rule without changing the act during placement or awarding the second placement. Re-entering also repairs older saves left in act 1 after their first placement.
+After the post-placement exit teleport arrives outside a Force Point Temple, placing its first SpellStone prepares act 2 for the next visit. VFP handles its return teleport into its own exterior map and refreshes the act-specific objects there, so holding both Fire SpellStones supports immediate consecutive visits. Fire and Ocean use the same rule without changing the act during placement or awarding the second placement. Re-entering also repairs older saves left in act 1 after their first placement.
 
 Force Point recovery also handles loading a save directly at the temple entrance, including when the AP client connects after the area has loaded. Previously completed first placements prepare act 2 and refresh the native entrance objects.
 
@@ -76,7 +76,7 @@ Cape Claw water height stays at its pre-check state until the waterfall Fire Gem
 
 After the first Fire SpellStone placement, the Volcano Force Point entrance uses the standard A interaction without consuming another stone. Ocean Force Point reuses its original automatic entrance after the first Water SpellStone placement. Revisits keep the first interior act until the second SpellStone is held; completed second placements retain access to act 2.
 
-The reusable Volcano Force Point entrance displays the A-button marker after the first Fire SpellStone placement, matching its interaction. First-entry SpellStone markers are retained.
+Each Volcano Force Point entrance displays the A-button marker only after its matching Fire SpellStone placement. The second-visit entrance retains its Fire SpellStone 2 interaction until that stone is placed, while the first placement removes the completed orb-lock requirement from both entrance variants. The second-visit center pedestal accepts activation only through its nearby act-2 interaction while Fire SpellStone 2 is held; unrelated writes cannot pre-arm its cutscene. Crossing the doorway restores the interior or exterior object groups directly, including the interior group containing the second-visit fuel cells, instead of relying on repeatable toggles. Before either Fire SpellStone placement, VFP restores act 1 so the entrance orb-lock sequences can run even when both stones are already owned. Existing orb hits are retained. First entry still requires the original lock-completion flag and the matching carried stone.
 
 Crossing the Volcano Force Point doorway explicitly restores the exterior object group on the outside and unloads it on the inside, independent of its previous saved or streamed state.
 
@@ -106,7 +106,7 @@ Native 0.0.138 replaces the DIM return rings with a solid, textured pad copied f
 
 Native 0.0.139 fixes the DIM pad’s compatibility with Play As Krystal’s asset-loader hook. Confirming the pad now places the player beside the DIM Arwing without its landing cutscene. The post-Galdon return and other Arwing arrivals retain their existing behaviour.
 
-Native 0.0.145 matches Bafomdad appearances against collection and activation flags, including the Dragon Rock crate checks. Existing check IDs are unchanged. OFP: Upper Ledge BafomDad uses its collection flag and the same item appearance system.
+Native 0.0.145 matches Bafomdad appearances against collection and activation flags, including the Dragon Rock crate checks. Existing check IDs are unchanged. OFP: Second Visit Upper Ledge BafomDad uses its collection flag and the same item appearance system.
 
 APWorld 0.2.23 generates four HP Upgrades, increasing the normal three-heart start to seven hearts when all four are received. Existing generated seeds keep their original item pools.
 
@@ -114,4 +114,37 @@ Native 0.0.146 moves the DIM cage return pad 20 units away from the wall and eig
 
 Native 0.0.148 lowers the pad's floating native A marker to 35 units above the interaction origin. Its complete pose is applied after target feedback and before rendering, preserving the normal spin. The return has no departure or arrival animation and lands directly beside the DIM Arwing after confirmation. The source KP pad, teleport IDs and APWorld 0.2.23 are unchanged.
 
-Native 0.0.149 / APWorld 0.3.0 introduces ID layout 2. Location IDs follow first-visit area order in permanent 1,000-ID blocks, keeping all later visits in the same area. Each block reserves 100-ID groups for main checks, other checks/shop, Fuel Cells, Bafomdads, wells and future crate/tree/rock/plant sanities. Item categories follow all area blocks at 14000â€“14999. See ID-LAYOUT.md and audit/*.csv for the full initial allocation and old-to-new IDs. KP's dark-room Bafomdad is labelled as a crate check. Existing gamebits, access rules, item quantities and YAML options are preserved. Existing seeds require their older client/native release; the new client rejects legacy slot layouts and requires a matching native handshake. No local installation is updated by this audit pass.
+Native 0.0.150 fixes left-stick navigation in the WarpStone Krazoa spirit chooser. The game supplies processed menu direction events (-1, 0 or +1); the chooser now uses those events directly, retaining the game's dead zone and repeat timing alongside D-pad controls. The on-screen hint names both input methods. Existing item/location IDs, APWorld 0.2.23 and seed logic are unchanged.
+
+
+# Walled City visits and final Palace flight
+
+Native 0.0.158 / APWorld 0.2.25 makes both Walled City visits available with Walled City Access. Selecting Walled City on the world map opens a native destination list. Left stick or D-pad changes the highlighted visit, A selects it and continues to the normal briefing, and B returns to the world map. Each visit retains its own local check requirements.
+
+The Sun Stone check requires Ground Quake, Portal Device, Fire Blaster, Freeze Blast, Hi-Tech Display Device and two Progressive Tricky items. The Moon Stone check requires Ground Quake, Portal Device, Fire Blaster and Hi-Tech Display Device. Neither requires central-temple access. The full Krazoa Spirit 5 Test of Knowledge check requires Walled City Access, Sun Stone, Moon Stone, two Progressive Tricky items, Freeze Blast and Fire Blaster. It has no final-goal or Spirit 6 prerequisite.
+
+When the configured SpellStone and Krazoa Spirit goals are met and Spirit 6 is owned, selecting Dinosaur Planet offers Krazoa Palace or Thorntail Hollow in the same native destination-list style. A selects the highlighted destination; B returns to the world map. Both choices retain the normal Dinosaur Planet flight. Palace arrives in act 6; Thorntail Hollow retains its normal arrival even when Spirit 6 is owned.
+
+The Spirit 6 release pedestal itself remains disabled until the configured goals are met, including an early act-6 arrival after Shrine 6. Reconnecting or obtaining the final required item enables it without requiring another Test of Knowledge completion. For a release-mode Spirit goal, the final release supplies the final required spirit. Existing generated seeds retain their generated access rules; the new logic applies to newly generated seeds. Item and location IDs are unchanged.
+
+
+Native 0.0.159 / APWorld 0.2.26 labels act-specific Walled City checks WC1 or WC2. The two tooth checks and RedEye King use WC1; Sun/Moon collection and placement and Test of Knowledge use WC2. Super Ground Quake and all four Bafomdads keep WC because they are shared. All location IDs and access rules are unchanged.
+
+Each Walled City arrival clears pending Ground Quake button requests and their temporary puzzle-running flags before the native controller reads them. A button hit in act 2 cannot start an act-1 tooth timer after changing visits. Completed tooth puzzles, collected checks and ordinary button presses during the current visit are preserved.
+
+
+# Rescue, power and chamber checks
+
+Native 0.0.160 / APWorld 0.2.27 adds DR: Free EarthWalker, DR: Free HighTop, DR: Free CloudRunner, CRF: Reactivate Wind Lifts and WC1: Open Central Chamber. These use the saved rescue, restored-power and completed-beacon flags rather than conversation, button or animation latches. Earlier progress is recognised when a seed contains the checks. Existing location IDs are unchanged. New checks require a newly generated seed.
+
+EarthWalker freeing requires Dragon Rock Access and the Staff. HighTop additionally requires Fire Blaster and Staff Booster. CloudRunner additionally requires Freeze Blast and two Progressive Tricky items. Restoring the fortress wind lifts requires CloudRunner Fortress Access, the Power Key, SharpClaw Disguise, three Progressive Light Gems and the Staff. Opening the WC1 central chamber requires Walled City Access, Ground Quake and two Progressive Tricky items.
+
+# Optional food-room shop checks
+
+Shop Locations: All Items includes eight one-time food-room shop slots: Dumbledang Pod, Dumbledang Pods (4), PukPuk Egg, PukPuk Eggs (7), Bomb Spore, GrubTub Fungus, FireFly and Fuel Cell. Each purchase charges its negotiated price, gives its randomized check reward and sells out. The food's original healing or consumable reward is suppressed. The No Map and Nothing shop modes retain normal repeatable food purchases. The unused Moon Seed shop row is not added.
+
+Food stock uses the existing scouted-reward appearance system: local rewards show their native item icons and foreign rewards show the Archipelago emblem, with the recipient shown in its description. The first eighteen shop slots keep their original ordering and masks; older seeds retain their existing stock and check IDs. Native mod 0.0.160 or newer is required for seeds with food-room checks.
+
+Native 0.0.161 / APWorld 0.2.28 includes the food-room slots under Shop Locations: All Items. The separate food-room toggle is removed. When approaching a loaded randomized item, the native PDA help display identifies the nearest reward within range, including its recipient. Hidden, purchased and unloaded item displays are excluded. Menus and cutscenes retain their normal UI.
+
+Native 0.0.162 / APWorld 0.2.29 uses standard numeric choice definitions throughout the SFA options. Shop Locations defaults to All Items in both Options Creator and exported YAML. Existing named YAML choices and saved seed options retain their meanings. Spirit-count help states the actual 0-5 range, and endgame help describes the Spirit 6 pedestal gate rather than an obsolete WC2 gate.

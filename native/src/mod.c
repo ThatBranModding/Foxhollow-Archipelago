@@ -2,7 +2,6 @@
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 #include "ap_chat.h"
-#include "ap_location_ids.h"
 #include "ap_spirit_menu.h"
 #include "foxhollow_mod_api.h"
 #ifndef SFA_AP_LISTEN_PORT
@@ -45,6 +44,7 @@ enum ApAppearanceKind {
 };
 static void appearance_track(GameObject *, int);
 static int appearance_shop_ready(GameObject *);
+static void appearance_shop_update(GameObject *);
 static void appearance_reset(void);
 static void dim_return_shutdown(void);
 static int dim_return_prompt_available(void);
@@ -76,7 +76,12 @@ static int g_redeyeDefeated = 0, g_drakorDefeated = 0, g_androssDefeated = 0;
 static unsigned g_progressEvents;
 static int g_forcepointExitTemple = -1, g_forcepointExitDestination = -1;
 static int g_forcepointRecoveryPending = 1, g_forcepointLoadedPlacements = -1;
+static int g_vfpCenterPresentationScope;
+static int vfp_center_presentation_allowed(GameObject *);
 static int g_planetFlightArrivalScope;
+static int g_worldFlightDialog, g_wcVisitAct, g_dpShortcutRequested;
+static int wc_visit_act(void);
+static void world_flight_reset(void);
 static const int g_progressBits[13] = {0x311, 0xBC3, 0x564, 0x7AE, 0x4E9, 0x5F3, 0x63C,
                                        0x5F4, 0x29A, 0x8A0, 0xC70, 0xCB5, 0xCB7};
 static int g_refreshActs[120];
@@ -254,11 +259,14 @@ static void prepare_fire_return_lock(GameObject *obj, void *placement) {
     int inner = ident == 0x4B2B2 || ident == 0x4C0A1;
     if (!outer && !inner)
         return;
+    int placedBit = ident == 0x4B291 || ident == 0x4B2B2 ? 0x4E9 : 0x63C;
     int reusable = g_routingEnabled && ap_player_is_fox() && g_orig_mainGetBit &&
-                   (g_orig_mainGetBit(0x4E9) || g_orig_mainGetBit(0x63C));
+                   g_orig_mainGetBit(placedBit);
     unsigned char *data = placement;
     int trigger = reusable ? 0xFFFF : (ident == 0x4B291 || ident == 0x4B2B2 ? 0x123 : 0x83B);
-    int required = reusable || inner ? 0xFFFF : 0x4EC;
+    int entered = g_routingEnabled && ap_player_is_fox() && g_orig_mainGetBit &&
+                  (g_orig_mainGetBit(0x4E9) || g_orig_mainGetBit(0x63C));
+    int required = entered || inner ? 0xFFFF : 0x4EC;
     uint16_t objectFlags = 0;
     if (obj)
         memcpy(&objectFlags, (unsigned char *)obj + 6, sizeof(objectFlags));
@@ -283,7 +291,11 @@ static int fire_return_lock_available(GameObject *obj) {
     memcpy(&placement, (unsigned char *)obj + 0x58, sizeof(placement));
     if (placement)
         memcpy(&ident, (unsigned char *)placement + 0x14, sizeof(ident));
-    return ident == 0x4B291 || ident == 0x4B2B2 || ident == 0x4C0A0 || ident == 0x4C0A1;
+    if (ident == 0x4B291 || ident == 0x4B2B2)
+        return g_orig_mainGetBit(0x4E9) != 0;
+    if (ident == 0x4C0A0 || ident == 0x4C0A1)
+        return g_orig_mainGetBit(0x63C) != 0;
+    return 0;
 }
 static void hook_doorLockInit(GameObject *obj, void *placement) {
     prepare_fire_return_lock(obj, placement);
@@ -294,7 +306,14 @@ static void hook_doorLockUpdate(GameObject *obj) {
     if (obj)
         memcpy(&placement, (unsigned char *)obj + 0x58, sizeof(placement));
     prepare_fire_return_lock(obj, placement);
+    uint32_t ident = 0;
+    if (placement)
+        memcpy(&ident, (unsigned char *)placement + 0x14, sizeof(ident));
+    int previousScope = g_vfpCenterPresentationScope;
+    if (ident == 0x417CD && vfp_center_presentation_allowed(obj))
+        g_vfpCenterPresentationScope = 1;
     g_orig_doorLockUpdate(obj);
+    g_vfpCenterPresentationScope = previousScope;
 }
 static GameObject *g_tthSnowhornLever;
 static int g_tthLeverInteraction;
@@ -406,24 +425,28 @@ static void (*g_orig_shopBeamUpdate)(GameObject *);
 static void hook_shopItemUpdate(GameObject *obj) {
     if (g_shopPolicyKnown && appearance_shop_ready(obj)) {
         appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
-        g_orig_shopItemUpdate(obj);
+        appearance_shop_update(obj);
     }
 }
 static void hook_shopBeamUpdate(GameObject *obj) {
     if (g_shopPolicyKnown)
         g_orig_shopBeamUpdate(obj);
 }
+enum { SFA_AP_SHOP_COUNT = 26, SFA_AP_SHOP_LEGACY_COUNT = 18 };
+static int shop_charge_food(int price);
 static const int g_shopRows[] = {25, 27, 20, 23, 21, 22, 41, 49, 48,
-                                 47, 42, 43, 46, 40, 45, 44, 50, 51};
+                                 47, 42, 43, 46, 40, 45, 44, 50, 51,
+                                 0, 1, 2, 3, 4, 6, 7, 8};
 static int shop_index(int row) {
-    for (int i = 0; i < 18; ++i)
+    for (int i = 0; i < SFA_AP_SHOP_COUNT; ++i)
         if (g_shopRows[i] == row)
             return i;
     return -1;
 }
 static int hook_shopIsItemBought(GameObject *obj, int row) {
     int index = shop_index(row);
-    if (g_shopPolicyKnown && index >= 0)
+    if (g_shopPolicyKnown && index >= 0 &&
+        (index < SFA_AP_SHOP_LEGACY_COUNT || (g_shopEnabled & (1u << index))))
         return !(g_shopEnabled & (1u << index)) || (((g_shopChecked | g_shopEvents) >> index) & 1u);
     return g_orig_shopIsItemBought(obj, row);
 }
@@ -433,7 +456,12 @@ static void hook_shopBuyItem(GameObject *obj, int price) {
     if (g_shopPolicyKnown && (g_shopEnabled & mask)) {
         if ((g_shopChecked | g_shopEvents) & mask)
             return;
-        g_orig_shopBuyItem(obj, price);
+        if (index >= SFA_AP_SHOP_LEGACY_COUNT) {
+            if (!shop_charge_food(price))
+                return;
+        } else {
+            g_orig_shopBuyItem(obj, price);
+        }
         g_shopEvents |= mask;
     } else
         g_orig_shopBuyItem(obj, price);
@@ -610,6 +638,8 @@ static uint32_t hook_mainGetBit(int bit) {
     }
     if (map == 0 || map == 0x3F || !ap_player_is_fox())
         return g_orig_mainGetBit(bit);
+    if (bit == 0x186 && map != 0x0D)
+        return 0;
     if (g_k2ReleasePromptScope && bit == 0x1FC)
         return ap_spirit_available(0);
     if (bit == 0xF44 && map == 0x0B && g_routingEnabled && ap_player_is_fox())
@@ -633,8 +663,6 @@ static uint32_t hook_mainGetBit(int bit) {
         (bit == g_spiritBits[pad] || bit == g_trialReleased[pad] || bit == g_trialReturnReady[pad]))
         return g_trialPolicyKnown ? ((g_trialChecked | g_trialEvents) >> pad) & 1u : 0;
     if (g_spiritPolicyKnown && bit == 0xBA8)
-        return 0;
-    if (g_spiritPolicyKnown && bit == 0x235 && !g_k5GateOpen)
         return 0;
     int trial = spirit_index(bit);
     if (g_trialPolicyKnown && trial >= 0 && runtime_map() == g_trialMaps[trial])
@@ -675,7 +703,15 @@ static uint32_t hook_mainGetBit(int bit) {
     }
     return g_orig_mainGetBit(bit);
 }
+static void reset_wc_pending_buttons(void) {
+    if (!g_routingEnabled || !ap_player_is_fox() || !g_orig_mainSetBits)
+        return;
+    static const int pending[] = {0x7ED, 0x7EE, 0x7EF, 0x7F0, 0xEDC, 0xEDD, 0xBA6};
+    for (unsigned i = 0; i < sizeof(pending) / sizeof(pending[0]); ++i)
+        g_orig_mainSetBits(pending[i], 0);
+}
 static void hook_wcLevelContInit(GameObject *obj) {
+    reset_wc_pending_buttons();
     ++g_wcControllerScope;
     g_orig_wcLevelContInit(obj);
     --g_wcControllerScope;
@@ -1087,6 +1123,8 @@ static void hook_mainSetBits(int bit, int value) {
         g_orig_mainSetBits(bit, value);
         return;
     }
+    if (bit == 0xA85 && value && g_routingEnabled && !g_vfpCenterPresentationScope)
+        return;
     if (forcepoint_fire_gate_unlocked(bit))
         value = 0;
     if (!value && forcepoint_gate_stays_open(bit))
@@ -1103,12 +1141,10 @@ static void hook_mainSetBits(int bit, int value) {
         value = (int)g_orig_mainGetBit(bit);
     if (value && (bit == 0x35F || bit == 0x1FB || bit == 0x1F0) && dim_bike_return_ready())
         value = 0;
-    if (g_spiritPolicyKnown && bit == 0xCB7 && value && !kp_final_release_ready())
+    if (bit == 0xCB7 && value && !kp_final_release_ready())
         return;
     if (g_spiritPolicyKnown && bit == 0xBA8)
         value = 0;
-    if (g_spiritPolicyKnown && bit == 0x235 && value && !g_k5GateOpen)
-        return;
     int trial = spirit_index(bit);
     if (g_trialPolicyKnown && trial >= 0 && value == 1 &&
         (runtime_map() == g_trialMaps[trial] || (trial == 4 && runtime_map() == 0x0B)))
@@ -1449,17 +1485,12 @@ static unsigned int g_ownedSpirits = 0, g_releasedSpirits = 0;
 static int kp_release_wind_ready(int map) {
     return map == 0x0B && g_routingEnabled && g_spiritPolicyKnown;
 }
-static int wc2_test_complete(void) {
-    return (g_progressEvents & (1u << 13)) || (g_orig_mainGetBit && g_orig_mainGetBit(0xC92)) ||
-           (g_spiritPolicyKnown && g_k5Ready) ||
-           (g_trialPolicyKnown && ((g_trialChecked | g_trialEvents) & (1u << 3)));
-}
 static int kp_final_release_ready(void) {
     return g_spiritPolicyKnown && g_endgamePolicyKnown && g_endgameReady && g_k6Ready &&
-           (g_ownedSpirits & (1u << 6)) && wc2_test_complete();
+           (g_ownedSpirits & (1u << 6));
 }
 static int kp_final_flight_ready(void) {
-    return g_spiritPolicyKnown && (g_ownedSpirits & (1u << 6)) && wc2_test_complete();
+    return g_spiritPolicyKnown && (g_ownedSpirits & (1u << 6));
 }
 static void kp_diagnostic(const char *message) {
     char path[1024];
@@ -1556,7 +1587,8 @@ static void hook_windLiftUpdateRider(GameObject *obj, GameObject *rider, SfaWind
                 g_kpWindPlayer = rider;
                 g_kpWindOwner = 0;
             }
-            if (dx * dx + dz * dz >= radius * radius || py < fy) {
+            float heightLimit = (target ? 280.0f : strength) * 0.6f + 20.0f;
+            if (dx * dx + dz * dz >= radius * radius || py < fy || py - fy > heightLimit) {
                 if (g_kpWindOwner == obj) {
                     g_playerSetVerticalVel(rider, 0.0f);
                     g_kpWindOwner = 0;
@@ -1613,8 +1645,7 @@ static int hook_playerHasKrazoaSpirit(unsigned char story, unsigned bit) {
 #include "spirit_choice.inc"
 
 static void refresh_endgame_gate(void) {
-    int ready = g_endgamePolicyKnown && g_endgameReady;
-    g_k5GateOpen = ready && (g_ownedSpirits & (1u << 6));
+    g_k5GateOpen = g_spiritPolicyKnown;
 }
 static int ap_spirit_available(int index) {
     return (g_ownedSpirits & ~g_releasedSpirits & (1u << (index + 2))) &&
@@ -1658,6 +1689,22 @@ static void hook_spiritPlaceUpdate(GameObject *obj) {
             g_k2ReleasePromptScope = act == 2 && prompt == 0x1FC;
         }
     }
+    if (obj && ap_player_is_fox() && runtime_map() == 0x0B) {
+        void *placement = 0;
+        uint32_t ident = 0;
+        memcpy(&placement, (unsigned char *)obj + 0x58, sizeof(placement));
+        if (placement)
+            memcpy(&ident, (unsigned char *)placement + 0x14, sizeof(ident));
+        if (ident == 0x4A5E6 || ident == 0xE6A50400) {
+            unsigned char *flags = (unsigned char *)obj + 0xF7;
+            if (!kp_final_release_ready()) {
+                *flags = (unsigned char)((*flags & ~1u) | 0x18u);
+                g_k2ReleasePromptScope = previous;
+                return;
+            }
+            *flags &= 0xE7u;
+        }
+    }
     g_orig_spiritPlaceUpdate(obj);
     g_k2ReleasePromptScope = previous;
 }
@@ -1691,6 +1738,7 @@ static void watch_kp6_return(void) {
     if (map != g_lastResidentMap || act != g_lastResidentAct) {
         available = g_ownedSpirits & ~g_releasedSpirits;
         if (map == 0x0B && act == 6 && (available & (1u << 6))) {
+            g_kpVisitAct = 6;
             g_spiritAct = 6;
             g_spiritFrames = 300;
             logi("resident KP6 transition detected; reasserting AP-owned K6.");
@@ -2229,7 +2277,7 @@ static int hook_arwarwingSeq(GameObject *obj, int unused, void *state) {
     int flight = obj && ((unsigned char *)obj)[0xF4] == 0x3A && g_routingEnabled &&
                  g_spiritPolicyKnown && ap_player_is_fox();
 
-    int scope = flight ? (kp_final_flight_ready() ? 1 : -1) : 0;
+    int scope = flight ? (g_dpShortcutRequested && kp_final_release_ready() ? 1 : -1) : 0;
 
     if (scope > 0 && g_setMapAct && g_mainSetBits) {
         set_map_act(0x0B, 6);
@@ -2265,6 +2313,7 @@ static int native_planet_flight_to_kp_roof(int transition) {
         *g_warpArrivalTimer = 0;
     g_kpVisitAct = g_spiritAct = 6;
     g_spiritFrames = 300;
+    g_dpShortcutRequested = 0;
     logi("Dinosaur Planet flight: native preload/lock and synchronous KP roof landing.");
     return 1;
 }
@@ -2318,7 +2367,7 @@ static void track_forcepoint_exit(int warp) {
     if (temple < 0 || !g_orig_mainGetBit(placedBit))
         return;
     int destination = resolve_warptab_map(warp, 0, 0, 0, 0);
-    if (destination < 0 || destination == temple)
+    if (destination < 0)
         return;
     g_forcepointExitTemple = temple;
     g_forcepointExitDestination = destination;
@@ -2343,7 +2392,7 @@ static void hook_warpToMap(int warp, signed char transition) {
         }
         if ((runtime_map() == 0x29 || runtime_map() == 0x3A) &&
             (warp == 0x22 || warp == 0x4E || warp == 0x6C)) {
-            int wc2Complete = kp_final_flight_ready();
+            int wc2Complete = g_dpShortcutRequested && kp_final_release_ready();
             if (wc2Complete && queue_nav_from_warp(0x4E, 0, 0x0B, 6, 1))
                 return;
             if (!wc2Complete) {
@@ -2910,8 +2959,11 @@ static void prepare_forcepoint_act(int map) {
     }
     int act = g_getMapAct(map);
     int secondPlaced = g_orig_mainGetBit(secondBit) != 0;
-    if (!g_orig_mainGetBit(firstBit) && !secondPlaced)
+    if (!g_orig_mainGetBit(firstBit) && !secondPlaced) {
+        if (map == 0x04 && act == 2)
+            set_map_act(map, 1);
         return;
+    }
     int desired = secondPlaced || g_orig_mainGetBit(heldBit) ? 2 : 1;
     if ((act == 1 || act == 2 || (act == 3 && secondPlaced)) && act != desired)
         set_map_act(map, desired);
@@ -2931,6 +2983,15 @@ static void process_forcepoint_acts(void) {
     if (!g_routingEnabled || !nav_is_safe() || navigation_busy() ||
         (g_assetInFlight && *g_assetInFlight))
         return;
+    if (map == 0x04 && g_getMapAct && g_getMapAct(map) == 2 &&
+        !g_orig_mainGetBit(g_progressBits[4]) && !g_orig_mainGetBit(g_progressBits[6])) {
+        prepare_forcepoint_act(map);
+        if (g_getMapAct(map) == 1) {
+            if (g_SaveGame_mapUpdateObjGroups)
+                g_SaveGame_mapUpdateObjGroups(map);
+            logi("VFP: restored first-visit act for the entrance orb locks before either placement.");
+        }
+    }
     if (g_forcepointRecoveryPending) {
         if (g_forcepointLoadedPlacements & 1)
             prepare_forcepoint_act(0x04);
@@ -2941,8 +3002,13 @@ static void process_forcepoint_acts(void) {
     }
     if (g_forcepointExitTemple < 0 || map != g_forcepointExitDestination)
         return;
+    int previousAct = g_getMapAct ? g_getMapAct(g_forcepointExitTemple) : -1;
     prepare_forcepoint_act(g_forcepointExitTemple);
+    int refresh = map == g_forcepointExitTemple && g_getMapAct &&
+                  previousAct != g_getMapAct(map);
     g_forcepointExitTemple = g_forcepointExitDestination = -1;
+    if (refresh && g_mapReload)
+        g_mapReload();
 }
 static void restore_cape_claw_local_act(void) {
     if (!g_capeClawLocalActive)
@@ -2999,8 +3065,11 @@ static void prepare_map_entry(int map) {
         prepare_forcepoint_return_route(map);
     open_crf_entrance_gate(map);
     open_dim_entrance_gate(map);
-    if (g_routingEnabled && map == 0x0D && g_setMapAct)
-        set_map_act(map, g_endgamePolicyKnown && g_endgameReady ? 2 : 1);
+    if (map == 0x0D) {
+        reset_wc_pending_buttons();
+        if (g_routingEnabled && g_setMapAct)
+            set_map_act(map, wc_visit_act());
+    }
     if (g_trialPolicyKnown)
         for (int i = 0; i < 4; ++i)
             if (map == g_trialMaps[i])
@@ -3040,6 +3109,8 @@ static int socket_nonblocking(SOCKET fd) {
 #endif
 }
 static void disconnect_client(void) {
+    world_flight_reset();
+    g_dpShortcutRequested = 0;
     restore_cape_claw_local_act();
     appearance_reset();
     if (g_client != INVALID_SOCKET)
@@ -3218,11 +3289,27 @@ static void rearm_dim_snowhorn_summon(int map, float x, float y, float z) {
         if (g_orig_mainGetBit(travelBits[i]))
             g_orig_mainSetBits(travelBits[i], 0);
 }
+static int vfp_center_presentation_allowed(GameObject *obj) {
+    if (!obj || !g_routingEnabled || !ap_player_is_fox() || runtime_map() != 4 ||
+        !g_getMapAct || g_getMapAct(4) != 2 || !g_orig_mainGetBit ||
+        !g_orig_mainGetBit(0x4E9) || g_orig_mainGetBit(0x63C) ||
+        !g_orig_mainGetBit(0x83B) || !g_getPlayerWorldPosition)
+        return 0;
+    float px, py, pz, x, y, z;
+    if (!read_player_position(&px, &py, &pz))
+        return 0;
+    g_getPlayerWorldPosition(obj, &x, &y, &z);
+    float dx = px - x, dy = py - y, dz = pz - z;
+    return isfinite(dx) && isfinite(dy) && isfinite(dz) &&
+           dx * dx + dy * dy + dz * dz <= 160.0f * 160.0f;
+}
 static int route_act(int map, float x, float y, float z) {
     if (map == 0x0B && g_getMapAct && g_getMapAct(map) == 1)
         return -1;
 
-    if (map == 0x0B && (g_kpVisitAct == 6 || !g_kpVisitAct) && kp_final_flight_ready())
+    if (map == 0x0B &&
+        (g_kpVisitAct == 6 || (!g_kpVisitAct && g_getMapAct && g_getMapAct(map) == 6)) &&
+        kp_final_flight_ready())
         return 6;
     unsigned available = g_ownedSpirits & ~g_releasedSpirits;
     int lateVisit = g_kpVisitAct == 5 || !g_kpVisitAct;
@@ -3252,7 +3339,7 @@ static int route_act(int map, float x, float y, float z) {
             return 5;
         return -1;
     case 0x0D:
-        return g_endgamePolicyKnown && g_endgameReady ? 2 : 1;
+        return wc_visit_act();
     case 0x1D:
         return -1;
     case 0x12:
@@ -3263,11 +3350,11 @@ static int route_act(int map, float x, float y, float z) {
         return -1;
     }
 }
-static void restore_fire_door_exterior_groups(void) {
+static void restore_fire_door_groups(int outside) {
     if (!g_SaveGame_gplaySetObjGroupStatus)
         return;
     const uint32_t mask = (1u << 1) | (1u << 2) | (1u << 3) | (1u << 22);
-    const uint32_t exterior = (1u << 1) | (1u << 2) | (1u << 22);
+    const uint32_t desired = outside ? (1u << 1) | (1u << 2) | (1u << 22) : 1u << 3;
     uint32_t current = g_SaveGame_mapGetObjGroups ? g_SaveGame_mapGetObjGroups(4) : 0;
     uint32_t saved = current;
     if (g_SaveGame_getMapObjGroupBit && g_orig_mainGetBit) {
@@ -3275,14 +3362,18 @@ static void restore_fire_door_exterior_groups(void) {
         if (bit)
             saved = g_orig_mainGetBit(bit);
     }
-    if (g_SaveGame_mapGetObjGroups && (current & mask) == exterior && (saved & mask) == exterior)
+    if (g_SaveGame_mapGetObjGroups && (current & mask) == desired && (saved & mask) == desired)
         return;
     const int groups[] = {1, 2, 3, 22};
     for (int index = 0; index < 4; ++index)
-        g_SaveGame_gplaySetObjGroupStatus(4, groups[index], groups[index] != 3);
+        g_SaveGame_gplaySetObjGroupStatus(4, groups[index],
+                                            outside ? groups[index] != 3 : groups[index] == 3);
     if (g_SaveGame_mapUpdateObjGroups)
         g_SaveGame_mapUpdateObjGroups(4);
     request_map_streaming_refresh();
+}
+static void restore_fire_door_exterior_groups(void) {
+    restore_fire_door_groups(1);
 }
 static void (*g_orig_interpretTrigger)(GameObject *, GameObject *, signed char, int);
 static void hook_interpretTrigger(GameObject *obj, GameObject *target, signed char leg, int range) {
@@ -3316,8 +3407,7 @@ static void hook_interpretTrigger(GameObject *obj, GameObject *target, signed ch
     g_orig_interpretTrigger(obj, target, leg, range);
     if (changed >= 0) {
         commands[changed] = 0x22;
-        if (x >= doorX)
-            restore_fire_door_exterior_groups();
+        restore_fire_door_groups(x >= doorX);
     }
 }
 static int g_fireDoorAnchorValid;
@@ -3345,9 +3435,13 @@ static void check_fire_door_exterior_groups(float x, float y, float z) {
         g_fireDoorAnchorValid = 1;
         break;
     }
-    if (g_fireDoorAnchorValid && x >= g_fireDoorAnchorX + 8.0f &&
-        fabsf(y - g_fireDoorAnchorY) <= 180.0f && fabsf(z - g_fireDoorAnchorZ) <= 512.0f)
-        restore_fire_door_exterior_groups();
+    if (g_fireDoorAnchorValid && fabsf(y - g_fireDoorAnchorY) <= 180.0f &&
+        fabsf(z - g_fireDoorAnchorZ) <= 512.0f) {
+        if (x >= g_fireDoorAnchorX + 8.0f)
+            restore_fire_door_exterior_groups();
+        else if (x <= g_fireDoorAnchorX - 8.0f && x >= g_fireDoorAnchorX - 128.0f)
+            restore_fire_door_groups(0);
+    }
 }
 static void process_region_routing(void) {
     float x, y, z;
@@ -3426,8 +3520,16 @@ static void process_region_routing(void) {
     }
 }
 
+#include "world_flight.inc"
 #include "item_appearance.inc"
 #include "runtime_features.inc"
+static int shop_charge_food(int price) {
+    GameObject *player = g_Obj_GetPlayerObject ? g_Obj_GetPlayerObject() : 0;
+    if (!player || !g_addMoney || price < 0)
+        return 0;
+    g_addMoney(player, -price);
+    return 1;
+}
 
 static int valid_command(const char *line) {
     if (!strcmp(line, "reset_appearance") || !strcmp(line, "appearance_state"))
@@ -3610,7 +3712,7 @@ static int valid_command(const char *line) {
         if (!strcmp(command, "sync_blocks") && (values[0] < 0 || values[0] > 7))
             return 0;
         if (!strcmp(command, "sync_shop") &&
-            (values[0] < 0 || values[0] > 262143 || values[1] < 0 || values[1] > 262143))
+            (values[0] < 0 || values[0] >= (1 << SFA_AP_SHOP_COUNT) || values[1] < 0 || values[1] >= (1 << SFA_AP_SHOP_COUNT)))
             return 0;
         if (!strcmp(command, "sync_upgrades") && (values[0] < 0 || values[0] > 63))
             return 0;
@@ -3972,7 +4074,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.149\",\"id_layout_version\":2}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.162\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4024,7 +4126,7 @@ static void handle_line(char *line) {
             "\"add_magic\":%s,\"add_max_magic\":%s,\"cur_health\":%s,\"max_health\":%s,\"add_"
             "health\":%s,\"warp\":%s,\"reload\":%s,\"map_act\":%s,\"obj_groups\":%s,\"field_"
             "write\":%s,\"live_position\":%s,\"boss_events\":%s,\"routing\":%s,\"save_state\":%s,"
-            "\"upgrade_events\":%s,\"chat_overlay\":true,\"inventory_policy\":%s,\"trial_events\":%"
+            "\"upgrade_events\":%s,\"chat_overlay\":true,\"shop_count\":26,\"inventory_policy\":%s,\"trial_events\":%"
             "s,\"staff_inventory\":%s,\"pickup_count\":%d,\"cave_assets_ready\":%s,\"spirit_"
             "choice\":%s,\"item_appearance\":%s}",
             g_Obj_GetPlayerObject ? "true" : "false", g_playerGetCurMagic ? "true" : "false",
@@ -4265,8 +4367,6 @@ static void handle_line(char *line) {
             if (ap_player_is_fox() && g_orig_mainSetBits)
                 g_orig_mainSetBits(0xBA8, 0);
             refresh_endgame_gate();
-            if (!g_k5GateOpen && g_orig_mainSetBits)
-                g_orig_mainSetBits(0x235, 0);
 
             static const int ids[5] = {0x0BFD, 0x00FF, 0x0C6E, 0x0C85, 0x0174};
             int map = runtime_map();
@@ -4671,7 +4771,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.149\",\"id_layout_version\":2}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.162\"}");
         }
         return;
     }
@@ -4948,19 +5048,20 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     install_trace_hook("andross_update", (void *)hook_androssUpdate,
                        (void **)&g_orig_androssUpdate);
     spirit_choice_install(mod, host);
+    world_flight_install(mod, host);
     extension_install(mod, host);
     appearance_install(mod, host);
     dim_pad_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.149 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.162 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.149: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.162: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
@@ -4977,6 +5078,7 @@ FH_MOD_EXPORT void fh_mod_update(FhMod *mod) {
     ap_chat_update();
     ipc_update();
     process_spirit_choice();
+    process_world_flight_dialog();
     process_cave_assets();
     process_krystal_intro();
     process_intro_checks();
@@ -5005,7 +5107,17 @@ FH_MOD_EXPORT void fh_mod_update(FhMod *mod) {
     trace_tick();
 }
 
+FH_MOD_EXPORT void fh_mod_draw(FhMod *mod, const FhUi *ui) {
+    (void)mod;
+    if (!g_host)
+        return;
+    ap_spirit_menu_draw(ui);
+    ap_chat_draw(ui);
+}
+
 FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
+    world_flight_reset();
+    g_wcVisitAct = g_dpShortcutRequested = 0;
     restore_cape_claw_local_act();
     dim_return_shutdown();
     appearance_shutdown();
