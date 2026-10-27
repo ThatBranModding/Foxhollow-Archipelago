@@ -1,8 +1,8 @@
 # ID layout audit
 
-Initial audit pass: native 0.0.149, APWorld 0.3.0, ID layout 2.
+Updated against main: native 0.0.163, APWorld 0.3.0, ID layout 2.
 
-This intentionally changes all network item and location IDs. Generate a new seed and use the matching client/native mod. Existing seeds require their older release. YAML options are unchanged. This branch has not been installed locally.
+This intentionally changes all network item and location IDs. Generate a new seed and use the matching client/native mod. Existing seeds require their older release. YAML option names remain compatible with main. This branch has not been installed locally.
 
 Areas follow their first appearance in vanilla progression. Krazoa Palace is first because of the Krystal intro; its later Fox visits remain in the same block. Subsequent visits never receive separate area blocks. Within each subgroup, checks follow their vanilla route/progression order. Category boundaries take precedence over a single chronological ordering across unlike check types.
 
@@ -12,19 +12,19 @@ All empty slots remain reserved. Adding a new check must use an unused explicit 
 
 | Area | Range | Current checks |
 |---|---:|---:|
-| Krazoa Palace | 1000–1999 | 8 |
-| ThornTail Hollow | 2000–2999 | 53 |
-| SnowHorn Wastes | 3000–3999 | 29 |
-| Ice Mountain | 4000–4999 | 4 |
-| DarkIce Mines | 5000–5999 | 15 |
-| Moon Mountain Pass | 6000–6999 | 14 |
-| Volcano Force Point | 7000–7999 | 19 |
-| Cape Claw | 8000–8999 | 22 |
-| CloudRunner Fortress | 9000–9999 | 13 |
-| Ocean Force Point | 10000–10999 | 10 |
-| LightFoot Village | 11000–11999 | 18 |
-| Walled City | 12000–12999 | 13 |
-| Dragon Rock | 13000–13999 | 3 |
+| Krazoa Palace | 1000-1999 | 8 |
+| ThornTail Hollow | 2000-2999 | 61 |
+| SnowHorn Wastes | 3000-3999 | 29 |
+| Ice Mountain | 4000-4999 | 4 |
+| DarkIce Mines | 5000-5999 | 15 |
+| Moon Mountain Pass | 6000-6999 | 14 |
+| Volcano Force Point | 7000-7999 | 19 |
+| Cape Claw | 8000-8999 | 22 |
+| CloudRunner Fortress | 9000-9999 | 14 |
+| Ocean Force Point | 10000-10999 | 10 |
+| LightFoot Village | 11000-11999 | 18 |
+| Walled City | 12000-12999 | 14 |
+| Dragon Rock | 13000-13999 | 6 |
 
 ## Subgroups within every area
 
@@ -41,7 +41,7 @@ All empty slots remain reserved. Adding a new check must use an unused explicit 
 | Plant sanity (reserved) | +800 through +899 |
 | Additional checks (reserved) | +900 through +999 |
 
-The other-checks subgroup includes permanent magic upgrades, shop purchases, and non-Bafomdad dig rewards. A named Bafomdad found in a crate remains a Bafomdad check; crate sanity reserves are for future crate checks. Transition checks retain their existing area labels and access rules.
+Existing assignments are retained. The thirteen checks added on main use unused IDs in their existing area and subgroup. WC1/WC2 labels and the OFP second-visit label retain the same IDs as their earlier names.
 
 ## Complete location list
 
@@ -107,6 +107,14 @@ The other-checks subgroup includes permanent magic upgrades, shop purchases, and
 | 2116 | TTH Store: Map Walled City |
 | 2117 | TTH Store: Map SnowHorn Wastes |
 | 2118 | TTH Store: Map Volcano Force Point |
+| 2119 | TTH Store: Dumbledang Pod |
+| 2120 | TTH Store: Dumbledang Pods (4) |
+| 2121 | TTH Store: PukPuk Egg |
+| 2122 | TTH Store: PukPuk Eggs (7) |
+| 2123 | TTH Store: Bomb Spore |
+| 2124 | TTH Store: GrubTub Fungus |
+| 2125 | TTH Store: FireFly |
+| 2126 | TTH Store: Fuel Cell |
 
 **Fuel Cells**
 
@@ -384,6 +392,7 @@ The other-checks subgroup includes permanent magic upgrades, shop purchases, and
 | 9005 | CRF: Blue Crystal Chest |
 | 9006 | CRF: Rescue Queen CloudRunner |
 | 9007 | CRF: Defeat Boss SharpClaw Race |
+| 9008 | CRF: Reactivate Wind Lifts |
 
 **Bafomdads**
 
@@ -419,7 +428,7 @@ The other-checks subgroup includes permanent magic upgrades, shop purchases, and
 
 | ID | Location |
 |---:|---|
-| 10300 | OFP: Upper Ledge BafomDad |
+| 10300 | OFP: Second Visit Upper Ledge BafomDad |
 
 **Cheat Token wells**
 
@@ -478,15 +487,16 @@ The other-checks subgroup includes permanent magic upgrades, shop purchases, and
 
 | ID | Location |
 |---:|---|
-| 12000 | WC: Gold Tooth Chest |
-| 12001 | WC: Silver Tooth Chest |
-| 12002 | WC: Defeat Boss RedEye King |
+| 12000 | WC1: Gold Tooth Chest |
+| 12001 | WC1: Silver Tooth Chest |
+| 12002 | WC1: Defeat Boss RedEye King |
 | 12003 | WC: Super Ground Quake Upgrade |
-| 12004 | WC: Collect Sun Stone |
-| 12005 | WC: Collect Moon Stone |
-| 12006 | WC: Place Sun Stone |
-| 12007 | WC: Place Moon Stone |
-| 12008 | WC: Test of Knowledge |
+| 12004 | WC2: Collect Sun Stone |
+| 12005 | WC2: Collect Moon Stone |
+| 12006 | WC2: Place Sun Stone |
+| 12007 | WC2: Place Moon Stone |
+| 12008 | WC2: Test of Knowledge |
+| 12009 | WC1: Open Central Chamber |
 
 **Bafomdads**
 
@@ -504,6 +514,9 @@ The other-checks subgroup includes permanent magic upgrades, shop purchases, and
 | ID | Location |
 |---:|---|
 | 13000 | DR: Defeat Boss Drakor |
+| 13001 | DR: Free EarthWalker |
+| 13002 | DR: Free HighTop |
+| 13003 | DR: Free CloudRunner |
 
 **Bafomdads**
 
@@ -512,11 +525,11 @@ The other-checks subgroup includes permanent magic upgrades, shop purchases, and
 | 13300 | DR: BafomDad HighTop Cage Bottom |
 | 13301 | DR: BafomDad Near CloudRunner Cage |
 
-## Items — after every location area
+## Complete item list
 
-Items occupy 14000–14999, with each category reserving 100 IDs. Location and item namespaces remain independent even though this layout also places the item ranges numerically after locations. Internal/event items retain their existing pool behavior.
+Item types remain at 14000-14999, after all area blocks. Reserved item groups remain empty.
 
-### Staff powers and abilities (14000–14099)
+### Staff powers and abilities (14000-14099)
 
 | ID | Item |
 |---:|---|
@@ -530,7 +543,7 @@ Items occupy 14000–14999, with each category reserving 100 IDs. Location and i
 | 14007 | Super Ground Quake |
 | 14008 | Tricky (Progressive) |
 
-### Krazoa Spirits (14100–14199)
+### Krazoa Spirits (14100-14199)
 
 | ID | Item |
 |---:|---|
@@ -540,7 +553,7 @@ Items occupy 14000–14999, with each category reserving 100 IDs. Location and i
 | 14103 | Krazoa Spirit 5 |
 | 14104 | Krazoa Spirit 6 |
 
-### SpellStones (14200–14299)
+### SpellStones (14200-14299)
 
 | ID | Item |
 |---:|---|
@@ -549,7 +562,7 @@ Items occupy 14000–14999, with each category reserving 100 IDs. Location and i
 | 14202 | Fire SpellStone 2 |
 | 14203 | Water SpellStone 2 |
 
-### Access and key items (14300–14399)
+### Access and key items (14300-14399)
 
 | ID | Item |
 |---:|---|
@@ -593,14 +606,14 @@ Items occupy 14000–14999, with each category reserving 100 IDs. Location and i
 | 14337 | Moon Stone |
 | 14338 | FireFly |
 
-### Useful upgrades (14400–14499)
+### Useful upgrades (14400-14499)
 
 | ID | Item |
 |---:|---|
 | 14400 | HP Upgrade |
 | 14401 | MP Upgrade |
 
-### Filler and refills (14500–14599)
+### Filler and refills (14500-14599)
 
 | ID | Item |
 |---:|---|
@@ -611,21 +624,21 @@ Items occupy 14000–14999, with each category reserving 100 IDs. Location and i
 | 14504 | 20 Scarabs |
 | 14505 | 50 Scarabs |
 
-### Traps (reserved) (14600–14699)
+### Traps (reserved) (14600-14699)
 
 Reserved; no current item types.
 
-### Internal and event items (14700–14799)
+### Internal and event items (14700-14799)
 
 | ID | Item |
 |---:|---|
 | 14700 | Victory |
 
-### Item expansion (reserved) (14800–14899)
+### Item expansion (reserved) (14800-14899)
 
 Reserved; no current item types.
 
-### Future item types (reserved) (14900–14999)
+### Future item types (reserved) (14900-14999)
 
 Reserved; no current item types.
 
@@ -635,4 +648,4 @@ Reserved; no current item types.
 - [Item old-to-new IDs](audit/item-id-migration.csv)
 - [Explicit grouped layout](worlds/sfa/id_layout.py)
 
-The client rejects slots without layout version 2 and requires the matching native layout handshake. The native icon mappings and linked shop/upgrade rewards use the new IDs. Save gamebits and generation requirements are unchanged.
+The client requires ID layout 2 and native 0.0.163 or newer. APWorld 0.2.x seeds remain incompatible with this branch. Main gameplay changes, native Foxhollow UI, check rules, food-room purchases and nearby PDA identification are retained. The branch has not been installed locally.

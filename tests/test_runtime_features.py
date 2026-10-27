@@ -289,20 +289,20 @@ class FeatureLogicTests(unittest.TestCase):
 
     def test_walled_city_visit_labels_keep_all_location_ids(self):
         expected = {
-            "WC1: Open Central Chamber": 416,
-            "WC1: Defeat Boss RedEye King": 67,
-            "WC1: Gold Tooth Chest": 349,
-            "WC1: Silver Tooth Chest": 350,
-            "WC2: Collect Sun Stone": 343,
-            "WC2: Collect Moon Stone": 344,
-            "WC2: Place Sun Stone": 345,
-            "WC2: Place Moon Stone": 346,
-            "WC2: Test of Knowledge": 72,
-            "WC: Super Ground Quake Upgrade": 348,
-            "WC: BafomDad Near Arwing Dig Spot": 336,
-            "WC: BafomDad Across Bridge Dig Spot": 337,
-            "WC: BafomDad Behind Sun Temple Cave": 338,
-            "WC: BafomDad Near Bomb Plant Cave": 339,
+            "WC1: Open Central Chamber": 12009,
+            "WC1: Defeat Boss RedEye King": 12002,
+            "WC1: Gold Tooth Chest": 12000,
+            "WC1: Silver Tooth Chest": 12001,
+            "WC2: Collect Sun Stone": 12004,
+            "WC2: Collect Moon Stone": 12005,
+            "WC2: Place Sun Stone": 12006,
+            "WC2: Place Moon Stone": 12007,
+            "WC2: Test of Knowledge": 12008,
+            "WC: Super Ground Quake Upgrade": 12003,
+            "WC: BafomDad Near Arwing Dig Spot": 12300,
+            "WC: BafomDad Across Bridge Dig Spot": 12301,
+            "WC: BafomDad Behind Sun Temple Cave": 12302,
+            "WC: BafomDad Near Bomb Plant Cave": 12303,
         }
         for name, identifier in expected.items():
             self.assertEqual(LOCATION_TABLE[name].id, identifier)
