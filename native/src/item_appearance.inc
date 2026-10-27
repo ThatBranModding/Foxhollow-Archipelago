@@ -105,6 +105,8 @@ static const int g_appearanceShopText[SFA_AP_SHOP_COUNT] = {0x52, 0xF,   0x53,  
                                              0x4E, 0x13D, 0x13C, 0x13B, 0x50,  0x4F,
                                              0x55, 0x4D,  0x54,  0x51,  0x13E, 0x13F,
                                              0x3F, 0x40, 0x41, 0x42, 0x43, 0x45, 0x46, 0x47};
+#include "global_item_icons.inc"
+
 static ApAppearance *appearance_by_location(int location) {
     for (unsigned i = 0; i < g_appearanceCount; ++i)
         if (g_appearances[i].location == location)
@@ -326,7 +328,9 @@ static ApTexture *appearance_texture(int asset) {
         g_appearanceTextureFree(entry->texture);
     entry->asset = asset;
     entry->frame = g_appearanceFrame;
-    entry->texture = g_appearanceTextureLoad(asset);
+    entry->texture = global_icon_acquire(asset);
+    if (!entry->texture)
+        entry->texture = g_appearanceTextureLoad(asset);
     return entry->texture;
 }
 static int appearance_draw(GameObject *obj, ApAppearance *entry) {
@@ -542,6 +546,8 @@ static void hook_appearanceMagicUpdate(GameObject *obj) {
 }
 static void appearance_tick(void) {
     ++g_appearanceFrame;
+    if (g_mapLoaded && *g_mapLoaded)
+        global_icons_load();
     for (unsigned i = 0; i < AP_TEXTURE_CACHE; ++i) {
         ApTextureEntry *entry = &g_appearanceTextures[i];
         if (entry->texture && g_appearanceFrame - entry->frame > 120) {
@@ -559,6 +565,7 @@ static void appearance_shutdown(void) {
     if (g_archipelagoTexture && g_appearanceMemoryFree)
         g_appearanceMemoryFree(g_archipelagoTexture);
     g_archipelagoTexture = 0;
+    global_icons_shutdown();
     g_archipelagoPixelsReady = g_appearanceReady = 0;
 }
 static FILE *appearance_open_asset(const char *path) {
@@ -584,6 +591,10 @@ static void appearance_install(FhMod *mod, const FhModHost *host) {
     } while (0)
     AP_APPEARANCE_SYMBOL(g_appearanceFuelStateSize, "FuelCell_getExtraSize");
     AP_APPEARANCE_SYMBOL(g_appearanceTextureAlloc, "textureAlloc");
+    AP_APPEARANCE_SYMBOL(g_globalIconAllocate, "mmAlloc");
+    AP_APPEARANCE_SYMBOL(g_globalIconInit, "textureInitGXTexObj");
+    AP_APPEARANCE_SYMBOL(g_globalIconReadFile, "loadFileByPath");
+    AP_APPEARANCE_SYMBOL(g_globalIconInflate, "zlbDecompress");
     AP_APPEARANCE_SYMBOL(g_appearanceTextureLoad, "textureLoadAsset");
     AP_APPEARANCE_SYMBOL(g_appearanceTextureFree, "textureFree");
     AP_APPEARANCE_SYMBOL(g_appearanceMemoryFree, "mm_free_");
@@ -610,6 +621,10 @@ static void appearance_install(FhMod *mod, const FhModHost *host) {
 #undef AP_APPEARANCE_SYMBOL
     install_trace_hook("objRenderModelAndHitVolumes", (void *)hook_appearanceModel,
                        (void **)&g_orig_appearanceModel);
+    install_trace_hook("textureLoadAsset", (void *)hook_globalIconLoad,
+                       (void **)&g_orig_globalIconLoad);
+    if (!g_orig_globalIconLoad)
+        logi("Resident icons could not hook textureLoadAsset.");
     install_trace_hook("renderSceneGeometry", (void *)hook_appearanceScene,
                        (void **)&g_orig_appearanceScene);
     if (!g_orig_appearanceScene) {

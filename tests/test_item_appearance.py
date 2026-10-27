@@ -1,4 +1,6 @@
 import unittest
+import re
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
@@ -22,6 +24,13 @@ class ItemAppearanceTests(unittest.IsolatedAsyncioTestCase):
             _native_policy_ready=True,
             send_msgs=AsyncMock(),
         )
+
+    def test_all_regional_reward_and_inventory_icons_have_resident_sources(self):
+        source = (Path(__file__).resolve().parents[1] / "native/src/global_item_icons.inc").read_text()
+        entries = source.split("g_globalIcons[] = {", 1)[1].split("};", 1)[0]
+        resident = {int(value, 16) for value in re.findall(r"\{(0x[0-9A-F]+), 0\}", entries)}
+        expected = {asset for asset in appearance.ITEM_TEXTURES.values() if asset < 0xBB8}
+        self.assertEqual(resident, expected | {0x181, 0x182})
 
     def test_every_local_item_has_a_native_icon(self):
         self.assertEqual(

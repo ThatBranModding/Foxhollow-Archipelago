@@ -3395,7 +3395,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.164"));
+    CHECK(strstr(response, "0.0.165"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -4187,6 +4187,7 @@ static void test_item_appearances(void) {
     g_orig_appearanceModel = 0;
 }
 
+#include "global_icon_tests.inc"
 #include "cape_claw_act_tests.inc"
 #include "dim_return_tests.inc"
 #include "forcepoint_act_tests.inc"
@@ -4320,6 +4321,7 @@ int main(void) {
     test_food_shop_one_reward_then_sold_out();
     test_shop_update_without_tracked_appearance();
     test_item_appearances();
+    test_global_item_icons();
     test_dim_return_geometry_patch_is_bounded_and_scoped();
     test_bafomdad_pickups();
     test_staff_pedestals();
