@@ -37,7 +37,7 @@ typedef struct ApTextDefinition {
 typedef struct ApAppearance {
     int location, bank, offset, width, texture;
     char name[256], recipient[96], caption[416];
-    ApTextDefinition definition;
+    ApTextDefinition definition, helpDefinition;
     char *phrases[32];
 } ApAppearance;
 typedef struct ApTrackedObject {
@@ -62,9 +62,6 @@ static uint64_t g_appearanceLocalDraws, g_appearanceForeignDraws, g_appearanceDr
 static int g_appearanceLastLocation;
 static uint64_t g_appearanceFrame;
 static int g_appearanceReady;
-static int g_appearanceNearbyLocation;
-static void (*g_appearanceShowHelpText)(int16_t);
-static void (*g_orig_appearanceFrameEnd)(void);
 static ApTexture *g_archipelagoTexture;
 static unsigned char g_archipelagoPixels[128 * 128 * 4];
 static int g_archipelagoPixelsReady;
@@ -154,7 +151,6 @@ static int appearance_parse(const char *line, ApAppearance *entry) {
            appearance_hex(recipient, entry->recipient, sizeof(entry->recipient));
 }
 static void appearance_reset(void) {
-    g_appearanceNearbyLocation = 0;
     for (unsigned i = 0; i < g_appearanceCount; ++i)
         g_appearances[i].location = 0;
     memset(g_appearanceObjects, 0, sizeof(g_appearanceObjects));
@@ -179,7 +175,7 @@ static int appearance_store(const char *line) {
     entry->texture = parsed.texture;
     memcpy(entry->name, parsed.name, sizeof(entry->name));
     memcpy(entry->recipient, parsed.recipient, sizeof(entry->recipient));
-    snprintf(entry->caption, sizeof(entry->caption), "%s\nFor %s", entry->name, entry->recipient);
+    snprintf(entry->caption, sizeof(entry->caption), "%s - For %s", entry->name, entry->recipient);
     return 1;
 }
 static ApAppearance *appearance_by_gamebit(int bit) {
@@ -487,71 +483,7 @@ static void hook_appearanceFuelRender(GameObject *obj, int p2, int p3, int p4, i
     }
     g_orig_appearanceFuelRender(obj, p2, p3, p4, p5);
 }
-static ApAppearance *appearance_nearby(float px, float py, float pz) {
-    ApAppearance *nearest = 0;
-    float best = 120.0f * 120.0f;
-    if (!g_getPlayerWorldPosition)
-        return 0;
-    for (unsigned i = 0; i < AP_TRACKED_OBJECTS; ++i) {
-        ApTrackedObject *tracked = &g_appearanceObjects[i];
-        if (!tracked->object || g_appearanceFrame - tracked->frame > 2)
-            continue;
-        GameObject *obj = tracked->object;
-        uint16_t flags;
-        memcpy(&flags, (unsigned char *)obj + 6, sizeof(flags));
-        if (flags & 0x4000)
-            continue;
-        ApAppearance *entry = appearance_for_object(obj);
-        if (!entry)
-            continue;
-        int shop = -1;
-        for (int slot = 0; slot < SFA_AP_SHOP_COUNT; ++slot)
-            if (g_appearanceShopLocations[slot] == entry->location)
-                shop = slot;
-        if (shop >= 0 && (!(g_shopEnabled & (1u << shop)) ||
-                         ((g_shopChecked | g_shopEvents) & (1u << shop))))
-            continue;
-        float x, y, z;
-        g_getPlayerWorldPosition(obj, &x, &y, &z);
-        float dx = x - px, dy = y - py, dz = z - pz;
-        float distance = dx * dx + dy * dy + dz * dz;
-        if (isfinite(distance) && fabsf(dy) <= 80.0f && distance < best) {
-            nearest = entry;
-            best = distance;
-        }
-    }
-    return nearest;
-}
-static void hook_appearanceFrameEnd(void) {
-    g_appearanceNearbyLocation = 0;
-    if (g_appearanceReady && g_appearanceShowHelpText && nav_is_safe() &&
-        !navigation_busy()) {
-        float x, y, z;
-        if (read_player_position(&x, &y, &z)) {
-            ApAppearance *nearby = appearance_nearby(x, y, z);
-            if (nearby) {
-                g_appearanceNearbyLocation = nearby->location;
-                g_appearanceShowHelpText(0x7FFE);
-            }
-        }
-    }
-    g_orig_appearanceFrameEnd();
-}
 static void *hook_appearanceText(int id) {
-    if (id == 0x7FFE) {
-        ApAppearance *entry = appearance_by_location(g_appearanceNearbyLocation);
-        ApTextDefinition *template = (ApTextDefinition *)g_orig_appearanceText(0x52);
-        static ApTextDefinition definition;
-        static char *phrases[1];
-        if (!entry || !template)
-            return 0;
-        definition = *template;
-        definition.identifier = 0x7FFE;
-        definition.count = 1;
-        phrases[0] = entry->caption;
-        definition.strings = phrases;
-        return &definition;
-    }
     ApTextDefinition *original = (ApTextDefinition *)g_orig_appearanceText(id);
     if (original && id == 0x43A && g_worldFlightDialog) {
         static ApTextDefinition definition;
@@ -587,16 +519,20 @@ static void *hook_appearanceText(int id) {
     if (!original || runtime_map() != 51 || !g_shopPolicyKnown)
         return original;
     for (unsigned i = 0; i < SFA_AP_SHOP_COUNT; ++i) {
-        if (g_appearanceShopText[i] != id || !(g_shopEnabled & (1u << i)))
+        if ((g_appearanceShopText[i] != id && g_appearanceShopText[i] + 10000 != id) ||
+            !(g_shopEnabled & (1u << i)))
             continue;
         ApAppearance *entry = appearance_by_location(g_appearanceShopLocations[i]);
         if (!entry || original->count == 0 || original->count > 32)
             return original;
-        entry->definition = *original;
+        ApTextDefinition *definition = id >= 10000 ? &entry->helpDefinition : &entry->definition;
+        *definition = *original;
+        if (id >= 10000)
+            definition->count = 1;
         for (unsigned phrase = 0; phrase < original->count; ++phrase)
             entry->phrases[phrase] = entry->caption;
-        entry->definition.strings = entry->phrases;
-        return &entry->definition;
+        definition->strings = entry->phrases;
+        return definition;
     }
     return original;
 }
@@ -648,7 +584,6 @@ static void appearance_install(FhMod *mod, const FhModHost *host) {
     } while (0)
     AP_APPEARANCE_SYMBOL(g_appearanceFuelStateSize, "FuelCell_getExtraSize");
     AP_APPEARANCE_SYMBOL(g_appearanceTextureAlloc, "textureAlloc");
-    AP_APPEARANCE_SYMBOL(g_appearanceShowHelpText, "showHelpText");
     AP_APPEARANCE_SYMBOL(g_appearanceTextureLoad, "textureLoadAsset");
     AP_APPEARANCE_SYMBOL(g_appearanceTextureFree, "textureFree");
     AP_APPEARANCE_SYMBOL(g_appearanceMemoryFree, "mm_free_");
@@ -675,10 +610,6 @@ static void appearance_install(FhMod *mod, const FhModHost *host) {
 #undef AP_APPEARANCE_SYMBOL
     install_trace_hook("objRenderModelAndHitVolumes", (void *)hook_appearanceModel,
                        (void **)&g_orig_appearanceModel);
-    install_trace_hook("GameUI_frameEnd", (void *)hook_appearanceFrameEnd,
-                       (void **)&g_orig_appearanceFrameEnd);
-    if (!g_orig_appearanceFrameEnd)
-        logi("Nearby item identification could not hook GameUI_frameEnd.");
     install_trace_hook("renderSceneGeometry", (void *)hook_appearanceScene,
                        (void **)&g_orig_appearanceScene);
     if (!g_orig_appearanceScene) {

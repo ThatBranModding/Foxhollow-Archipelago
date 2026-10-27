@@ -3395,7 +3395,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.163"));
+    CHECK(strstr(response, "0.0.164"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3918,13 +3918,6 @@ static void *appearance_fake_text(int id) {
     (void)id;
     return &appearance_original_text;
 }
-static void appearance_fake_position(GameObject *obj, float *x, float *y, float *z) {
-    float position[3];
-    memcpy(position, (unsigned char *)obj + 0x18, sizeof(position));
-    *x = position[0];
-    *y = position[1];
-    *z = position[2];
-}
 static void test_item_appearances(void) {
     g_appearanceReady = 1;
     appearance_reset();
@@ -4019,35 +4012,6 @@ static void test_item_appearances(void) {
     g_orig_appearanceText = appearance_fake_text;
     appearance_original_text.count = 2;
     appearance_original_text.box = 14;
-    void (*savedNearbyPosition)(GameObject *, float *, float *, float *) = g_getPlayerWorldPosition;
-    g_getPlayerWorldPosition = appearance_fake_position;
-    float nearbyPosition[3] = {10, 20, 30};
-    memcpy(obj + 0x18, nearbyPosition, sizeof(nearbyPosition));
-    uint16_t nearbyFlags = 2;
-    memcpy(obj + 6, &nearbyFlags, 2);
-    unsigned savedShopChecked = g_shopChecked, savedShopEvents = g_shopEvents;
-    g_shopChecked = g_shopEvents = 0;
-    CHECK(appearance_nearby(10, 20, 30)->location == 2101);
-    CHECK(!appearance_nearby(200, 20, 30));
-    CHECK(!appearance_nearby(10, 120, 30));
-    nearbyFlags |= 0x4000;
-    memcpy(obj + 6, &nearbyFlags, 2);
-    CHECK(!appearance_nearby(10, 20, 30));
-    nearbyFlags = 2;
-    memcpy(obj + 6, &nearbyFlags, 2);
-    g_shopEvents = 1;
-    CHECK(!appearance_nearby(10, 20, 30));
-    g_shopEvents = 0;
-    g_appearanceNearbyLocation = 2101;
-    ApTextDefinition *nearbyText = hook_appearanceText(0x7FFE);
-    CHECK(nearbyText && nearbyText->count == 1 && nearbyText->identifier == 0x7FFE);
-    CHECK(!strcmp(nearbyText->strings[0], "Bomb Bag\nFor Other Fox"));
-    g_appearanceNearbyLocation = 0;
-    CHECK(!hook_appearanceText(0x7FFE));
-    g_getPlayerWorldPosition = savedNearbyPosition;
-    g_shopChecked = savedShopChecked;
-    g_shopEvents = savedShopEvents;
-
     int old_map = current_map;
     current_map = 27;
     g_routingEnabled = g_dimReturnConfirm = 1;
@@ -4061,11 +4025,22 @@ static void test_item_appearances(void) {
     current_map = 51;
     ApTextDefinition *text = hook_appearanceText(0x52);
     CHECK(text != &appearance_original_text && text->count == 2 && text->box == 14);
-    CHECK(!strcmp(text->strings[0], "Bomb Bag\nFor Other Fox"));
+    CHECK(!strcmp(text->strings[0], "Bomb Bag - For Other Fox"));
     CHECK(hook_appearanceText(0x53) == &appearance_original_text);
+    ApTextDefinition *pda = hook_appearanceText(10000 + 0x52);
+    CHECK(pda != &appearance_original_text && pda->count == 1 && pda->box == 14);
+    CHECK(!strcmp(pda->strings[0], "Bomb Bag - For Other Fox"));
+    CHECK(hook_appearanceText(10000 + 0x53) == &appearance_original_text);
+    g_shopEnabled = 0;
+    CHECK(hook_appearanceText(10000 + 0x52) == &appearance_original_text);
+    g_shopEnabled = 1;
+    current_map = 27;
+    CHECK(hook_appearanceText(10000 + 0x52) == &appearance_original_text);
+    current_map = 51;
+
     CHECK(appearance_store("appearance 2101 2 300 1 -1 53756e2053746f6e65 4f7468657220466f78"));
     CHECK(text->count == 2 && text->strings[0] &&
-          !strcmp(text->strings[0], "Sun Stone\nFor Other Fox"));
+          !strcmp(text->strings[0], "Sun Stone - For Other Fox"));
     current_map = old_map;
     CHECK(hook_appearanceText(0x52) == &appearance_original_text);
     g_appearanceTextureAlloc = appearance_fake_alloc;

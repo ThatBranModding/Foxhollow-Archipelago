@@ -1,8 +1,8 @@
 # ID layout audit
 
-Updated against main: native 0.0.163, APWorld 0.3.0, ID layout 2.
+Updated against main: native 0.0.164, APWorld 0.3.1, ID layout 2.
 
-This intentionally changes all network item and location IDs. Generate a new seed and use the matching client/native mod. Existing seeds require their older release. YAML option names remain compatible with main. This branch has not been installed locally.
+This intentionally changes all network item and location IDs. Generate a new seed and use the matching client/native mod. Existing seeds require their older release. YAML option names remain compatible with main.
 
 Areas follow their first appearance in vanilla progression. Krazoa Palace is first because of the Krystal intro; its later Fox visits remain in the same block. Subsequent visits never receive separate area blocks. Within each subgroup, checks follow their vanilla route/progression order. Category boundaries take precedence over a single chronological ordering across unlike check types.
 
@@ -648,4 +648,4 @@ Reserved; no current item types.
 - [Item old-to-new IDs](audit/item-id-migration.csv)
 - [Explicit grouped layout](worlds/sfa/id_layout.py)
 
-The client requires ID layout 2 and native 0.0.163 or newer. APWorld 0.2.x seeds remain incompatible with this branch. Main gameplay changes, native Foxhollow UI, check rules, food-room purchases and nearby PDA identification are retained. The branch has not been installed locally.
+The client requires ID layout 2 and native 0.0.163 or newer. APWorld 0.2.x seeds remain incompatible with this branch. Main gameplay changes, native Foxhollow UI, check rules, food-room purchases and nearby PDA identification are retained.
