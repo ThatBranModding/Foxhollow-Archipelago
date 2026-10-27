@@ -2,6 +2,7 @@
 #define _CRT_SECURE_NO_WARNINGS
 #endif
 #include "ap_chat.h"
+#include "ap_location_ids.h"
 #include "ap_spirit_menu.h"
 #include "foxhollow_mod_api.h"
 #ifndef SFA_AP_LISTEN_PORT
@@ -4074,7 +4075,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.162\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.163\",\"id_layout_version\":2}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4771,7 +4772,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.162\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.163\",\"id_layout_version\":2}");
         }
         return;
     }
@@ -5054,14 +5055,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     dim_pad_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.162 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.163 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.162: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.163: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);

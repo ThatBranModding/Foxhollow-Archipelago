@@ -38,6 +38,14 @@ old_id,new_id,area,group,old_name,name
 219,2116,ThornTail Hollow,Other checks and shop,TTH Store: Map Walled City,TTH Store: Map Walled City
 220,2117,ThornTail Hollow,Other checks and shop,TTH Store: Map SnowHorn Wastes,TTH Store: Map SnowHorn Wastes
 221,2118,ThornTail Hollow,Other checks and shop,TTH Store: Map Volcano Force Point,TTH Store: Map Volcano Force Point
+417,2119,ThornTail Hollow,Other checks and shop,TTH Store: Dumbledang Pod,TTH Store: Dumbledang Pod
+418,2120,ThornTail Hollow,Other checks and shop,TTH Store: Dumbledang Pods (4),TTH Store: Dumbledang Pods (4)
+419,2121,ThornTail Hollow,Other checks and shop,TTH Store: PukPuk Egg,TTH Store: PukPuk Egg
+420,2122,ThornTail Hollow,Other checks and shop,TTH Store: PukPuk Eggs (7),TTH Store: PukPuk Eggs (7)
+421,2123,ThornTail Hollow,Other checks and shop,TTH Store: Bomb Spore,TTH Store: Bomb Spore
+422,2124,ThornTail Hollow,Other checks and shop,TTH Store: GrubTub Fungus,TTH Store: GrubTub Fungus
+423,2125,ThornTail Hollow,Other checks and shop,TTH Store: FireFly,TTH Store: FireFly
+424,2126,ThornTail Hollow,Other checks and shop,TTH Store: Fuel Cell,TTH Store: Fuel Cell
 100,2200,ThornTail Hollow,Fuel Cells,TTH: Queen Cave Fuel Cell,TTH: Queen Cave Fuel Cell
 101,2201,ThornTail Hollow,Fuel Cells,TTH: Pillar Fuel Cell Left,TTH: Pillar Fuel Cell Left
 102,2202,ThornTail Hollow,Fuel Cells,TTH: Pillar Fuel Cell Right,TTH: Pillar Fuel Cell Right
@@ -171,6 +179,7 @@ old_id,new_id,area,group,old_name,name
 51,9005,CloudRunner Fortress,Main progression,CRF: Blue Crystal Chest,CRF: Blue Crystal Chest
 52,9006,CloudRunner Fortress,Main progression,CRF: Rescue Queen CloudRunner,CRF: Rescue Queen CloudRunner
 53,9007,CloudRunner Fortress,Main progression,CRF: Defeat Boss SharpClaw Race,CRF: Defeat Boss SharpClaw Race
+415,9008,CloudRunner Fortress,Main progression,CRF: Reactivate Wind Lifts,CRF: Reactivate Wind Lifts
 326,9300,CloudRunner Fortress,Bafomdads,CRF: Cage BafomDad,CRF: Cage BafomDad
 327,9301,CloudRunner Fortress,Bafomdads,CRF: Cell BafomDad,CRF: Cell BafomDad
 328,9302,CloudRunner Fortress,Bafomdads,CRF: BafomDad on Back Crates,CRF: BafomDad on Back Crates
@@ -184,7 +193,7 @@ old_id,new_id,area,group,old_name,name
 163,10203,Ocean Force Point,Fuel Cells,OFP: Warp Platform Fuel Cell Right,OFP: Warp Platform Fuel Cell Right
 164,10204,Ocean Force Point,Fuel Cells,OFP: Booster Ledge Fuel Cell Left,OFP: Booster Ledge Fuel Cell Left
 165,10205,Ocean Force Point,Fuel Cells,OFP: Booster Ledge Fuel Cell Right,OFP: Booster Ledge Fuel Cell Right
-411,10300,Ocean Force Point,Bafomdads,OFP: Upper Ledge BafomDad,OFP: Upper Ledge BafomDad
+411,10300,Ocean Force Point,Bafomdads,OFP: Second Visit Upper Ledge BafomDad,OFP: Second Visit Upper Ledge BafomDad
 407,10400,Ocean Force Point,Cheat Token wells,OFP: Electric Floor Portal Room Cheat Token Well,OFP: Electric Floor Portal Room Cheat Token Well
 57,11000,LightFoot Village,Main progression,LFV: Entrance Baby Quest,LFV: Entrance Baby Quest
 58,11001,LightFoot Village,Main progression,LFV: Forest Baby Quest,LFV: Forest Baby Quest
@@ -204,19 +213,23 @@ old_id,new_id,area,group,old_name,name
 320,11300,LightFoot Village,Bafomdads,LFV: BafomDad Entrance Booster Ledge,LFV: BafomDad Entrance Booster Ledge
 332,11301,LightFoot Village,Bafomdads,LFV: Forest Cheat Well BafomDad,LFV: Forest Cheat Well BafomDad
 404,11400,LightFoot Village,Cheat Token wells,LFV: Forest Booster Ledge Cheat Token Well,LFV: Forest Booster Ledge Cheat Token Well
-349,12000,Walled City,Main progression,WC: Gold Tooth Chest,WC: Gold Tooth Chest
-350,12001,Walled City,Main progression,WC: Silver Tooth Chest,WC: Silver Tooth Chest
-67,12002,Walled City,Main progression,WC: Defeat Boss RedEye King,WC: Defeat Boss RedEye King
+349,12000,Walled City,Main progression,WC1: Gold Tooth Chest,WC1: Gold Tooth Chest
+350,12001,Walled City,Main progression,WC1: Silver Tooth Chest,WC1: Silver Tooth Chest
+67,12002,Walled City,Main progression,WC1: Defeat Boss RedEye King,WC1: Defeat Boss RedEye King
 348,12003,Walled City,Main progression,WC: Super Ground Quake Upgrade,WC: Super Ground Quake Upgrade
-343,12004,Walled City,Main progression,WC: Collect Sun Stone,WC: Collect Sun Stone
-344,12005,Walled City,Main progression,WC: Collect Moon Stone,WC: Collect Moon Stone
-345,12006,Walled City,Main progression,WC: Place Sun Stone,WC: Place Sun Stone
-346,12007,Walled City,Main progression,WC: Place Moon Stone,WC: Place Moon Stone
-72,12008,Walled City,Main progression,WC: Test of Knowledge,WC: Test of Knowledge
+343,12004,Walled City,Main progression,WC2: Collect Sun Stone,WC2: Collect Sun Stone
+344,12005,Walled City,Main progression,WC2: Collect Moon Stone,WC2: Collect Moon Stone
+345,12006,Walled City,Main progression,WC2: Place Sun Stone,WC2: Place Sun Stone
+346,12007,Walled City,Main progression,WC2: Place Moon Stone,WC2: Place Moon Stone
+72,12008,Walled City,Main progression,WC2: Test of Knowledge,WC2: Test of Knowledge
+416,12009,Walled City,Main progression,WC1: Open Central Chamber,WC1: Open Central Chamber
 336,12300,Walled City,Bafomdads,WC: BafomDad Near Arwing Dig Spot,WC: BafomDad Near Arwing Dig Spot
 337,12301,Walled City,Bafomdads,WC: BafomDad Across Bridge Dig Spot,WC: BafomDad Across Bridge Dig Spot
 338,12302,Walled City,Bafomdads,WC: BafomDad Behind Sun Temple Cave,WC: BafomDad Behind Sun Temple Cave
 339,12303,Walled City,Bafomdads,WC: BafomDad Near Bomb Plant Cave,WC: BafomDad Near Bomb Plant Cave
 70,13000,Dragon Rock,Main progression,DR: Defeat Boss Drakor,DR: Defeat Boss Drakor
+412,13001,Dragon Rock,Main progression,DR: Free EarthWalker,DR: Free EarthWalker
+413,13002,Dragon Rock,Main progression,DR: Free HighTop,DR: Free HighTop
+414,13003,Dragon Rock,Main progression,DR: Free CloudRunner,DR: Free CloudRunner
 340,13300,Dragon Rock,Bafomdads,DR: BafomDad HighTop Cage Bottom,DR: BafomDad HighTop Cage Bottom
 341,13301,Dragon Rock,Bafomdads,DR: BafomDad Near CloudRunner Cage,DR: BafomDad Near CloudRunner Cage

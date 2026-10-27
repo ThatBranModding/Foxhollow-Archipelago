@@ -1485,9 +1485,9 @@ async def foxhollow_sync_task(ctx: SFAContext) -> None:
             if ready.get("type") != "ready":
                 raise ConnectionError(f"Unexpected Foxhollow handshake: {ready!r}")
             ctx.foxhollow_version = str(ready.get("version", "unknown"))
-            if tuple((int(part) for part in ctx.foxhollow_version.split(".")[:3])) < (0, 0, 149):
+            if tuple((int(part) for part in ctx.foxhollow_version.split(".")[:3])) < (0, 0, 163):
                 raise ConnectionError(
-                    "This client requires native mod 0.0.149 or newer for the reorganised item and location IDs"
+                    "This client requires native mod 0.0.163 or newer for the reorganised item and location IDs"
                 )
             if ready.get("id_layout_version") != ID_LAYOUT_VERSION:
                 raise ConnectionError("Native mod and client ID layouts do not match")

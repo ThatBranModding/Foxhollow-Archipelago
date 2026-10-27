@@ -77,7 +77,15 @@ LOCATION_ID_GROUPS = {
                 "TTH Store: Map CloudRunner Fortress": 2115,
                 "TTH Store: Map Walled City": 2116,
                 "TTH Store: Map SnowHorn Wastes": 2117,
-                "TTH Store: Map Volcano Force Point": 2118
+                "TTH Store: Map Volcano Force Point": 2118,
+                "TTH Store: Dumbledang Pod": 2119,
+                "TTH Store: Dumbledang Pods (4)": 2120,
+                "TTH Store: PukPuk Egg": 2121,
+                "TTH Store: PukPuk Eggs (7)": 2122,
+                "TTH Store: Bomb Spore": 2123,
+                "TTH Store: GrubTub Fungus": 2124,
+                "TTH Store: FireFly": 2125,
+                "TTH Store: Fuel Cell": 2126
             },
             "Fuel Cells": {
                 "TTH: Queen Cave Fuel Cell": 2200,
@@ -347,7 +355,8 @@ LOCATION_ID_GROUPS = {
                 "CRF: Green Crystal Chest": 9004,
                 "CRF: Blue Crystal Chest": 9005,
                 "CRF: Rescue Queen CloudRunner": 9006,
-                "CRF: Defeat Boss SharpClaw Race": 9007
+                "CRF: Defeat Boss SharpClaw Race": 9007,
+                "CRF: Reactivate Wind Lifts": 9008
             },
             "Other checks and shop": {},
             "Fuel Cells": {},
@@ -384,7 +393,7 @@ LOCATION_ID_GROUPS = {
                 "OFP: Booster Ledge Fuel Cell Right": 10205
             },
             "Bafomdads": {
-                "OFP: Upper Ledge BafomDad": 10300
+                "OFP: Second Visit Upper Ledge BafomDad": 10300
             },
             "Cheat Token wells": {
                 "OFP: Electric Floor Portal Room Cheat Token Well": 10400
@@ -440,15 +449,16 @@ LOCATION_ID_GROUPS = {
         "end": 12999,
         "groups": {
             "Main progression": {
-                "WC: Gold Tooth Chest": 12000,
-                "WC: Silver Tooth Chest": 12001,
-                "WC: Defeat Boss RedEye King": 12002,
+                "WC1: Gold Tooth Chest": 12000,
+                "WC1: Silver Tooth Chest": 12001,
+                "WC1: Defeat Boss RedEye King": 12002,
                 "WC: Super Ground Quake Upgrade": 12003,
-                "WC: Collect Sun Stone": 12004,
-                "WC: Collect Moon Stone": 12005,
-                "WC: Place Sun Stone": 12006,
-                "WC: Place Moon Stone": 12007,
-                "WC: Test of Knowledge": 12008
+                "WC2: Collect Sun Stone": 12004,
+                "WC2: Collect Moon Stone": 12005,
+                "WC2: Place Sun Stone": 12006,
+                "WC2: Place Moon Stone": 12007,
+                "WC2: Test of Knowledge": 12008,
+                "WC1: Open Central Chamber": 12009
             },
             "Other checks and shop": {},
             "Fuel Cells": {},
@@ -471,7 +481,10 @@ LOCATION_ID_GROUPS = {
         "end": 13999,
         "groups": {
             "Main progression": {
-                "DR: Defeat Boss Drakor": 13000
+                "DR: Defeat Boss Drakor": 13000,
+                "DR: Free EarthWalker": 13001,
+                "DR: Free HighTop": 13002,
+                "DR: Free CloudRunner": 13003
             },
             "Other checks and shop": {},
             "Fuel Cells": {},
