@@ -34,6 +34,7 @@ class SFALocationTags(Enum):
     SPELLSTONE = auto()
     SPIRIT = auto()
     RUNTIME = auto()
+    FOOD_SHOP = auto()
 
 
 @dataclass
@@ -94,6 +95,9 @@ class SFAShopLocationData(SFALocationData):
     linked_item: int = 0
     cost: int = 0
 
+    def is_checked(self) -> bool:
+        return SFALocationTags.FOOD_SHOP not in self.tags and super().is_checked()
+
 
 @dataclass
 class SFACountLocationData(SFALocationData):
@@ -114,7 +118,10 @@ def locations_name_to_id_dict() -> dict[str, int]:
 def create_regular_locations(world: SFAWorld) -> None:
 
     for loc_name, loc_data in LOCATION_TABLE.items():
-        if world.options.shop_locations == "nothing" and loc_data in LOCATION_SHOP.values():
+        if SFALocationTags.FOOD_SHOP in loc_data.tags:
+            if world.options.shop_locations != "all_items":
+                continue
+        elif world.options.shop_locations == "nothing" and loc_data in LOCATION_SHOP.values():
             continue
         if world.options.shop_locations == "no_map" and SFALocationTags.MAP in loc_data.tags:
             continue
@@ -280,7 +287,52 @@ LOCATION_SHOP: dict[str, SFAShopLocationData] = {
     ),
 }
 
+LOCATION_FOOD_SHOP: dict[str, SFAShopLocationData] = {
+    "TTH Store: Dumbledang Pod": SFAShopLocationData(
+        417, GameBit(0), SFARegion.TH, CanBuy(3), [SFALocationTags.FOOD_SHOP], cost=3
+    ),
+    "TTH Store: Dumbledang Pods (4)": SFAShopLocationData(
+        418, GameBit(0), SFARegion.TH, CanBuy(10), [SFALocationTags.FOOD_SHOP], cost=10
+    ),
+    "TTH Store: PukPuk Egg": SFAShopLocationData(
+        419, GameBit(0), SFARegion.TH, CanBuy(6), [SFALocationTags.FOOD_SHOP], cost=6
+    ),
+    "TTH Store: PukPuk Eggs (7)": SFAShopLocationData(
+        420, GameBit(0), SFARegion.TH, CanBuy(15), [SFALocationTags.FOOD_SHOP], cost=15
+    ),
+    "TTH Store: Bomb Spore": SFAShopLocationData(
+        421, GameBit(0), SFARegion.TH, CanBuy(5), [SFALocationTags.FOOD_SHOP], cost=5
+    ),
+    "TTH Store: GrubTub Fungus": SFAShopLocationData(
+        422, GameBit(0), SFARegion.TH, CanBuy(12), [SFALocationTags.FOOD_SHOP], cost=12
+    ),
+    "TTH Store: FireFly": SFAShopLocationData(
+        423, GameBit(0), SFARegion.TH, CanBuy(10), [SFALocationTags.FOOD_SHOP], cost=10
+    ),
+    "TTH Store: Fuel Cell": SFAShopLocationData(
+        424, GameBit(0), SFARegion.TH, CanBuy(10), [SFALocationTags.FOOD_SHOP], cost=10
+    ),
+}
+LOCATION_SHOP.update(LOCATION_FOOD_SHOP)
+
+
 LOCATION_ANY: dict[str, SFALocationData] = {
+    "DR: Free EarthWalker": SFALocationData(
+        412, GameBit(0x04C0), SFARegion.DR, Has("Staff")
+    ),
+    "DR: Free HighTop": SFALocationData(
+        413, GameBit(0x04D4), SFARegion.DR, HasAll("Staff", "Fire Blaster", "Staff Booster")
+    ),
+    "DR: Free CloudRunner": SFALocationData(
+        414, GameBit(0x04DC), SFARegion.DR,
+        HasAll("Staff", "Fire Blaster", "Staff Booster", "Freeze Blast") & Has("Tricky (Progressive)", 2)
+    ),
+    "CRF: Reactivate Wind Lifts": SFALocationData(
+        415, GameBit(0x02B0), SFARegion.CRF_POWERED, Has("Staff")
+    ),
+    "WC1: Open Central Chamber": SFALocationData(
+        416, GameBit(0x0436), SFARegion.WC_CENTRAL_TEMPLE, True_()
+    ),
     "CC: BribeClaw": SFALocationData(354, GameBit(0x022B), SFARegion.CC_OPEN, CanBuy(25)),
     "SHW: Give SnowHorn Golden Alpine Root": SFALocationData(
         355,

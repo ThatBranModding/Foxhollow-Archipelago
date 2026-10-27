@@ -1503,6 +1503,51 @@ static void test_wc_button_presses_do_not_cross_arrivals(void) {
     g_routingEnabled = 0;
 }
 
+static int food_money_delta;
+static void food_charge(GameObject *obj, int amount) {
+    CHECK(obj == get_player());
+    food_money_delta += amount;
+}
+static void test_food_shop_one_reward_then_sold_out(void) {
+    configure_game();
+    g_shopGetItemIndex = fake_shop_index;
+    g_orig_shopIsItemBought = fake_shop_bought;
+    g_orig_shopBuyItem = fake_shop_buy;
+    g_orig_shopItemUpdate = fake_shop_item_update;
+    g_orig_shopBeamUpdate = fake_shop_beam_update;
+    g_addMoney = food_charge;
+    g_Obj_GetPlayerObject = get_player;
+    command("reset_shop");
+    command("sync_shop 67108863 0");
+    CHECK(g_shopEnabled == 67108863u);
+    food_money_delta = 0;
+    for (int index = 18; index < SFA_AP_SHOP_COUNT; ++index) {
+        shop_row = g_shopRows[index]; shop_owned = 0;
+        CHECK(!hook_shopIsItemBought(0, shop_row));
+        int originalCharges = shop_charges;
+        hook_shopBuyItem(0, 5);
+        CHECK(food_money_delta == -5 * (index - 17));
+        CHECK(shop_charges == originalCharges);
+        CHECK(g_shopEvents & (1u << index));
+        CHECK(hook_shopIsItemBought(0, shop_row));
+        hook_shopBuyItem(0, 5);
+        CHECK(food_money_delta == -5 * (index - 17));
+    }
+    command("sync_shop 67108863 67108863");
+    for (int index = 18; index < SFA_AP_SHOP_COUNT; ++index)
+        CHECK(hook_shopIsItemBought(0, g_shopRows[index]));
+    command("reset_shop"); command("sync_shop 262143 0");
+    shop_row = 0; shop_owned = 0;
+    CHECK(!hook_shopIsItemBought(0, shop_row));
+    int before = shop_charges;
+    hook_shopBuyItem(0, 3);
+    CHECK(shop_charges == before + 1 && !g_shopEvents);
+    command("reset_shop");
+    g_addMoney = 0;
+    g_shopGetItemIndex = 0; g_orig_shopIsItemBought = 0; g_orig_shopBuyItem = 0;
+    g_orig_shopItemUpdate = 0; g_orig_shopBeamUpdate = 0;
+}
+
 static int redeye_death(GameObject *obj, void *state) {
     (void)obj;
     (void)state;
@@ -3330,7 +3375,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.159"));
+    CHECK(strstr(response, "0.0.162"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3728,6 +3773,22 @@ static void test_warpstone_spirit_choice(void) {
 }
 
 static int appearance_model_draws, appearance_vertices, appearance_uvs, appearance_texture_frees;
+static int appearance_scene_renders;
+static void appearance_fake_scene(unsigned char renderType, signed char *order) {
+    (void)renderType; (void)order;
+    ++appearance_scene_renders;
+}
+static int appearance_shop_renders, appearance_shop_definition;
+static void appearance_fake_shop_render(GameObject *obj, int p2, int p3, int p4, int p5,
+                                        signed char visible) {
+    (void)obj; (void)p2; (void)p3; (void)p4; (void)p5; (void)visible;
+    ++appearance_shop_renders;
+}
+static void appearance_fake_shop_update(GameObject *obj) {
+    uint16_t definition;
+    memcpy(&definition, (unsigned char *)obj + 0x52, 2);
+    appearance_shop_definition = definition;
+}
 static int appearance_fuel_renders;
 static int appearance_fake_fuel_size(void) {
     return sizeof(ApFuelCellState);
@@ -3837,6 +3898,13 @@ static void *appearance_fake_text(int id) {
     (void)id;
     return &appearance_original_text;
 }
+static void appearance_fake_position(GameObject *obj, float *x, float *y, float *z) {
+    float position[3];
+    memcpy(position, (unsigned char *)obj + 0x18, sizeof(position));
+    *x = position[0];
+    *y = position[1];
+    *z = position[2];
+}
 static void test_item_appearances(void) {
     g_appearanceReady = 1;
     appearance_reset();
@@ -3909,6 +3977,16 @@ static void test_item_appearances(void) {
     appearance_track(obj, 3);
     CHECK(appearance_for_object(obj)->location == 200);
     CHECK(appearance_shop_ready(obj));
+    CHECK(appearance_store("appearance 417 2 0 1 -1 53756e2053746f6e65 4f7468657220466f78"));
+    placement[0x19] = 0; g_shopEnabled = 1u << 18;
+    appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
+    CHECK(appearance_for_object(obj) && appearance_for_object(obj)->location == 417);
+    CHECK(appearance_for_object(obj)->texture == -1 && appearance_shop_ready(obj));
+    CHECK(appearance_store("appearance 417 2 0 1 936 53756e2053746f6e65 4c6f63616c20466f78"));
+    appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
+    CHECK(appearance_for_object(obj)->texture == 936);
+    placement[0x19] = 25; g_shopEnabled = 1;
+    appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
     placement[0x19] = 27;
     g_shopEnabled = 3;
     CHECK(!appearance_shop_ready(obj));
@@ -3918,6 +3996,35 @@ static void test_item_appearances(void) {
     g_orig_appearanceText = appearance_fake_text;
     appearance_original_text.count = 2;
     appearance_original_text.box = 14;
+    void (*savedNearbyPosition)(GameObject *, float *, float *, float *) = g_getPlayerWorldPosition;
+    g_getPlayerWorldPosition = appearance_fake_position;
+    float nearbyPosition[3] = {10, 20, 30};
+    memcpy(obj + 0x18, nearbyPosition, sizeof(nearbyPosition));
+    uint16_t nearbyFlags = 2;
+    memcpy(obj + 6, &nearbyFlags, 2);
+    unsigned savedShopChecked = g_shopChecked, savedShopEvents = g_shopEvents;
+    g_shopChecked = g_shopEvents = 0;
+    CHECK(appearance_nearby(10, 20, 30)->location == 200);
+    CHECK(!appearance_nearby(200, 20, 30));
+    CHECK(!appearance_nearby(10, 120, 30));
+    nearbyFlags |= 0x4000;
+    memcpy(obj + 6, &nearbyFlags, 2);
+    CHECK(!appearance_nearby(10, 20, 30));
+    nearbyFlags = 2;
+    memcpy(obj + 6, &nearbyFlags, 2);
+    g_shopEvents = 1;
+    CHECK(!appearance_nearby(10, 20, 30));
+    g_shopEvents = 0;
+    g_appearanceNearbyLocation = 200;
+    ApTextDefinition *nearbyText = hook_appearanceText(0x7FFE);
+    CHECK(nearbyText && nearbyText->count == 1 && nearbyText->identifier == 0x7FFE);
+    CHECK(!strcmp(nearbyText->strings[0], "Bomb Bag\nFor Other Fox"));
+    g_appearanceNearbyLocation = 0;
+    CHECK(!hook_appearanceText(0x7FFE));
+    g_getPlayerWorldPosition = savedNearbyPosition;
+    g_shopChecked = savedShopChecked;
+    g_shopEvents = savedShopEvents;
+
     int old_map = current_map;
     current_map = 27;
     g_routingEnabled = g_dimReturnConfirm = 1;
@@ -3983,6 +4090,56 @@ static void test_item_appearances(void) {
     CHECK(appearance_draw(obj, appearance_by_location(100)));
     hook_appearanceModel(obj, 2, 3, 4, 5, 1.0f);
     CHECK(appearance_matrix_cleared == 1 && appearance_model_draws == 0);
+    CHECK(appearance_store("appearance 423 2 0 1 -1 53756e2053746f6e65 4f7468657220466f78"));
+    placement[0x19] = 7;
+    g_shopEnabled = 1u << 24;
+    uint16_t fireflyDefinition = 0x467;
+    memcpy(obj + 0x52, &fireflyDefinition, 2);
+    g_orig_shopItemUpdate = appearance_fake_shop_update;
+    g_orig_appearanceShopRender = appearance_fake_shop_render;
+    appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
+    appearance_shop_update(obj);
+    CHECK(appearance_shop_definition == 0x464);
+    CHECK(!memcmp(obj + 0x52, &fireflyDefinition, 2));
+    uint64_t shopDraws = g_appearanceForeignDraws;
+    hook_appearanceShopRender(obj, 2, 3, 4, 5, 1);
+    CHECK(g_appearanceForeignDraws == shopDraws && !appearance_shop_renders);
+    g_orig_appearanceScene = appearance_fake_scene;
+    int sceneMap = current_map;
+    current_map = 51;
+    obj[0x3A] = 255;
+    obj[0x3B] = 0;
+    uint16_t visibleFlags = 2;
+    memcpy(obj + 6, &visibleFlags, 2);
+    g_shopChecked = g_shopEvents = 0;
+    hook_appearanceScene(0, 0);
+    CHECK(g_appearanceForeignDraws == shopDraws);
+    hook_appearanceScene(2, 0);
+    CHECK(g_appearanceForeignDraws == shopDraws + 1 && obj[0x3B] == 0);
+    visibleFlags |= 0x4000;
+    memcpy(obj + 6, &visibleFlags, 2);
+    hook_appearanceScene(2, 0);
+    CHECK(g_appearanceForeignDraws == shopDraws + 1);
+    visibleFlags = 2;
+    memcpy(obj + 6, &visibleFlags, 2);
+    g_shopEvents = 1u << 24;
+    hook_appearanceScene(2, 0);
+    CHECK(g_appearanceForeignDraws == shopDraws + 1);
+    g_shopEvents = 0;
+    current_map = sceneMap;
+    g_orig_appearanceScene = 0;
+    obj[0x3B] = 255;
+    g_shopEnabled = 0;
+    appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
+    appearance_shop_update(obj);
+    CHECK(appearance_shop_definition == 0x467);
+    hook_appearanceShopRender(obj, 2, 3, 4, 5, 1);
+    CHECK(appearance_shop_renders == 1);
+    g_orig_shopItemUpdate = 0;
+    g_orig_appearanceShopRender = 0;
+    placement[0x19] = 25;
+    g_shopEnabled = 1;
+    appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
     g_orig_appearanceFuelRender = appearance_fake_fuel_render;
     g_appearanceFuelStateSize = appearance_fake_fuel_size;
     memcpy(obj + 6, &flags, 2);
@@ -4162,6 +4319,7 @@ int main(void) {
     test_shw_fuel_cells_ignore_walled_city_reveal_flag();
     test_staff_inventory_cache();
     test_shop_purchases();
+    test_food_shop_one_reward_then_sold_out();
     test_item_appearances();
     test_dim_return_geometry_patch_is_bounded_and_scoped();
     test_bafomdad_pickups();

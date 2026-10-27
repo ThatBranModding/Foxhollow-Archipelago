@@ -111,17 +111,20 @@ class SFAWorld(World):
             "required_spellstones",
             "required_spirits",
         )
+        shop = self.options.shop_locations.current_key
+        options["shop_locations"] = "all" if shop == "all_items" else shop
+        options["lightfoot_entrance"] = self.options.lightfoot_entrance.current_key
         options["spellstone_goal"], options["spirit_goal"] = self.goal_modes()
         return {"options": options}
 
     def goal_modes(self):
-        legacy = self.options.goal_completion.value
+        legacy = self.options.goal_completion.current_key
         if legacy != "independent":
             return resolve_goal_modes({"goal_completion": legacy})
         return resolve_goal_modes(
             {
-                "spellstone_goal": self.options.spellstone_goal.value,
-                "spirit_goal": self.options.spirit_goal.value,
+                "spellstone_goal": "collect" if self.options.spellstone_goal.value == 0 else "place",
+                "spirit_goal": "collect" if self.options.spirit_goal.value == 0 else "place",
             }
         )
 

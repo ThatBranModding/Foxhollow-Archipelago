@@ -1522,6 +1522,9 @@ async def foxhollow_sync_task(ctx: SFAContext) -> None:
                 raise ConnectionError(
                     f"Native bridge lacks required capabilities: {', '.join(missing)}"
                 )
+            if any(location.id in ctx.server_locations for location in LOCATION_SHOP.values()
+                   if SFALocationTags.FOOD_SHOP in location.tags) and cap.get("shop_count", 0) < 26:
+                raise ConnectionError("Food-room checks require native mod 0.0.160 or newer")
             logger.debug("Foxhollow game APIs: %s", cap)
             if ctx.awaiting_rom:
                 await ctx.server_auth()

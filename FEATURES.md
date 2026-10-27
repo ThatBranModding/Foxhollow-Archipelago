@@ -131,3 +131,20 @@ The Spirit 6 release pedestal itself remains disabled until the configured goals
 Native 0.0.159 / APWorld 0.2.26 labels act-specific Walled City checks WC1 or WC2. The two tooth checks and RedEye King use WC1; Sun/Moon collection and placement and Test of Knowledge use WC2. Super Ground Quake and all four Bafomdads keep WC because they are shared. All location IDs and access rules are unchanged.
 
 Each Walled City arrival clears pending Ground Quake button requests and their temporary puzzle-running flags before the native controller reads them. A button hit in act 2 cannot start an act-1 tooth timer after changing visits. Completed tooth puzzles, collected checks and ordinary button presses during the current visit are preserved.
+
+
+# Rescue, power and chamber checks
+
+Native 0.0.160 / APWorld 0.2.27 adds DR: Free EarthWalker, DR: Free HighTop, DR: Free CloudRunner, CRF: Reactivate Wind Lifts and WC1: Open Central Chamber. These use the saved rescue, restored-power and completed-beacon flags rather than conversation, button or animation latches. Earlier progress is recognised when a seed contains the checks. Existing location IDs are unchanged. New checks require a newly generated seed.
+
+EarthWalker freeing requires Dragon Rock Access and the Staff. HighTop additionally requires Fire Blaster and Staff Booster. CloudRunner additionally requires Freeze Blast and two Progressive Tricky items. Restoring the fortress wind lifts requires CloudRunner Fortress Access, the Power Key, SharpClaw Disguise, three Progressive Light Gems and the Staff. Opening the WC1 central chamber requires Walled City Access, Ground Quake and two Progressive Tricky items.
+
+# Optional food-room shop checks
+
+Shop Locations: All Items includes eight one-time food-room shop slots: Dumbledang Pod, Dumbledang Pods (4), PukPuk Egg, PukPuk Eggs (7), Bomb Spore, GrubTub Fungus, FireFly and Fuel Cell. Each purchase charges its negotiated price, gives its randomized check reward and sells out. The food's original healing or consumable reward is suppressed. The No Map and Nothing shop modes retain normal repeatable food purchases. The unused Moon Seed shop row is not added.
+
+Food stock uses the existing scouted-reward appearance system: local rewards show their native item icons and foreign rewards show the Archipelago emblem, with the recipient shown in its description. The first eighteen shop slots keep their original ordering and masks; older seeds retain their existing stock and check IDs. Native mod 0.0.160 or newer is required for seeds with food-room checks.
+
+Native 0.0.161 / APWorld 0.2.28 includes the food-room slots under Shop Locations: All Items. The separate food-room toggle is removed. When approaching a loaded randomized item, the native PDA help display identifies the nearest reward within range, including its recipient. Hidden, purchased and unloaded item displays are excluded. Menus and cutscenes retain their normal UI.
+
+Native 0.0.162 / APWorld 0.2.29 uses standard numeric choice definitions throughout the SFA options. Shop Locations defaults to All Items in both Options Creator and exported YAML. Existing named YAML choices and saved seed options retain their meanings. Spirit-count help states the actual 0-5 range, and endgame help describes the Spirit 6 pedestal gate rather than an obsolete WC2 gate.

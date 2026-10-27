@@ -257,7 +257,7 @@ class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
         items = [
             location
             for location in LOCATION_SHOP.values()
-            if SFALocationTags.MAP not in location.tags
+            if SFALocationTags.MAP not in location.tags and SFALocationTags.FOOD_SHOP not in location.tags
         ]
         for mode, enabled in (("all_items", items + maps), ("no_map", items), ("nothing", [])):
             with self.subTest(mode=mode):
@@ -277,7 +277,7 @@ class NativeRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(client._shop_masks(context), ((1 << len(enabled)) - 1, 0))
                 self.assertFalse(context.locations_checked)
                 if mode == "all_items":
-                    for index, location in enumerate(LOCATION_SHOP.values()):
+                    for index, location in enumerate(list(LOCATION_SHOP.values())[:18]):
                         context.foxhollow_state["shop_events"] |= 1 << index
                         client._capture_native_shop_checks(context)
                         sync_shop_maps(context)

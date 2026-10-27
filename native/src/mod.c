@@ -44,6 +44,7 @@ enum ApAppearanceKind {
 };
 static void appearance_track(GameObject *, int);
 static int appearance_shop_ready(GameObject *);
+static void appearance_shop_update(GameObject *);
 static void appearance_reset(void);
 static void dim_return_shutdown(void);
 static int dim_return_prompt_available(void);
@@ -424,24 +425,28 @@ static void (*g_orig_shopBeamUpdate)(GameObject *);
 static void hook_shopItemUpdate(GameObject *obj) {
     if (g_shopPolicyKnown && appearance_shop_ready(obj)) {
         appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
-        g_orig_shopItemUpdate(obj);
+        appearance_shop_update(obj);
     }
 }
 static void hook_shopBeamUpdate(GameObject *obj) {
     if (g_shopPolicyKnown)
         g_orig_shopBeamUpdate(obj);
 }
+enum { SFA_AP_SHOP_COUNT = 26, SFA_AP_SHOP_LEGACY_COUNT = 18 };
+static int shop_charge_food(int price);
 static const int g_shopRows[] = {25, 27, 20, 23, 21, 22, 41, 49, 48,
-                                 47, 42, 43, 46, 40, 45, 44, 50, 51};
+                                 47, 42, 43, 46, 40, 45, 44, 50, 51,
+                                 0, 1, 2, 3, 4, 6, 7, 8};
 static int shop_index(int row) {
-    for (int i = 0; i < 18; ++i)
+    for (int i = 0; i < SFA_AP_SHOP_COUNT; ++i)
         if (g_shopRows[i] == row)
             return i;
     return -1;
 }
 static int hook_shopIsItemBought(GameObject *obj, int row) {
     int index = shop_index(row);
-    if (g_shopPolicyKnown && index >= 0)
+    if (g_shopPolicyKnown && index >= 0 &&
+        (index < SFA_AP_SHOP_LEGACY_COUNT || (g_shopEnabled & (1u << index))))
         return !(g_shopEnabled & (1u << index)) || (((g_shopChecked | g_shopEvents) >> index) & 1u);
     return g_orig_shopIsItemBought(obj, row);
 }
@@ -451,7 +456,12 @@ static void hook_shopBuyItem(GameObject *obj, int price) {
     if (g_shopPolicyKnown && (g_shopEnabled & mask)) {
         if ((g_shopChecked | g_shopEvents) & mask)
             return;
-        g_orig_shopBuyItem(obj, price);
+        if (index >= SFA_AP_SHOP_LEGACY_COUNT) {
+            if (!shop_charge_food(price))
+                return;
+        } else {
+            g_orig_shopBuyItem(obj, price);
+        }
         g_shopEvents |= mask;
     } else
         g_orig_shopBuyItem(obj, price);
@@ -3513,6 +3523,13 @@ static void process_region_routing(void) {
 #include "world_flight.inc"
 #include "item_appearance.inc"
 #include "runtime_features.inc"
+static int shop_charge_food(int price) {
+    GameObject *player = g_Obj_GetPlayerObject ? g_Obj_GetPlayerObject() : 0;
+    if (!player || !g_addMoney || price < 0)
+        return 0;
+    g_addMoney(player, -price);
+    return 1;
+}
 
 static int valid_command(const char *line) {
     if (!strcmp(line, "reset_appearance") || !strcmp(line, "appearance_state"))
@@ -3695,7 +3712,7 @@ static int valid_command(const char *line) {
         if (!strcmp(command, "sync_blocks") && (values[0] < 0 || values[0] > 7))
             return 0;
         if (!strcmp(command, "sync_shop") &&
-            (values[0] < 0 || values[0] > 262143 || values[1] < 0 || values[1] > 262143))
+            (values[0] < 0 || values[0] >= (1 << SFA_AP_SHOP_COUNT) || values[1] < 0 || values[1] >= (1 << SFA_AP_SHOP_COUNT)))
             return 0;
         if (!strcmp(command, "sync_upgrades") && (values[0] < 0 || values[0] > 63))
             return 0;
@@ -4057,7 +4074,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.159\"}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.162\"}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4109,7 +4126,7 @@ static void handle_line(char *line) {
             "\"add_magic\":%s,\"add_max_magic\":%s,\"cur_health\":%s,\"max_health\":%s,\"add_"
             "health\":%s,\"warp\":%s,\"reload\":%s,\"map_act\":%s,\"obj_groups\":%s,\"field_"
             "write\":%s,\"live_position\":%s,\"boss_events\":%s,\"routing\":%s,\"save_state\":%s,"
-            "\"upgrade_events\":%s,\"chat_overlay\":true,\"inventory_policy\":%s,\"trial_events\":%"
+            "\"upgrade_events\":%s,\"chat_overlay\":true,\"shop_count\":26,\"inventory_policy\":%s,\"trial_events\":%"
             "s,\"staff_inventory\":%s,\"pickup_count\":%d,\"cave_assets_ready\":%s,\"spirit_"
             "choice\":%s,\"item_appearance\":%s}",
             g_Obj_GetPlayerObject ? "true" : "false", g_playerGetCurMagic ? "true" : "false",
@@ -4754,7 +4771,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.159\"}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.162\"}");
         }
         return;
     }
@@ -5037,14 +5054,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     dim_pad_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.159 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.162 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.159: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.162: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);

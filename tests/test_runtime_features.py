@@ -289,6 +289,7 @@ class FeatureLogicTests(unittest.TestCase):
 
     def test_walled_city_visit_labels_keep_all_location_ids(self):
         expected = {
+            "WC1: Open Central Chamber": 416,
             "WC1: Defeat Boss RedEye King": 67,
             "WC1: Gold Tooth Chest": 349,
             "WC1: Silver Tooth Chest": 350,
@@ -454,14 +455,14 @@ class FeatureLogicTests(unittest.TestCase):
         from worlds.sfa.options import ShopLocations
 
         maps = {name for name, data in LOCATION_SHOP.items() if SFALocationTags.MAP in data.tags}
-        for mode, count in (("all_items", 18), ("all", 18), ("no_map", 6), ("nothing", 0)):
+        for mode, count in (("all_items", 26), ("all", 26), ("no_map", 6), ("nothing", 0)):
             with self.subTest(mode=mode):
                 multiworld = build_world(116, shop_locations=mode)
                 world = multiworld.worlds[1]
                 locations = {location.name for location in world.get_locations()}
                 shops = locations & LOCATION_SHOP.keys()
                 self.assertEqual(len(shops), count)
-                self.assertEqual(shops & maps, maps if count == 18 else set())
+                self.assertEqual(shops & maps, maps if count == 26 else set())
                 value = world.fill_slot_data()["options"]["shop_locations"]
                 self.assertEqual(
                     ShopLocations.from_any(value).value, world.options.shop_locations.value
