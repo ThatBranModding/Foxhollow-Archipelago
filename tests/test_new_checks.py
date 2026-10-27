@@ -13,11 +13,11 @@ from worlds.sfa.world import SFAWorld
 class NewCheckLogicTests(unittest.TestCase):
     def test_new_check_flags_are_completion_flags(self):
         expected = {
-            "DR: Free EarthWalker": (412, 0x4C0, 0xE27),
-            "DR: Free HighTop": (413, 0x4D4, 0x632),
-            "DR: Free CloudRunner": (414, 0x4DC, 0x609),
-            "CRF: Reactivate Wind Lifts": (415, 0x2B0, 0x57),
-            "WC1: Open Central Chamber": (416, 0x436, 0x7F8),
+            "DR: Free EarthWalker": (13001, 0x4C0, 0xE27),
+            "DR: Free HighTop": (13002, 0x4D4, 0x632),
+            "DR: Free CloudRunner": (13003, 0x4DC, 0x609),
+            "CRF: Reactivate Wind Lifts": (9008, 0x2B0, 0x57),
+            "WC1: Open Central Chamber": (12009, 0x436, 0x7F8),
         }
         for name, (identifier, offset, retail) in expected.items():
             location = LOCATION_TABLE[name]

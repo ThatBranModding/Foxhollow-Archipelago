@@ -1,0 +1,235 @@
+old_id,new_id,area,group,old_name,name
+43,1000,Krazoa Palace,Main progression,KP: Release Spirit 2,KP: Release Spirit 2
+63,1001,Krazoa Palace,Main progression,KP: Release Spirit 3,KP: Release Spirit 3
+73,1002,Krazoa Palace,Main progression,KP: Release Spirit 4,KP: Release Spirit 4
+74,1003,Krazoa Palace,Main progression,KP: Release Spirit 5,KP: Release Spirit 5
+76,1004,Krazoa Palace,Main progression,KP: Obtain Spirit 6,KP: Obtain Spirit 6
+75,1005,Krazoa Palace,Main progression,KP: Release Spirit 6,KP: Release Spirit 6
+351,1300,Krazoa Palace,Bafomdads,KP: Krystal Intro Bafomdad Below,KP: Krystal Intro Bafomdad Below
+319,1301,Krazoa Palace,Bafomdads,KP: Dark Room BafomDad,KP: Dark Room BafomDad Crate
+1,2000,ThornTail Hollow,Main progression,TTH: Fire Blaster Upgrade,TTH: Fire Blaster Upgrade
+24,2001,ThornTail Hollow,Main progression,TTH Well: White GrubTub 1,TTH Well: White GrubTub 1
+25,2002,ThornTail Hollow,Main progression,TTH Well: White GrubTub 2,TTH Well: White GrubTub 2
+26,2003,ThornTail Hollow,Main progression,TTH Well: White GrubTub 3,TTH Well: White GrubTub 3
+27,2004,ThornTail Hollow,Main progression,TTH Well: White GrubTub 4,TTH Well: White GrubTub 4
+28,2005,ThornTail Hollow,Main progression,TTH Well: White GrubTub 5,TTH Well: White GrubTub 5
+29,2006,ThornTail Hollow,Main progression,TTH Well: White GrubTub 6,TTH Well: White GrubTub 6
+31,2007,ThornTail Hollow,Main progression,TTH: Feed Queen White GrubTubs,TTH: Feed Queen White GrubTubs
+2,2008,ThornTail Hollow,Main progression,TTH Well: Staff Booster Upgrade,TTH Well: Staff Booster Upgrade
+342,2009,ThornTail Hollow,Main progression,TTH: Portal Device Upgrade,TTH: Portal Device Upgrade
+356,2010,ThornTail Hollow,Main progression,TTH: Queen Cave Portal Device Door,TTH: Queen Cave Portal Device Door
+347,2011,ThornTail Hollow,Main progression,TTH: WarpStone 100 Scarab Bag,TTH: WarpStone 100 Scarab Bag
+30,2100,ThornTail Hollow,Other checks and shop,TTH: Magic Upgrade above Store,TTH: Magic Upgrade above Store
+200,2101,ThornTail Hollow,Other checks and shop,TTH Store: Rock Candy,TTH Store: Rock Candy
+201,2102,ThornTail Hollow,Other checks and shop,TTH Store: Hi-Tech Display Device,TTH Store: Hi-Tech Display Device
+202,2103,ThornTail Hollow,Other checks and shop,TTH Store: Tricky Ball,TTH Store: Tricky Ball
+203,2104,ThornTail Hollow,Other checks and shop,TTH Store: BafomDad Holder,TTH Store: BafomDad Holder
+204,2105,ThornTail Hollow,Other checks and shop,TTH Store: FireFly Lantern,TTH Store: FireFly Lantern
+205,2106,ThornTail Hollow,Other checks and shop,TTH Store: Snowhorn Artifact,TTH Store: Snowhorn Artifact
+210,2107,ThornTail Hollow,Other checks and shop,TTH Store: Map Cape Claw,TTH Store: Map Cape Claw
+211,2108,ThornTail Hollow,Other checks and shop,TTH Store: Map Ocean Force Point,TTH Store: Map Ocean Force Point
+212,2109,ThornTail Hollow,Other checks and shop,TTH Store: Map Krazoa Palace,TTH Store: Map Krazoa Palace
+213,2110,ThornTail Hollow,Other checks and shop,TTH Store: Map Dragon Rock,TTH Store: Map Dragon Rock
+214,2111,ThornTail Hollow,Other checks and shop,TTH Store: Map ThornTail Hollow,TTH Store: Map ThornTail Hollow
+215,2112,ThornTail Hollow,Other checks and shop,TTH Store: Map Moon Pass,TTH Store: Map Moon Pass
+216,2113,ThornTail Hollow,Other checks and shop,TTH Store: Map LightFoot Village,TTH Store: Map LightFoot Village
+217,2114,ThornTail Hollow,Other checks and shop,TTH Store: Map DarkIce Mines,TTH Store: Map DarkIce Mines
+218,2115,ThornTail Hollow,Other checks and shop,TTH Store: Map CloudRunner Fortress,TTH Store: Map CloudRunner Fortress
+219,2116,ThornTail Hollow,Other checks and shop,TTH Store: Map Walled City,TTH Store: Map Walled City
+220,2117,ThornTail Hollow,Other checks and shop,TTH Store: Map SnowHorn Wastes,TTH Store: Map SnowHorn Wastes
+221,2118,ThornTail Hollow,Other checks and shop,TTH Store: Map Volcano Force Point,TTH Store: Map Volcano Force Point
+417,2119,ThornTail Hollow,Other checks and shop,TTH Store: Dumbledang Pod,TTH Store: Dumbledang Pod
+418,2120,ThornTail Hollow,Other checks and shop,TTH Store: Dumbledang Pods (4),TTH Store: Dumbledang Pods (4)
+419,2121,ThornTail Hollow,Other checks and shop,TTH Store: PukPuk Egg,TTH Store: PukPuk Egg
+420,2122,ThornTail Hollow,Other checks and shop,TTH Store: PukPuk Eggs (7),TTH Store: PukPuk Eggs (7)
+421,2123,ThornTail Hollow,Other checks and shop,TTH Store: Bomb Spore,TTH Store: Bomb Spore
+422,2124,ThornTail Hollow,Other checks and shop,TTH Store: GrubTub Fungus,TTH Store: GrubTub Fungus
+423,2125,ThornTail Hollow,Other checks and shop,TTH Store: FireFly,TTH Store: FireFly
+424,2126,ThornTail Hollow,Other checks and shop,TTH Store: Fuel Cell,TTH Store: Fuel Cell
+100,2200,ThornTail Hollow,Fuel Cells,TTH: Queen Cave Fuel Cell,TTH: Queen Cave Fuel Cell
+101,2201,ThornTail Hollow,Fuel Cells,TTH: Pillar Fuel Cell Left,TTH: Pillar Fuel Cell Left
+102,2202,ThornTail Hollow,Fuel Cells,TTH: Pillar Fuel Cell Right,TTH: Pillar Fuel Cell Right
+103,2203,ThornTail Hollow,Fuel Cells,TTH: Beside WarpStone Fuel Cell Left,TTH: Beside WarpStone Fuel Cell Left
+104,2204,ThornTail Hollow,Fuel Cells,TTH: Beside WarpStone Fuel Cell Right,TTH: Beside WarpStone Fuel Cell Right
+105,2205,ThornTail Hollow,Fuel Cells,TTH: Waterfall Cave Fuel Cell Center,TTH: Waterfall Cave Fuel Cell Center
+106,2206,ThornTail Hollow,Fuel Cells,TTH: Waterfall Cave Fuel Cell Left,TTH: Waterfall Cave Fuel Cell Left
+107,2207,ThornTail Hollow,Fuel Cells,TTH: Waterfall Cave Fuel Cell Right,TTH: Waterfall Cave Fuel Cell Right
+108,2208,ThornTail Hollow,Fuel Cells,TTH: Waterfall Cave Fuel Cell Back,TTH: Waterfall Cave Fuel Cell Back
+109,2209,ThornTail Hollow,Fuel Cells,TTH: South Cave Fuel Cell Center,TTH: South Cave Fuel Cell Center
+110,2210,ThornTail Hollow,Fuel Cells,TTH: South Cave Fuel Cell Right,TTH: South Cave Fuel Cell Right
+111,2211,ThornTail Hollow,Fuel Cells,TTH: South Cave Fuel Cell Left,TTH: South Cave Fuel Cell Left
+112,2212,ThornTail Hollow,Fuel Cells,TTH: Above Store Fuel Cell Left,TTH: Above Store Fuel Cell Left
+113,2213,ThornTail Hollow,Fuel Cells,TTH: Above Store Fuel Cell Right,TTH: Above Store Fuel Cell Right
+124,2214,ThornTail Hollow,Fuel Cells,TTH: Entrance to LFV Fuel Cell Right,TTH: Entrance to LFV Fuel Cell Right
+125,2215,ThornTail Hollow,Fuel Cells,TTH: Entrance to LFV Fuel Cell Left,TTH: Entrance to LFV Fuel Cell Left
+128,2216,ThornTail Hollow,Fuel Cells,TTH Well: Fuel Cell Left,TTH Well: Fuel Cell Left
+129,2217,ThornTail Hollow,Fuel Cells,TTH Well: Fuel Cell Right,TTH Well: Fuel Cell Right
+304,2300,ThornTail Hollow,Bafomdads,TTH: Dig BafomDad near Store,TTH: Dig BafomDad near Store
+305,2301,ThornTail Hollow,Bafomdads,TTH: Dig BafomDad near Queen Cave,TTH: Dig BafomDad near Queen Cave
+306,2302,ThornTail Hollow,Bafomdads,TTH: Dig BafomDad in Entrance to LFV,TTH: Dig BafomDad in Entrance to LFV
+400,2400,ThornTail Hollow,Cheat Token wells,TTH Store: Cheat Token Well,TTH Store: Cheat Token Well
+21,3000,SnowHorn Wastes,Main progression,SHW: Feed Alpine Root 1,SHW: Feed Alpine Root 1
+22,3001,SnowHorn Wastes,Main progression,SHW: Feed Alpine Root 2,SHW: Feed Alpine Root 2
+23,3002,SnowHorn Wastes,Main progression,SHW: Rescue GateKeeper,SHW: Rescue GateKeeper
+355,3003,SnowHorn Wastes,Main progression,SHW: Give SnowHorn Golden Alpine Root,SHW: Give SnowHorn Golden Alpine Root
+69,3004,SnowHorn Wastes,Main progression,SHW: Test of Strength,SHW: Test of Strength
+20,3100,SnowHorn Wastes,Other checks and shop,SHW: Magic Upgrade,SHW: Magic Upgrade
+300,3101,SnowHorn Wastes,Other checks and shop,SHW: Dig Alpine Root near Campfire,SHW: Dig Alpine Root near Campfire
+301,3102,SnowHorn Wastes,Other checks and shop,SHW: Dig Alpine Root near Fallen Tree,SHW: Dig Alpine Root near Fallen Tree
+302,3103,SnowHorn Wastes,Other checks and shop,SHW: Dig Egg near Water Spout,SHW: Dig Egg near Water Spout
+307,3104,SnowHorn Wastes,Other checks and shop,SHW: Dig in Cave past Gate,SHW: Dig in Cave past Gate
+117,3200,SnowHorn Wastes,Fuel Cells,SHW: Ice Block Fuel Cell Left,SHW: Ice Block Fuel Cell Left
+118,3201,SnowHorn Wastes,Fuel Cells,SHW: Ice Block Fuel Cell Right,SHW: Ice Block Fuel Cell Right
+119,3202,SnowHorn Wastes,Fuel Cells,SHW: Water Platform Fuel Cell Left,SHW: Water Platform Fuel Cell Left
+120,3203,SnowHorn Wastes,Fuel Cells,SHW: Water Platform Fuel Cell Right,SHW: Water Platform Fuel Cell Right
+121,3204,SnowHorn Wastes,Fuel Cells,SHW: Dig Cave near Entrance Fuel Cell,SHW: Dig Cave near Entrance Fuel Cell
+122,3205,SnowHorn Wastes,Fuel Cells,SHW: Path to TTH Booster Fuel Cell Left,SHW: Path to TTH Booster Fuel Cell Left
+123,3206,SnowHorn Wastes,Fuel Cells,SHW: Path to TTH Booster Fuel Cell Right,SHW: Path to TTH Booster Fuel Cell Right
+133,3207,SnowHorn Wastes,Fuel Cells,SHW: Blast Tree past Gate Fuel Cell Left,SHW: Blast Tree past Gate Fuel Cell Left
+134,3208,SnowHorn Wastes,Fuel Cells,SHW: Blast Tree past Gate Fuel Cell Right,SHW: Blast Tree past Gate Fuel Cell Right
+135,3209,SnowHorn Wastes,Fuel Cells,SHW: River past Gate Cheat Well Fuel Cell,SHW: River past Gate Cheat Well Fuel Cell
+136,3210,SnowHorn Wastes,Fuel Cells,SHW: River Ledge past Gate Fuel Cell Center,SHW: River Ledge past Gate Fuel Cell Center
+137,3211,SnowHorn Wastes,Fuel Cells,SHW: River Ledge past Gate Fuel Cell Right,SHW: River Ledge past Gate Fuel Cell Right
+138,3212,SnowHorn Wastes,Fuel Cells,SHW: River Ledge past Gate Fuel Cell Left,SHW: River Ledge past Gate Fuel Cell Left
+352,3213,SnowHorn Wastes,Fuel Cells,SHW: Behind Strength Shrine Gate Fuel Cell Left,SHW: Behind Strength Shrine Gate Fuel Cell Left
+353,3214,SnowHorn Wastes,Fuel Cells,SHW: Behind Strength Shrine Gate Fuel Cell Right,SHW: Behind Strength Shrine Gate Fuel Cell Right
+303,3300,SnowHorn Wastes,Bafomdads,SHW: Dig BafomDad near Entrance,SHW: Dig BafomDad near Entrance
+310,3301,SnowHorn Wastes,Bafomdads,SHW: Dig Cave BafomDad near Entrance,SHW: Dig Cave BafomDad near Entrance
+311,3302,SnowHorn Wastes,Bafomdads,SHW: Blast Tree past Gate BafomDad,SHW: Blast Tree past Gate BafomDad
+405,3400,SnowHorn Wastes,Cheat Token wells,SHW: Frozen Lake Underwater Cheat Token Well,SHW: Frozen Lake Underwater Cheat Token Well
+114,4200,Ice Mountain,Fuel Cells,IM: Cheat Well Fuel Cell,IM: Cheat Well Fuel Cell
+115,4201,Ice Mountain,Fuel Cells,IM: Race Cave Fuel Cell Front,IM: Race Cave Fuel Cell Front
+116,4202,Ice Mountain,Fuel Cells,IM: Race Cave Fuel Cell Back,IM: Race Cave Fuel Cell Back
+402,4400,Ice Mountain,Cheat Token wells,IM: Bomb Wall Near Cannon Cheat Token Well,IM: Bomb Wall Near Cannon Cheat Token Well
+32,5000,DarkIce Mines,Main progression,DIM: Release Entrance SnowHorn,DIM: Release Entrance SnowHorn
+33,5001,DarkIce Mines,Main progression,DIM: Rescue Injured SnowHorn,DIM: Rescue Injured SnowHorn
+34,5002,DarkIce Mines,Main progression,DIM: Feed Injured SnowHorn,DIM: Feed Injured SnowHorn
+39,5003,DarkIce Mines,Main progression,DIM: Shackle Key Chest,DIM: Shackle Key Chest
+35,5004,DarkIce Mines,Main progression,DIM: Enemy Gate Cog Chest,DIM: Enemy Gate Cog Chest
+36,5005,DarkIce Mines,Main progression,DIM: Hut Cog Chest,DIM: Hut Cog Chest
+37,5006,DarkIce Mines,Main progression,DIM: Ice Cog Chest,DIM: Ice Cog Chest
+38,5007,DarkIce Mines,Main progression,DIM: Fire Puzzle Reward,DIM: Fire Puzzle Reward
+64,5008,DarkIce Mines,Main progression,DIM: Silver Key Chest,DIM: Silver Key Chest
+65,5009,DarkIce Mines,Main progression,DIM: Gold Key Chest,DIM: Gold Key Chest
+66,5010,DarkIce Mines,Main progression,DIM: Open Silver Cell,DIM: Open Silver Cell
+408,5011,DarkIce Mines,Main progression,DIM: Open Gold Cell,DIM: Open Gold Cell
+40,5012,DarkIce Mines,Main progression,DIM: Defeat Boss Galdon,DIM: Defeat Boss Galdon
+308,5100,DarkIce Mines,Other checks and shop,DIM: Dig Alpine Root in Entrance Hut,DIM: Dig Alpine Root in Entrance Hut
+309,5101,DarkIce Mines,Other checks and shop,DIM: Dig Alpine Root in Boulder Path,DIM: Dig Alpine Root in Boulder Path
+4,6000,Moon Mountain Pass,Main progression,MMP: Ground Quake Upgrade,MMP: Ground Quake Upgrade
+42,6001,Moon Mountain Pass,Main progression,MMP: Test of Combat,MMP: Test of Combat
+130,6200,Moon Mountain Pass,Fuel Cells,MMP: Entrance Wind Draft North Fuel Cell,MMP: Entrance Wind Draft North Fuel Cell
+131,6201,Moon Mountain Pass,Fuel Cells,MMP: Entrance Wind Draft South Fuel Cell,MMP: Entrance Wind Draft South Fuel Cell
+132,6202,Moon Mountain Pass,Fuel Cells,MMP: Barrel Hill Fuel Cell,MMP: Barrel Hill Fuel Cell
+139,6203,Moon Mountain Pass,Fuel Cells,MMP: Behind Fort Fuel Cell,MMP: Behind Fort Fuel Cell
+149,6204,Moon Mountain Pass,Fuel Cells,MMP: Meteorite Area Fuel Cell,MMP: Meteorite Area Fuel Cell
+150,6205,Moon Mountain Pass,Fuel Cells,MMP: Cheat Well near Combat Shrine Fuel Cell,MMP: Cheat Well near Combat Shrine Fuel Cell
+151,6206,Moon Mountain Pass,Fuel Cells,MMP: Beside Combat Shrine Fuel Cell,MMP: Beside Combat Shrine Fuel Cell
+315,6300,Moon Mountain Pass,Bafomdads,MMP: BafomDad Ledge near Fort,MMP: BafomDad Ledge near Fort
+316,6301,Moon Mountain Pass,Bafomdads,MMP: BafomDad in Moon Seed Zone,MMP: BafomDad in Moon Seed Zone
+317,6302,Moon Mountain Pass,Bafomdads,MMP: Meteorite Area BafomDad,MMP: Meteorite Area BafomDad
+318,6303,Moon Mountain Pass,Bafomdads,MMP: Cheat Well BafomDad,MMP: Cheat Well BafomDad
+401,6400,Moon Mountain Pass,Cheat Token wells,MMP: Krazoa Shrine Moon Seed Ledge Cheat Token Well,MMP: Krazoa Shrine Moon Seed Ledge Cheat Token Well
+3,7000,Volcano Force Point,Main progression,VFP: Freeze Blast Upgrade,VFP: Freeze Blast Upgrade
+41,7001,Volcano Force Point,Main progression,VFP: Insert Fire SpellStone 1,VFP: Insert Fire SpellStone 1
+68,7002,Volcano Force Point,Main progression,VFP: Insert Fire SpellStone 2,VFP: Insert Fire SpellStone 2
+140,7200,Volcano Force Point,Fuel Cells,VFP: Freeze Blast Alcove Fuel Cell Left,VFP: Freeze Blast Alcove Fuel Cell Left
+141,7201,Volcano Force Point,Fuel Cells,VFP: Freeze Blast Alcove Fuel Cell Right,VFP: Freeze Blast Alcove Fuel Cell Right
+142,7202,Volcano Force Point,Fuel Cells,VFP: Disguise Alcove Fuel Cell Left,VFP: Disguise Alcove Fuel Cell Left
+143,7203,Volcano Force Point,Fuel Cells,VFP: Disguise Alcove Fuel Cell Right,VFP: Disguise Alcove Fuel Cell Right
+144,7204,Volcano Force Point,Fuel Cells,VFP: Below Bridge Fuel Cell,VFP: Below Bridge Fuel Cell
+145,7205,Volcano Force Point,Fuel Cells,VFP: Cheat Well Fuel Cell Left,VFP: Cheat Well Fuel Cell Left
+146,7206,Volcano Force Point,Fuel Cells,VFP: Cheat Well Fuel Cell Right,VFP: Cheat Well Fuel Cell Right
+147,7207,Volcano Force Point,Fuel Cells,VFP: Round Room Ledge Fuel Cell,VFP: Round Room Ledge Fuel Cell
+148,7208,Volcano Force Point,Fuel Cells,VFP: Warp Room Fuel Cell,VFP: Warp Room Fuel Cell
+170,7209,Volcano Force Point,Fuel Cells,VFP: Second Visit Fuel Cell 1,VFP: Second Visit Fuel Cell 1
+171,7210,Volcano Force Point,Fuel Cells,VFP: Second Visit Fuel Cell 2,VFP: Second Visit Fuel Cell 2
+172,7211,Volcano Force Point,Fuel Cells,VFP: Second Visit Fuel Cell 3,VFP: Second Visit Fuel Cell 3
+312,7300,Volcano Force Point,Bafomdads,VFP: BafomDad Cell,VFP: BafomDad Cell
+313,7301,Volcano Force Point,Bafomdads,VFP: BafomDad Disguise Cell,VFP: BafomDad Disguise Cell
+314,7302,Volcano Force Point,Bafomdads,VFP: BafomDad Cheat Well,VFP: BafomDad Cheat Well
+403,7400,Volcano Force Point,Cheat Token wells,VFP: Moon Seed Ledge Cheat Token Well,VFP: Moon Seed Ledge Cheat Token Well
+354,8000,Cape Claw,Main progression,CC: BribeClaw,CC: BribeClaw
+44,8001,Cape Claw,Main progression,CC: Give HighTop Gold Bars,CC: Give HighTop Gold Bars
+45,8002,Cape Claw,Main progression,CC: Rescue CloudRunner,CC: Rescue CloudRunner
+55,8003,Cape Claw,Main progression,CC: Fire Gem from LightFoot,CC: Fire Gem from LightFoot
+54,8004,Cape Claw,Main progression,CC: Fire Gem behind Waterfall,CC: Fire Gem behind Waterfall
+322,8100,Cape Claw,Other checks and shop,CC: Dig Gold Bar near HighTop,CC: Dig Gold Bar near HighTop
+323,8101,Cape Claw,Other checks and shop,CC: Dig Gold Bar behind Bramble,CC: Dig Gold Bar behind Bramble
+324,8102,Cape Claw,Other checks and shop,CC: Dig Gold Bar before Bramble,CC: Dig Gold Bar before Bramble
+325,8103,Cape Claw,Other checks and shop,CC: Dig Gold Bar near CloudRunner Cell,CC: Dig Gold Bar near CloudRunner Cell
+409,8104,Cape Claw,Other checks and shop,CC: Magic Upgrade,CC: Magic Upgrade
+152,8200,Cape Claw,Fuel Cells,CC: Transition Bottom Platform Fuel Cell,CC: Transition Bottom Platform Fuel Cell
+153,8201,Cape Claw,Fuel Cells,CC: Transition Bottom Waterfall Fuel Cell,CC: Transition Bottom Waterfall Fuel Cell
+154,8202,Cape Claw,Fuel Cells,CC: Transition Bottom Weeds Fuel Cell,CC: Transition Bottom Weeds Fuel Cell
+155,8203,Cape Claw,Fuel Cells,CC: Drop from Bridge Fuel Cell,CC: Drop from Bridge Fuel Cell
+156,8204,Cape Claw,Fuel Cells,CC: Drop from Deck Fuel Cell,CC: Drop from Deck Fuel Cell
+157,8205,Cape Claw,Fuel Cells,CC: Dig in Back Cave Fuel Cell,CC: Dig in Back Cave Fuel Cell
+158,8206,Cape Claw,Fuel Cells,CC: Poison Room Fuel Cell Left,CC: Poison Room Fuel Cell Left
+159,8207,Cape Claw,Fuel Cells,CC: Poison Room Fuel Cell Right,CC: Poison Room Fuel Cell Right
+321,8300,Cape Claw,Bafomdads,CC: Dig BafomDad middle of Water,CC: Dig BafomDad middle of Water
+331,8301,Cape Claw,Bafomdads,CC: Poison Room BafomDad,CC: Poison Room BafomDad
+410,8302,Cape Claw,Bafomdads,CC: Magic Cave Rock BafomDad,CC: Magic Cave Rock BafomDad
+406,8400,Cape Claw,Cheat Token wells,CC: Cannon Wall Under Wooden Walkway Cheat Token Well,CC: Cannon Wall Under Wooden Walkway Cheat Token Well
+46,9000,CloudRunner Fortress,Main progression,CRF: Entrance Platform Race,CRF: Entrance Platform Race
+47,9001,CloudRunner Fortress,Main progression,CRF: Explode Prison Ceiling,CRF: Explode Prison Ceiling
+48,9002,CloudRunner Fortress,Main progression,CRF: Rescue Gradabug,CRF: Rescue Gradabug
+49,9003,CloudRunner Fortress,Main progression,CRF: Red Crystal Chest,CRF: Red Crystal Chest
+50,9004,CloudRunner Fortress,Main progression,CRF: Green Crystal Chest,CRF: Green Crystal Chest
+51,9005,CloudRunner Fortress,Main progression,CRF: Blue Crystal Chest,CRF: Blue Crystal Chest
+52,9006,CloudRunner Fortress,Main progression,CRF: Rescue Queen CloudRunner,CRF: Rescue Queen CloudRunner
+53,9007,CloudRunner Fortress,Main progression,CRF: Defeat Boss SharpClaw Race,CRF: Defeat Boss SharpClaw Race
+415,9008,CloudRunner Fortress,Main progression,CRF: Reactivate Wind Lifts,CRF: Reactivate Wind Lifts
+326,9300,CloudRunner Fortress,Bafomdads,CRF: Cage BafomDad,CRF: Cage BafomDad
+327,9301,CloudRunner Fortress,Bafomdads,CRF: Cell BafomDad,CRF: Cell BafomDad
+328,9302,CloudRunner Fortress,Bafomdads,CRF: BafomDad on Back Crates,CRF: BafomDad on Back Crates
+329,9303,CloudRunner Fortress,Bafomdads,CRF: BafomDad near Boss Door,CRF: BafomDad near Boss Door
+330,9304,CloudRunner Fortress,Bafomdads,CRF: BafomDad in Dark Room,CRF: BafomDad in Dark Room
+56,10000,Ocean Force Point,Main progression,OFP: Insert Water SpellStone 1,OFP: Insert Water SpellStone 1
+71,10001,Ocean Force Point,Main progression,OFP: Insert Water SpellStone 2,OFP: Insert Water SpellStone 2
+160,10200,Ocean Force Point,Fuel Cells,OFP: Small Platform Fuel Cell Left,OFP: Small Platform Fuel Cell Left
+161,10201,Ocean Force Point,Fuel Cells,OFP: Small Platform Fuel Cell Right,OFP: Small Platform Fuel Cell Right
+162,10202,Ocean Force Point,Fuel Cells,OFP: Warp Platform Fuel Cell Left,OFP: Warp Platform Fuel Cell Left
+163,10203,Ocean Force Point,Fuel Cells,OFP: Warp Platform Fuel Cell Right,OFP: Warp Platform Fuel Cell Right
+164,10204,Ocean Force Point,Fuel Cells,OFP: Booster Ledge Fuel Cell Left,OFP: Booster Ledge Fuel Cell Left
+165,10205,Ocean Force Point,Fuel Cells,OFP: Booster Ledge Fuel Cell Right,OFP: Booster Ledge Fuel Cell Right
+411,10300,Ocean Force Point,Bafomdads,OFP: Second Visit Upper Ledge BafomDad,OFP: Second Visit Upper Ledge BafomDad
+407,10400,Ocean Force Point,Cheat Token wells,OFP: Electric Floor Portal Room Cheat Token Well,OFP: Electric Floor Portal Room Cheat Token Well
+57,11000,LightFoot Village,Main progression,LFV: Entrance Baby Quest,LFV: Entrance Baby Quest
+58,11001,LightFoot Village,Main progression,LFV: Forest Baby Quest,LFV: Forest Baby Quest
+59,11002,LightFoot Village,Main progression,LFV: Underground Baby Quest,LFV: Underground Baby Quest
+60,11003,LightFoot Village,Main progression,LFV: Tracking Test,LFV: Tracking Test
+61,11004,LightFoot Village,Main progression,LFV: Test of Strength,LFV: Test of Strength
+62,11005,LightFoot Village,Main progression,LFV: Test of Fear,LFV: Test of Fear
+333,11100,LightFoot Village,Other checks and shop,LFV: Dig Triangle Block,LFV: Dig Triangle Block
+334,11101,LightFoot Village,Other checks and shop,LFV: Dig Square Block,LFV: Dig Square Block
+335,11102,LightFoot Village,Other checks and shop,LFV: Dig Circle Block,LFV: Dig Circle Block
+126,11200,LightFoot Village,Fuel Cells,LFV: Entrance Booster Ledge Right,LFV: Entrance Booster Ledge Right
+127,11201,LightFoot Village,Fuel Cells,LFV: Entrance Booster Ledge Left,LFV: Entrance Booster Ledge Left
+166,11202,LightFoot Village,Fuel Cells,LFV: Forest near Chief Fuel Cell,LFV: Forest near Chief Fuel Cell
+167,11203,LightFoot Village,Fuel Cells,LFV: Forest Cheat Well Fuel Cell,LFV: Forest Cheat Well Fuel Cell
+168,11204,LightFoot Village,Fuel Cells,LFV: Lone Hut Fuel Cell Left,LFV: Lone Hut Fuel Cell Left
+169,11205,LightFoot Village,Fuel Cells,LFV: Lone Hut Fuel Cell Right,LFV: Lone Hut Fuel Cell Right
+320,11300,LightFoot Village,Bafomdads,LFV: BafomDad Entrance Booster Ledge,LFV: BafomDad Entrance Booster Ledge
+332,11301,LightFoot Village,Bafomdads,LFV: Forest Cheat Well BafomDad,LFV: Forest Cheat Well BafomDad
+404,11400,LightFoot Village,Cheat Token wells,LFV: Forest Booster Ledge Cheat Token Well,LFV: Forest Booster Ledge Cheat Token Well
+349,12000,Walled City,Main progression,WC1: Gold Tooth Chest,WC1: Gold Tooth Chest
+350,12001,Walled City,Main progression,WC1: Silver Tooth Chest,WC1: Silver Tooth Chest
+67,12002,Walled City,Main progression,WC1: Defeat Boss RedEye King,WC1: Defeat Boss RedEye King
+348,12003,Walled City,Main progression,WC: Super Ground Quake Upgrade,WC: Super Ground Quake Upgrade
+343,12004,Walled City,Main progression,WC2: Collect Sun Stone,WC2: Collect Sun Stone
+344,12005,Walled City,Main progression,WC2: Collect Moon Stone,WC2: Collect Moon Stone
+345,12006,Walled City,Main progression,WC2: Place Sun Stone,WC2: Place Sun Stone
+346,12007,Walled City,Main progression,WC2: Place Moon Stone,WC2: Place Moon Stone
+72,12008,Walled City,Main progression,WC2: Test of Knowledge,WC2: Test of Knowledge
+416,12009,Walled City,Main progression,WC1: Open Central Chamber,WC1: Open Central Chamber
+336,12300,Walled City,Bafomdads,WC: BafomDad Near Arwing Dig Spot,WC: BafomDad Near Arwing Dig Spot
+337,12301,Walled City,Bafomdads,WC: BafomDad Across Bridge Dig Spot,WC: BafomDad Across Bridge Dig Spot
+338,12302,Walled City,Bafomdads,WC: BafomDad Behind Sun Temple Cave,WC: BafomDad Behind Sun Temple Cave
+339,12303,Walled City,Bafomdads,WC: BafomDad Near Bomb Plant Cave,WC: BafomDad Near Bomb Plant Cave
+70,13000,Dragon Rock,Main progression,DR: Defeat Boss Drakor,DR: Defeat Boss Drakor
+412,13001,Dragon Rock,Main progression,DR: Free EarthWalker,DR: Free EarthWalker
+413,13002,Dragon Rock,Main progression,DR: Free HighTop,DR: Free HighTop
+414,13003,Dragon Rock,Main progression,DR: Free CloudRunner,DR: Free CloudRunner
+340,13300,Dragon Rock,Bafomdads,DR: BafomDad HighTop Cage Bottom,DR: BafomDad HighTop Cage Bottom
+341,13301,Dragon Rock,Bafomdads,DR: BafomDad Near CloudRunner Cage,DR: BafomDad Near CloudRunner Cage

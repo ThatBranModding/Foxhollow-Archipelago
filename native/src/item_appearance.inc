@@ -101,9 +101,9 @@ static unsigned char *g_appearanceShadowPass;
 static void (*g_appearanceAlphaCompare)(int, unsigned char, int, int, unsigned char);
 static void (*g_appearanceInvalidate)(void);
 static void (*g_appearanceResetStages)(void);
-static const int g_appearanceShopLocations[SFA_AP_SHOP_COUNT] = {200, 201, 202, 203, 204, 205, 210, 211, 212,
-                                                  213, 214, 215, 216, 217, 218, 219, 220, 221,
-                                                  417, 418, 419, 420, 421, 422, 423, 424};
+static const int g_appearanceShopLocations[SFA_AP_SHOP_COUNT] = {SFA_AP_LOCATION_TTH_STORE_ROCK_CANDY, SFA_AP_LOCATION_TTH_STORE_HI_TECH_DISPLAY_DEVICE, SFA_AP_LOCATION_TTH_STORE_TRICKY_BALL, SFA_AP_LOCATION_TTH_STORE_BAFOMDAD_HOLDER, SFA_AP_LOCATION_TTH_STORE_FIREFLY_LANTERN, SFA_AP_LOCATION_TTH_STORE_SNOWHORN_ARTIFACT, SFA_AP_LOCATION_TTH_STORE_MAP_CAPE_CLAW, SFA_AP_LOCATION_TTH_STORE_MAP_OCEAN_FORCE_POINT, SFA_AP_LOCATION_TTH_STORE_MAP_KRAZOA_PALACE,
+                                                  SFA_AP_LOCATION_TTH_STORE_MAP_DRAGON_ROCK, SFA_AP_LOCATION_TTH_STORE_MAP_THORNTAIL_HOLLOW, SFA_AP_LOCATION_TTH_STORE_MAP_MOON_PASS, SFA_AP_LOCATION_TTH_STORE_MAP_LIGHTFOOT_VILLAGE, SFA_AP_LOCATION_TTH_STORE_MAP_DARKICE_MINES, SFA_AP_LOCATION_TTH_STORE_MAP_CLOUDRUNNER_FORTRESS, SFA_AP_LOCATION_TTH_STORE_MAP_WALLED_CITY, SFA_AP_LOCATION_TTH_STORE_MAP_SNOWHORN_WASTES, SFA_AP_LOCATION_TTH_STORE_MAP_VOLCANO_FORCE_POINT,
+                                                  SFA_AP_LOCATION_TTH_STORE_DUMBLEDANG_POD, SFA_AP_LOCATION_TTH_STORE_DUMBLEDANG_PODS_4, SFA_AP_LOCATION_TTH_STORE_PUKPUK_EGG, SFA_AP_LOCATION_TTH_STORE_PUKPUK_EGGS_7, SFA_AP_LOCATION_TTH_STORE_BOMB_SPORE, SFA_AP_LOCATION_TTH_STORE_GRUBTUB_FUNGUS, SFA_AP_LOCATION_TTH_STORE_FIREFLY, SFA_AP_LOCATION_TTH_STORE_FUEL_CELL};
 static const int g_appearanceShopText[SFA_AP_SHOP_COUNT] = {0x52, 0xF,   0x53,  0x4B,  0x48,  0x49,
                                              0x4E, 0x13D, 0x13C, 0x13B, 0x50,  0x4F,
                                              0x55, 0x4D,  0x54,  0x51,  0x13E, 0x13F,
@@ -189,7 +189,7 @@ static ApAppearance *appearance_by_gamebit(int bit) {
     GameBitDef def = table[bit];
     for (unsigned i = 0; i < g_appearanceCount; ++i) {
         ApAppearance *entry = &g_appearances[i];
-        if (entry->location >= 417 && entry->location <= 424)
+        if (entry->location >= SFA_AP_LOCATION_TTH_STORE_DUMBLEDANG_POD && entry->location <= SFA_AP_LOCATION_TTH_STORE_FUEL_CELL)
             continue;
         if (entry->bank == (def.flags >> 6) && entry->offset == def.firstBit &&
             entry->width == (def.flags & 31) + 1)
@@ -251,17 +251,17 @@ static void appearance_track(GameObject *obj, int kind) {
         if (!entry && kind == AP_APPEARANCE_COLLECTIBLE)
             entry = appearance_by_gamebit(appearance_placement_bit(obj, placement, 0x1C));
         if (kind == AP_APPEARANCE_FUEL_CELL && entry &&
-            (entry->location == 352 || entry->location == 353))
+            (entry->location == SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_LEFT || entry->location == SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_RIGHT))
             entry = 0;
         if (kind == AP_APPEARANCE_FUEL_CELL && runtime_map() == 0x0A) {
             unsigned char *ident = (unsigned char *)placement + 0x14;
             uint32_t id = (uint32_t)ident[0] << 24 | (uint32_t)ident[1] << 16 |
                           (uint32_t)ident[2] << 8 | ident[3];
             if (id == 0x4CDA9 || id == 0xA9CD0400)
-                entry = appearance_by_location(352);
+                entry = appearance_by_location(SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_LEFT);
             else if (id == 0x4CDAD || id == 0xADCD0400)
-                entry = appearance_by_location(353);
-            else if (entry && (entry->location == 352 || entry->location == 353))
+                entry = appearance_by_location(SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_RIGHT);
+            else if (entry && (entry->location == SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_LEFT || entry->location == SFA_AP_LOCATION_SHW_BEHIND_STRENGTH_SHRINE_GATE_FUEL_CELL_RIGHT))
                 entry = 0;
         }
     }
@@ -396,9 +396,13 @@ static int appearance_draw(GameObject *obj, ApAppearance *entry) {
 }
 static void appearance_shop_update(GameObject *obj) {
     ApAppearance *entry = appearance_for_object(obj);
+    if (!entry || entry->location != SFA_AP_LOCATION_TTH_STORE_FIREFLY || !g_appearanceReady) {
+        g_orig_shopItemUpdate(obj);
+        return;
+    }
     uint16_t definition;
     memcpy(&definition, (unsigned char *)obj + 0x52, sizeof(definition));
-    if (entry && entry->location == 423 && g_appearanceReady && definition == 0x467) {
+    if (definition == 0x467) {
         uint16_t stationary = 0x464;
         memcpy((unsigned char *)obj + 0x52, &stationary, sizeof(stationary));
         g_orig_shopItemUpdate(obj);
@@ -411,7 +415,7 @@ static void hook_appearanceShopRender(GameObject *obj, int p2, int p3, int p4, i
                                       signed char visible) {
     appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
     ApAppearance *entry = appearance_for_object(obj);
-    if (entry && entry->location == 423 && g_appearanceReady)
+    if (entry && entry->location == SFA_AP_LOCATION_TTH_STORE_FIREFLY && g_appearanceReady)
         return;
     if (entry && g_appearanceReady) {
         if (!visible || (g_appearanceShadowPass && *g_appearanceShadowPass))
@@ -432,7 +436,7 @@ static void hook_appearanceScene(unsigned char renderType, signed char *order) {
         return;
     for (unsigned i = 0; i < AP_TRACKED_OBJECTS; ++i) {
         ApTrackedObject *tracked = &g_appearanceObjects[i];
-        if (tracked->location != 423 || !tracked->object ||
+        if (tracked->location != SFA_AP_LOCATION_TTH_STORE_FIREFLY || !tracked->object ||
             g_appearanceFrame - tracked->frame > 2)
             continue;
         GameObject *obj = tracked->object;

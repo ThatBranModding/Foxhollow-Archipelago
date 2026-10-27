@@ -198,7 +198,7 @@ sys.exit(not result.wasSuccessful())
 
                 manifest = json.loads(archive.read("sfa/archipelago.json"))
                 self.assertEqual(len(tuplize_version(manifest["world_version"])), 3)
-                self.assertEqual(manifest["compatible_version"], 7)
+                self.assertEqual(manifest["compatible_version"], 8)
                 source = archive.read("sfa/__init__.py").decode()
                 initializer = ast.parse(source)
                 self.assertEqual(len(initializer.body), 1)

@@ -103,7 +103,7 @@ class ClientStartupTests(unittest.IsolatedAsyncioTestCase):
 
         async def bridge(reader, writer):
             nonlocal polls
-            writer.write(b'{"type":"ready","version":"0.0.158"}\n')
+            writer.write(b'{"type":"ready","version":"0.0.163","id_layout_version":2}\n')
             await writer.drain()
             try:
                 while raw := await reader.readline():

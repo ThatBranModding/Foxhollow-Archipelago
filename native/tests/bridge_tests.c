@@ -1548,6 +1548,26 @@ static void test_food_shop_one_reward_then_sold_out(void) {
     g_orig_shopItemUpdate = 0; g_orig_shopBeamUpdate = 0;
 }
 
+static int untracked_shop_updates;
+static void untracked_shop_update(GameObject *obj) {
+    CHECK(obj == NULL);
+    ++untracked_shop_updates;
+}
+static void test_shop_update_without_tracked_appearance(void) {
+    int savedReady = g_appearanceReady;
+    void (*savedUpdate)(GameObject *) = g_orig_shopItemUpdate;
+    appearance_reset();
+    g_orig_shopItemUpdate = untracked_shop_update;
+    int before = untracked_shop_updates;
+    for (int ready = 0; ready <= 1; ++ready) {
+        g_appearanceReady = ready;
+        appearance_shop_update(NULL);
+        CHECK(untracked_shop_updates == ++before);
+    }
+    g_appearanceReady = savedReady;
+    g_orig_shopItemUpdate = savedUpdate;
+}
+
 static int redeye_death(GameObject *obj, void *state) {
     (void)obj;
     (void)state;
@@ -3375,7 +3395,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.162"));
+    CHECK(strstr(response, "0.0.163"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3908,16 +3928,16 @@ static void appearance_fake_position(GameObject *obj, float *x, float *y, float 
 static void test_item_appearances(void) {
     g_appearanceReady = 1;
     appearance_reset();
-    CHECK(appearance_store("appearance 100 2 2373 1 936 53756e2053746f6e65 4c6f63616c20466f78"));
-    CHECK(appearance_store("appearance 200 2 300 1 -1 426f6d6220426167 4f7468657220466f78"));
+    CHECK(appearance_store("appearance 2200 2 2373 1 936 53756e2053746f6e65 4c6f63616c20466f78"));
+    CHECK(appearance_store("appearance 2101 2 300 1 -1 426f6d6220426167 4f7468657220466f78"));
     CHECK(g_appearanceCount == 2 && !strcmp(g_appearances[1].name, "Bomb Bag"));
-    CHECK(!appearance_store("appearance 100 2 2373 1 936 00 41"));
-    CHECK(!appearance_store("appearance 100 2 2373 1 936 0a 41"));
-    CHECK(!appearance_store("appearance 100 2 2373 1 936 0 41"));
-    CHECK(!appearance_store("appearance 100 4 2373 1 936 41 41"));
+    CHECK(!appearance_store("appearance 2200 2 2373 1 936 00 41"));
+    CHECK(!appearance_store("appearance 2200 2 2373 1 936 0a 41"));
+    CHECK(!appearance_store("appearance 2200 2 2373 1 936 0 41"));
+    CHECK(!appearance_store("appearance 2200 4 2373 1 936 41 41"));
     CHECK(!appearance_store("appearance 999999999999999999 2 2373 1 936 41 41"));
-    CHECK(!appearance_store("appearance 100 2 99999 1 936 41 41"));
-    CHECK(!appearance_store("appearance 100 2 2373 1 936 41 41 trailing"));
+    CHECK(!appearance_store("appearance 2200 2 99999 1 936 41 41"));
+    CHECK(!appearance_store("appearance 2200 2 2373 1 936 41 41 trailing"));
     CHECK(g_appearanceCount == 2);
     unsigned char obj[0x210] = {0}, placement[0x40] = {0}, extra[0x100] = {0};
     void *place_ptr = placement, *extra_ptr = extra;
@@ -3931,17 +3951,20 @@ static void test_item_appearances(void) {
     table[bit].firstBit = 2373;
     table[bit].flags = 2 << 6;
     appearance_track(obj, 0);
-    CHECK(appearance_for_object(obj)->location == 100);
+    CHECK(appearance_for_object(obj)->location == 2200);
     flags = 0;
     memcpy(obj + 6, &flags, 2);
     placement[0x1E] = 3;
     placement[0x1F] = 0;
     appearance_track(obj, 0);
-    CHECK(appearance_for_object(obj)->location == 100);
+    CHECK(appearance_for_object(obj)->location == 2200);
     memcpy(extra + 0xC, &bit, 2);
     appearance_track(obj, 1);
-    CHECK(appearance_for_object(obj)->location == 100);
+    CHECK(appearance_for_object(obj)->location == 2200);
     const int16_t pickup_bits[][3] = {{0x716, 0x6B2, 0x86C}, {0x717, 0x6B3, 0x86D}, {0x750, 0x750, 0x90A}};
+    const int pickup_locations[] = {SFA_AP_LOCATION_DR_BAFOMDAD_HIGHTOP_CAGE_BOTTOM,
+                                    SFA_AP_LOCATION_DR_BAFOMDAD_NEAR_CLOUDRUNNER_CAGE,
+                                    SFA_AP_LOCATION_OFP_SECOND_VISIT_UPPER_LEDGE_BAFOMDAD};
     for (unsigned i = 0; i < 3; ++i) {
         int16_t complete = pickup_bits[i][0], active = pickup_bits[i][1];
         GameBitDef old_complete = table[complete], old_active = table[active];
@@ -3951,15 +3974,15 @@ static void test_item_appearances(void) {
         table[active].flags = 2 << 6;
         char command[160];
         snprintf(command, sizeof(command), "appearance %u 2 %u 1 -1 53756e2053746f6e65 4f7468657220466f78",
-                 340 + i, pickup_bits[i][2]);
+                 pickup_locations[i], pickup_bits[i][2]);
         CHECK(appearance_store(command));
         memcpy(extra + 0xC, &complete, 2);
         memcpy(extra + 0xE, &active, 2);
         appearance_track(obj, AP_APPEARANCE_BAFOMDAD);
-        CHECK(appearance_for_object(obj) && appearance_for_object(obj)->location == 340 + i);
+        CHECK(appearance_for_object(obj) && appearance_for_object(obj)->location == pickup_locations[i]);
         CHECK(appearance_for_object(obj)->texture == -1);
         snprintf(command, sizeof(command), "appearance %u 2 %u 1 936 53756e2053746f6e65 4c6f63616c20466f78",
-                 340 + i, pickup_bits[i][2]);
+                 pickup_locations[i], pickup_bits[i][2]);
         CHECK(appearance_store(command));
         appearance_track(obj, AP_APPEARANCE_BAFOMDAD);
         CHECK(appearance_for_object(obj)->texture == 936);
@@ -3970,19 +3993,19 @@ static void test_item_appearances(void) {
     placement[0x1C] = 3;
     placement[0x1D] = 0;
     appearance_track(obj, 2);
-    CHECK(appearance_for_object(obj)->location == 100);
+    CHECK(appearance_for_object(obj)->location == 2200);
     placement[0x19] = 25;
     g_shopEnabled = 1;
     g_shopPolicyKnown = 1;
     appearance_track(obj, 3);
-    CHECK(appearance_for_object(obj)->location == 200);
+    CHECK(appearance_for_object(obj)->location == 2101);
     CHECK(appearance_shop_ready(obj));
-    CHECK(appearance_store("appearance 417 2 0 1 -1 53756e2053746f6e65 4f7468657220466f78"));
+    CHECK(appearance_store("appearance 2119 2 0 1 -1 53756e2053746f6e65 4f7468657220466f78"));
     placement[0x19] = 0; g_shopEnabled = 1u << 18;
     appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
-    CHECK(appearance_for_object(obj) && appearance_for_object(obj)->location == 417);
+    CHECK(appearance_for_object(obj) && appearance_for_object(obj)->location == 2119);
     CHECK(appearance_for_object(obj)->texture == -1 && appearance_shop_ready(obj));
-    CHECK(appearance_store("appearance 417 2 0 1 936 53756e2053746f6e65 4c6f63616c20466f78"));
+    CHECK(appearance_store("appearance 2119 2 0 1 936 53756e2053746f6e65 4c6f63616c20466f78"));
     appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
     CHECK(appearance_for_object(obj)->texture == 936);
     placement[0x19] = 25; g_shopEnabled = 1;
@@ -4004,7 +4027,7 @@ static void test_item_appearances(void) {
     memcpy(obj + 6, &nearbyFlags, 2);
     unsigned savedShopChecked = g_shopChecked, savedShopEvents = g_shopEvents;
     g_shopChecked = g_shopEvents = 0;
-    CHECK(appearance_nearby(10, 20, 30)->location == 200);
+    CHECK(appearance_nearby(10, 20, 30)->location == 2101);
     CHECK(!appearance_nearby(200, 20, 30));
     CHECK(!appearance_nearby(10, 120, 30));
     nearbyFlags |= 0x4000;
@@ -4015,7 +4038,7 @@ static void test_item_appearances(void) {
     g_shopEvents = 1;
     CHECK(!appearance_nearby(10, 20, 30));
     g_shopEvents = 0;
-    g_appearanceNearbyLocation = 200;
+    g_appearanceNearbyLocation = 2101;
     ApTextDefinition *nearbyText = hook_appearanceText(0x7FFE);
     CHECK(nearbyText && nearbyText->count == 1 && nearbyText->identifier == 0x7FFE);
     CHECK(!strcmp(nearbyText->strings[0], "Bomb Bag\nFor Other Fox"));
@@ -4040,7 +4063,7 @@ static void test_item_appearances(void) {
     CHECK(text != &appearance_original_text && text->count == 2 && text->box == 14);
     CHECK(!strcmp(text->strings[0], "Bomb Bag\nFor Other Fox"));
     CHECK(hook_appearanceText(0x53) == &appearance_original_text);
-    CHECK(appearance_store("appearance 200 2 300 1 -1 53756e2053746f6e65 4f7468657220466f78"));
+    CHECK(appearance_store("appearance 2101 2 300 1 -1 53756e2053746f6e65 4f7468657220466f78"));
     CHECK(text->count == 2 && text->strings[0] &&
           !strcmp(text->strings[0], "Sun Stone\nFor Other Fox"));
     current_map = old_map;
@@ -4072,7 +4095,7 @@ static void test_item_appearances(void) {
     float pos[3] = {10, 20, 30};
     memcpy(obj + 0x18, pos, sizeof(pos));
     g_archipelagoPixelsReady = 1;
-    CHECK(appearance_draw(obj, appearance_by_location(200)));
+    CHECK(appearance_draw(obj, appearance_by_location(2101)));
     CHECK(appearance_vertices == 4 && appearance_uvs == 4);
     for (int vertex = 0; vertex < 4; ++vertex)
         CHECK(appearance_vertex_positions[vertex * 3 + 1] > pos[1]);
@@ -4083,14 +4106,14 @@ static void test_item_appearances(void) {
     float overrideMatrix[12] = {1, 0, 0, -8182, 0, 1, 0, 20, 0, 0, 1, -4066};
     float *overridePointer = overrideMatrix;
     g_appearanceMatrixOverride = &overridePointer;
-    CHECK(appearance_draw(obj, appearance_by_location(200)));
+    CHECK(appearance_draw(obj, appearance_by_location(2101)));
     CHECK(appearance_vertex_positions[0] == -4 && appearance_vertex_positions[1] == 50 &&
           appearance_vertex_positions[2] == -170);
     g_appearanceMatrixOverride = 0;
-    CHECK(appearance_draw(obj, appearance_by_location(100)));
+    CHECK(appearance_draw(obj, appearance_by_location(2200)));
     hook_appearanceModel(obj, 2, 3, 4, 5, 1.0f);
     CHECK(appearance_matrix_cleared == 1 && appearance_model_draws == 0);
-    CHECK(appearance_store("appearance 423 2 0 1 -1 53756e2053746f6e65 4f7468657220466f78"));
+    CHECK(appearance_store("appearance 2125 2 0 1 -1 53756e2053746f6e65 4f7468657220466f78"));
     placement[0x19] = 7;
     g_shopEnabled = 1u << 24;
     uint16_t fireflyDefinition = 0x467;
@@ -4168,7 +4191,7 @@ static void test_item_appearances(void) {
     hook_appearanceFuelRender(obj, 2, 3, 4, 5);
     CHECK(appearance_fuel_renders == 2);
     appearance_track(obj, 3);
-    CHECK(appearance_store("appearance 200 2 300 1 -1 53756e2053746f6e65 4f7468657220466f78"));
+    CHECK(appearance_store("appearance 2101 2 300 1 -1 53756e2053746f6e65 4f7468657220466f78"));
     appearance_track(obj, 3);
     g_orig_appearanceFuelRender = 0;
     g_appearanceFuelStateSize = 0;
@@ -4320,6 +4343,7 @@ int main(void) {
     test_staff_inventory_cache();
     test_shop_purchases();
     test_food_shop_one_reward_then_sold_out();
+    test_shop_update_without_tracked_appearance();
     test_item_appearances();
     test_dim_return_geometry_patch_is_bounded_and_scoped();
     test_bafomdad_pickups();
