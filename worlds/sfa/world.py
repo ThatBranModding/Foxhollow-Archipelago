@@ -70,7 +70,7 @@ class SFAWorld(World):
         "Boss": {
             "DIM: Defeat Boss Galdon",
             "CRF: Defeat Boss SharpClaw Race",
-            "WC: Defeat Boss RedEye King",
+            "WC1: Defeat Boss RedEye King",
             "DR: Defeat Boss Drakor",
         },
     }

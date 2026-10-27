@@ -115,3 +115,19 @@ Native 0.0.146 moves the DIM cage return pad 20 units away from the wall and eig
 Native 0.0.148 lowers the pad's floating native A marker to 35 units above the interaction origin. Its complete pose is applied after target feedback and before rendering, preserving the normal spin. The return has no departure or arrival animation and lands directly beside the DIM Arwing after confirmation. The source KP pad, teleport IDs and APWorld 0.2.23 are unchanged.
 
 Native 0.0.150 fixes left-stick navigation in the WarpStone Krazoa spirit chooser. The game supplies processed menu direction events (-1, 0 or +1); the chooser now uses those events directly, retaining the game's dead zone and repeat timing alongside D-pad controls. The on-screen hint names both input methods. Existing item/location IDs, APWorld 0.2.23 and seed logic are unchanged.
+
+
+# Walled City visits and final Palace flight
+
+Native 0.0.158 / APWorld 0.2.25 makes both Walled City visits available with Walled City Access. Selecting Walled City on the world map opens a native destination list. Left stick or D-pad changes the highlighted visit, A selects it and continues to the normal briefing, and B returns to the world map. Each visit retains its own local check requirements.
+
+The Sun Stone check requires Ground Quake, Portal Device, Fire Blaster, Freeze Blast, Hi-Tech Display Device and two Progressive Tricky items. The Moon Stone check requires Ground Quake, Portal Device, Fire Blaster and Hi-Tech Display Device. Neither requires central-temple access. The full Krazoa Spirit 5 Test of Knowledge check requires Walled City Access, Sun Stone, Moon Stone, two Progressive Tricky items, Freeze Blast and Fire Blaster. It has no final-goal or Spirit 6 prerequisite.
+
+When the configured SpellStone and Krazoa Spirit goals are met and Spirit 6 is owned, selecting Dinosaur Planet offers Krazoa Palace or Thorntail Hollow in the same native destination-list style. A selects the highlighted destination; B returns to the world map. Both choices retain the normal Dinosaur Planet flight. Palace arrives in act 6; Thorntail Hollow retains its normal arrival even when Spirit 6 is owned.
+
+The Spirit 6 release pedestal itself remains disabled until the configured goals are met, including an early act-6 arrival after Shrine 6. Reconnecting or obtaining the final required item enables it without requiring another Test of Knowledge completion. For a release-mode Spirit goal, the final release supplies the final required spirit. Existing generated seeds retain their generated access rules; the new logic applies to newly generated seeds. Item and location IDs are unchanged.
+
+
+Native 0.0.159 / APWorld 0.2.26 labels act-specific Walled City checks WC1 or WC2. The two tooth checks and RedEye King use WC1; Sun/Moon collection and placement and Test of Knowledge use WC2. Super Ground Quake and all four Bafomdads keep WC because they are shared. All location IDs and access rules are unchanged.
+
+Each Walled City arrival clears pending Ground Quake button requests and their temporary puzzle-running flags before the native controller reads them. A button hit in act 2 cannot start an act-1 tooth timer after changing visits. Completed tooth puzzles, collected checks and ordinary button presses during the current visit are preserved.

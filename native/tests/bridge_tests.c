@@ -267,28 +267,28 @@ static void test_trial_rewards(void) {
     bits[0x63C] = bits[0x29A] = 1;
     bits[0x5F4] = 0;
     command("sync_spirits 96 0 0 0");
-    CHECK(!bits[0xC85] && !g_k5GateOpen);
+    CHECK(!bits[0xC85] && g_k5GateOpen);
     hook_mainSetBits(0x235, 1);
-    CHECK(!hook_mainGetBit(0x235));
+    CHECK(hook_mainGetBit(0x235));
     bits[0x5F4] = 1;
     command("sync_spirits 32 0 0 0");
-    CHECK(!g_k5GateOpen);
+    CHECK(g_k5GateOpen);
     command("sync_spirits 64 0 0 0");
-    CHECK(!g_k5GateOpen);
+    CHECK(g_k5GateOpen);
     static const int required_bits[] = {0x63C, 0x5F4, 0x29A};
     for (int i = 0; i < 3; ++i) {
         bits[required_bits[i]] = 0;
         bits[0x235] = 1;
         command("sync_spirits 96 0 0 0");
-        CHECK(!g_k5GateOpen && !bits[0x235]);
+        CHECK(g_k5GateOpen && bits[0x235]);
         hook_mainSetBits(0x235, 1);
-        CHECK(!hook_mainGetBit(0x235));
+        CHECK(hook_mainGetBit(0x235));
         bits[required_bits[i]] = 1;
     }
     command("sync_endgame 1");
     command("sync_spirits 96 0 0 0");
     CHECK(g_k5GateOpen && !bits[0xC85]);
-    CHECK(!hook_mainGetBit(0x235));
+    CHECK(hook_mainGetBit(0x235));
     hook_mainSetBits(0x235, 1);
     CHECK(hook_mainGetBit(0x235));
     command("sync_spirits 96 0 1 0");
@@ -1462,6 +1462,47 @@ static void test_wc_race_before_temples(void) {
     g_orig_mainGetBit = 0;
 }
 
+static void configure_game(void);
+static void test_wc_button_presses_do_not_cross_arrivals(void) {
+    configure_game();
+    g_orig_mainGetBit = get_bit;
+    g_orig_mainSetBits = set_bit;
+    g_orig_wcLevelContInit = wc_controller;
+    g_orig_wcLevelContUpdate = wc_controller;
+    g_routingEnabled = 1;
+    save_data[0x20] = 1;
+    current_map = 13;
+    static const int pending[] = {0x7ED, 0x7EE, 0x7EF, 0x7F0, 0xEDC, 0xEDD, 0xBA6};
+    for (int act = 1; act <= 2; ++act) {
+        acts[13] = act;
+        for (int solved = 0; solved <= 1; ++solved) {
+            bits[0x7F9] = bits[0x7FA] = solved;
+            bits[0x81D] = bits[0x81E] = 1;
+            for (unsigned i = 0; i < sizeof(pending) / sizeof(pending[0]); ++i)
+                bits[pending[i]] = 1;
+            hook_wcLevelContInit(get_player());
+            for (unsigned i = 0; i < sizeof(pending) / sizeof(pending[0]); ++i)
+                CHECK(!bits[pending[i]]);
+            CHECK(bits[0x7F9] == solved && bits[0x7FA] == solved);
+            CHECK(bits[0x81D] && bits[0x81E]);
+            bits[0x7ED] = 1;
+            hook_wcLevelContUpdate(get_player());
+            CHECK(bits[0x7ED]);
+        }
+    }
+    bits[0x7ED] = bits[0x7EE] = 1;
+    g_routingEnabled = 0;
+    hook_wcLevelContInit(get_player());
+    CHECK(bits[0x7ED] && bits[0x7EE]);
+    g_routingEnabled = 1; save_data[0x20] = 0;
+    hook_wcLevelContInit(get_player());
+    CHECK(bits[0x7ED] && bits[0x7EE]);
+    save_data[0x20] = 1;
+    g_orig_wcLevelContInit = g_orig_wcLevelContUpdate = 0;
+    g_orig_mainGetBit = 0;
+    g_routingEnabled = 0;
+}
+
 static int redeye_death(GameObject *obj, void *state) {
     (void)obj;
     (void)state;
@@ -2323,12 +2364,15 @@ static void test_kp_warpstone_priority_and_final_safeguards(void) {
           g_pendingNav.warp == 0x4E);
     g_pendingNav.active = g_kpWarpstoneNavigation = 0;
     current_map = pending_map = 0x3A;
+    g_dpShortcutRequested = 1;
+    g_endgameReady = g_k6Ready = 1;
     g_progressEvents = 1u << 13;
     hook_warpToMap(0x22, 0);
     CHECK(g_pendingNav.active && g_pendingNav.act == 6 && g_pendingNav.warp == 0x4E &&
           g_pendingNav.kind == 1);
     g_pendingNav.active = 0;
     g_progressEvents = 0;
+    g_dpShortcutRequested = 0;
     int before = warp_count;
     g_k5Ready = 0;
     g_trialChecked = g_trialEvents = 0;
@@ -2337,14 +2381,16 @@ static void test_kp_warpstone_priority_and_final_safeguards(void) {
     CHECK(!g_pendingNav.active && warp_count == before + 1 && last_warp == 0x6C);
     g_releasedSpirits |= 1u << 5;
     g_k5Ready = 1;
-    CHECK(wc2_test_complete());
+    CHECK(kp_final_flight_ready());
+    g_dpShortcutRequested = 1;
     hook_warpToMap(0x6C, 0);
     CHECK(g_pendingNav.active && g_pendingNav.warp == 0x4E && g_pendingNav.act == 6);
     g_pendingNav.active = 0;
     g_k5Ready = 0;
     g_trialPolicyKnown = 1;
     g_trialChecked = 8;
-    CHECK(wc2_test_complete());
+    CHECK(kp_final_flight_ready());
+    g_dpShortcutRequested = 1;
     hook_warpToMap(0x6C, 0);
     CHECK(g_pendingNav.active && g_pendingNav.warp == 0x4E);
     g_pendingNav.active = 0;
@@ -2359,7 +2405,7 @@ static void test_kp_warpstone_priority_and_final_safeguards(void) {
     g_endgameReady = g_k6Ready = 0;
     g_trialChecked = 0;
     g_trialPolicyKnown = 0;
-    CHECK(!wc2_test_complete());
+    CHECK(!kp_final_release_ready());
     current_map = pending_map = 11;
     acts[11] = 5;
     CHECK(route_act(11, 13154, -84, 2880) == 5);
@@ -2391,6 +2437,7 @@ static void test_kp_warpstone_priority_and_final_safeguards(void) {
     g_progressEvents = 0;
     CHECK(kp_visit_act() == 0);
     current_map = pending_map = 11;
+    g_endgameReady = 0;
     bits[0xCB7] = 0;
     hook_mainSetBits(0xCB7, 1);
     CHECK(bits[0xCB7] == 0 && !(g_progressEvents & (1u << 12)));
@@ -2401,6 +2448,7 @@ static void test_kp_warpstone_priority_and_final_safeguards(void) {
     CHECK(warp_count == last + 1 && resolve_warptab_map(last_warp, 0, 0, 0, 0) == 0x29);
     tab_map = saved_tab;
     g_progressEvents = 1u << 13;
+    g_endgameReady = 1;
     hook_mainSetBits(0xCB7, 1);
     CHECK(bits[0xCB7] == 1 && (g_progressEvents & (1u << 12)));
     hook_warpToMap(0x32, 0);
@@ -2550,6 +2598,8 @@ static void test_native_flight_preload_and_warp_share_route(void) {
     g_rcpPendingWarpDest = &dest;
     g_pendingWarpIndex = &pending;
     g_routingEnabled = g_spiritPolicyKnown = g_k5Ready = 1;
+    g_dpShortcutRequested = 1;
+    g_endgamePolicyKnown = g_endgameReady = g_k6Ready = 1;
     g_ownedSpirits = 96;
     g_releasedSpirits = 32;
     bits[0xC85] = bits[0xC92] = 0;
@@ -2580,7 +2630,7 @@ static void test_native_flight_preload_and_warp_share_route(void) {
     bits[0xC85] = 0;
     g_ownedSpirits = 1u << 6;
     g_k5Ready = 0;
-    CHECK(!kp_final_flight_ready() && !kp_final_release_ready());
+    CHECK(kp_final_flight_ready() && kp_final_release_ready());
     g_endgamePolicyKnown = g_endgameReady = g_k6Ready = 0;
     obj[0xF4] = 0x3B;
     current_map = pending_map = 59;
@@ -2666,59 +2716,32 @@ static void test_routing(void) {
 }
 
 static void test_endgame_goal_policy(void) {
-    int saved_map = current_map, saved_pending = pending_map;
+    int saved_map = current_map, saved_pending = pending_map, saved_visit = g_wcVisitAct;
     uint32_t (*saved_get)(int) = g_orig_mainGetBit;
     g_orig_mainGetBit = get_bit;
     g_routingEnabled = 1;
     save_data[0x20] = 1;
     current_map = pending_map = 0x0D;
-    g_endgamePolicyKnown = g_endgameReady = 0;
+    command("sync_spirits 64 0 0 0");
+    for (int visit = 1; visit <= 2; ++visit) {
+        g_wcVisitAct = visit;
+        for (int ready = 0; ready <= 1; ++ready) {
+            command(ready ? "sync_endgame 1" : "sync_endgame 0");
+            acts[0x0D] = 3 - visit;
+            prepare_map_entry(0x0D);
+            CHECK(acts[0x0D] == visit && route_act(0x0D, 0, 0, 0) == visit);
+            CHECK(g_endgameReady == ready);
+        }
+    }
+    g_wcVisitAct = 0;
     acts[0x0D] = 2;
-    prepare_map_entry(0x0D);
-    CHECK(acts[0x0D] == 1);
-    bits[0x63C] = bits[0x5F4] = bits[0x29A] = 0;
-    command("sync_spirits 96 0 0 0");
     command("sync_endgame 0");
-    CHECK(g_endgamePolicyKnown && !g_endgameReady && !g_k5GateOpen);
-    CHECK(route_act(0x0D, 0, 0, 0) == 1);
-    acts[0x0D] = 2;
-    prepare_map_entry(0x0D);
-    CHECK(acts[0x0D] == 1);
-    command("sync_endgame 1");
-    CHECK(g_endgameReady && g_k5GateOpen);
-    CHECK(route_act(0x0D, 0, 0, 0) == 2);
     prepare_map_entry(0x0D);
     CHECK(acts[0x0D] == 2);
-    CHECK(!bits[0x63C] && !bits[0x5F4] && !bits[0x29A]);
-    command("sync_endgame 2");
-    CHECK(g_endgameReady);
-    command("sync_spirits 32 0 0 0");
-    CHECK(!g_k5GateOpen && g_endgameReady);
-    command("sync_spirits 96 0 0 0");
-    CHECK(g_k5GateOpen);
-    acts[0x0D] = 1;
-    g_routingLastMap = -1;
-    position_x = position_y = position_z = 0;
-    load_flag = 1;
-    process_region_routing();
-    CHECK(acts[0x0D] == 1);
-    load_flag = 0;
-    process_region_routing();
-    CHECK(acts[0x0D] == 2);
-    g_routingEnabled = 0;
-    acts[0x0D] = 1;
-    prepare_map_entry(0x0D);
-    CHECK(acts[0x0D] == 1);
-    g_routingEnabled = 1;
-    save_data[0x20] = 0;
-    prepare_map_entry(0x0D);
-    CHECK(acts[0x0D] == 1);
-    save_data[0x20] = 1;
+    g_wcVisitAct = saved_visit;
     g_endgamePolicyKnown = g_endgameReady = 0;
-    g_k5GateOpen = 0;
     g_orig_mainGetBit = saved_get;
-    current_map = saved_map;
-    pending_map = saved_pending;
+    current_map = saved_map; pending_map = saved_pending;
 }
 
 static void test_navigation(void) {
@@ -3307,7 +3330,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.157"));
+    CHECK(strstr(response, "0.0.159"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -4015,6 +4038,7 @@ static void test_item_appearances(void) {
 #include "forcepoint_gate_tests.inc"
 #include "moon_seed_combat_tests.inc"
 
+#include "world_flight_tests.inc"
 int main(void) {
     FhModHost host = {0};
     FhMod *mod = (FhMod *)&host;
@@ -4099,6 +4123,8 @@ int main(void) {
     test_cape_cannon_activation_requires_both_completed_interactions();
     test_routing();
     test_endgame_goal_policy();
+    test_world_flight_destination_dialogs();
+    test_final_pedestal_locks_early_act_six_arrival();
     test_navigation();
     test_late_cave_setup();
     test_queen_cave_zone();
@@ -4119,6 +4145,7 @@ int main(void) {
     test_inventory_policy();
     test_tricky_badge_only_in_walled_city();
     test_wc_race_before_temples();
+    test_wc_button_presses_do_not_cross_arrivals();
     test_crf_entrance_is_open_without_awarding_race();
     test_tth_snowhorn_passage_preserves_return_access();
     test_dim_landing_gate_stays_open_after_boss_return();
