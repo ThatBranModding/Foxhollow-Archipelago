@@ -49,6 +49,14 @@ class ItemAppearanceTests(unittest.IsolatedAsyncioTestCase):
             7,
         )
 
+    def test_access_rewards_on_fuel_cells_use_the_shop_map_sprite(self):
+        ctx = self.context()
+        location = LOCATION_TABLE["TTH: Queen Cave Fuel Cell"].id
+        for name in ("Dinosaur Planet Access", "DarkIce Mines Access", "CloudRunner Fortress Access",
+                     "Walled City Access", "Dragon Rock Access", "Fuel Cell"):
+            command = appearance.appearance_command(ctx, NetworkItem(ALL_ITEMS_TABLE[name].id, location, 1))
+            self.assertEqual(int(command.split()[5]), 0xC19 if name == "Fuel Cell" else 0xC72, name)
+
     def test_recipient_controls_foreign_icons_even_for_other_sfa_players(self):
         ctx = self.context()
         location = LOCATION_TABLE["TTH: Queen Cave Fuel Cell"].id

@@ -160,3 +160,5 @@ The intro galleon gold key below deck is a location check, not an item. The belo
 Purchase logic uses the starting 10-scarab wallet without a bag upgrade, then the 50, 100 and 200-scarab capacities. Cheap shop checks therefore appear as reachable in Universal Tracker once Thorntail Hollow is accessible.
 
 Randomized shop FireFly purchases keep their original interaction identity and native purchase sequence while showing the randomized reward icon without FireFly particles. This prevents the purchase from placing Fox below the shop floor.
+
+Area-access rewards use the parchment map sprite from the Thorntail shop. Fuel Cell rewards retain the Fuel Cell icon.
