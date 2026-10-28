@@ -968,23 +968,35 @@ async def _wait_cutscene_end():
 INTRO_BAFOMDAD_LOCATION = "KP: Krystal Intro Bafomdad Below"
 
 
+INTRO_LOCATIONS = (INTRO_BAFOMDAD_LOCATION, "Intro: Scales galleon gold key below deck")
+
+
+def intro_check_mask(ctx):
+    return sum(1 << i for i, name in enumerate(INTRO_LOCATIONS)
+               if LOCATION_TABLE[name].id in ctx.server_locations)
+
+
 async def intro_location_watcher(ctx):
-    location = LOCATION_TABLE[INTRO_BAFOMDAD_LOCATION]
     state = getattr(ctx, "foxhollow_state", {})
     if (
-        location.id not in ctx.server_locations
-        or location.id in ctx.locations_checked
-        or location.id in ctx.checked_locations
-        or (state.get("ui") != 1)
-        or (not state.get("player_ready"))
-        or (state.get("map_loaded", 0) <= 0)
-        or (state.get("character") not in (0, 1))
+        state.get("ui") != 1
+        or not state.get("player_ready")
+        or state.get("map_loaded", 0) <= 0
+        or state.get("character") not in (0, 1)
     ):
         return
-    if location.is_checked():
-        ctx.locations_checked.add(location.id)
+    checked = []
+    for name in INTRO_LOCATIONS:
+        location = LOCATION_TABLE[name]
+        if (location.id in ctx.server_locations
+                and location.id not in ctx.locations_checked
+                and location.id not in ctx.checked_locations
+                and location.is_checked()):
+            ctx.locations_checked.add(location.id)
+            checked.append(location.id)
+    if checked:
         _persist_pending_checks(ctx)
-        await ctx.send_msgs([{"cmd": "LocationChecks", "locations": [location.id]}])
+        await ctx.send_msgs([{"cmd": "LocationChecks", "locations": checked}])
 
 
 async def locations_watcher(ctx):
@@ -1680,23 +1692,14 @@ async def foxhollow_sync_task(ctx: SFAContext) -> None:
                         reply = await asyncio.wait_for(reader.readline(), 3.0)
                         if not reply or not json.loads(reply).get("ok"):
                             raise ConnectionError("Native boss-check policy rejected")
-                    intro_enabled = int(
-                        LOCATION_TABLE[INTRO_BAFOMDAD_LOCATION].id in ctx.server_locations
-                    )
-                    if tuple((int(part) for part in ctx.foxhollow_version.split(".")[:3])) >= (
-                        0,
-                        0,
-                        78,
-                    ):
-                        writer.write(f"sync_intro_checks {intro_enabled}\n".encode())
-                        await writer.drain()
-                        reply = await asyncio.wait_for(reader.readline(), 3.0)
-                        if not reply or not json.loads(reply).get("ok"):
-                            raise ConnectionError("Native intro-check policy rejected")
-                    elif intro_enabled:
-                        raise ConnectionError(
-                            "This seed's Krystal intro check requires native mod 0.0.78 or newer"
-                        )
+                    intro_enabled = intro_check_mask(ctx)
+                    if intro_enabled & 2 and tuple(int(part) for part in ctx.foxhollow_version.split(".")[:3]) < (0, 0, 166):
+                        raise ConnectionError("The galleon gold-key check requires native mod 0.0.166 or newer")
+                    writer.write(f"sync_intro_checks {intro_enabled}\n".encode())
+                    await writer.drain()
+                    reply = await asyncio.wait_for(reader.readline(), 3.0)
+                    if not reply or not json.loads(reply).get("ok"):
+                        raise ConnectionError("Native intro-check policy rejected")
                     for command in (
                         f"sync_pickups {pickups}",
                         f"sync_trials {trials}",

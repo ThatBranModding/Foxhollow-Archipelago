@@ -133,7 +133,7 @@ def create_regular_locations(world: SFAWorld) -> None:
         region.locations.append(sfa_location)
         world.progress_locations.add(loc_name)
         world.set_rule(sfa_location, loc_data.rule)
-        if loc_name == "KP: Krystal Intro Bafomdad Below":
+        if loc_name in {"KP: Krystal Intro Bafomdad Below", "Intro: Scales galleon gold key below deck"}:
             sfa_location.item_rule = (
                 lambda item, previous=sfa_location.item_rule, game=world.game: previous(item)
                 and (item.game != game or item.name not in ITEM_STAFF)
@@ -317,6 +317,9 @@ LOCATION_SHOP.update(LOCATION_FOOD_SHOP)
 
 
 LOCATION_ANY: dict[str, SFALocationData] = {
+    "Intro: Scales galleon gold key below deck": SFALocationData(
+        1100, GameBit(0x01DC, T1_ADDRESS), SFARegion.WORLDMAP, True_(), [SFALocationTags.RUNTIME]
+    ),
     "DR: Free EarthWalker": SFALocationData(
         13001, GameBit(0x04C0), SFARegion.DR, Has("Staff")
     ),

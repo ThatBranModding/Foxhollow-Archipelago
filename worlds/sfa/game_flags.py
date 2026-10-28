@@ -104,7 +104,7 @@ IM_OPENED_FLAGS: list[GameFlag] = [
 
 INTRO_OPENED_FLAGS: list[GameFlag] = [
     GameFlag(0x0356, T1_ADDRESS),
-    GameFlag(0x01DC, T1_ADDRESS),
+    GameFlag(0x01AA, T0_ADDRESS),
     GameFlag(0x04FB),
     GameFlag(0x0502),
     GameFlag(0x0504),

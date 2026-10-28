@@ -15,6 +15,7 @@
 #ifndef _WIN32
 #include <sys/wait.h>
 #include <unistd.h>
+#include <dlfcn.h>
 #endif
 
 namespace {
@@ -23,6 +24,31 @@ const SfaChatApi *shared, *sharedProvider;
 const SfaChatApi *(*findShared)() = sfa_chat_find_api;
 bool sharedSearched;
 int chatOpen;
+bool escapeWasDown, keyboardSearched;
+const bool *(*keyboardState)(int *);
+void *(*keyboardFocus)();
+void *keyboardSymbol(const char *name) {
+#ifdef _WIN32
+    HMODULE library = GetModuleHandleW(L"SDL3.dll");
+    void *symbol = library ? reinterpret_cast<void *>(GetProcAddress(library, name)) : nullptr;
+    return symbol ? symbol : reinterpret_cast<void *>(GetProcAddress(GetModuleHandleW(nullptr), name));
+#else
+    return dlsym(RTLD_DEFAULT, name);
+#endif
+}
+bool escapePressed() {
+    if (!keyboardSearched) {
+        keyboardState = reinterpret_cast<const bool *(*)(int *)>(keyboardSymbol("SDL_GetKeyboardState"));
+        keyboardFocus = reinterpret_cast<void *(*)()>(keyboardSymbol("SDL_GetKeyboardFocus"));
+        keyboardSearched = true;
+    }
+    int count = 0;
+    const bool *keys = keyboardState ? keyboardState(&count) : nullptr;
+    bool down = keys && count > 41 && keys[41];
+    bool pressed = down && !escapeWasDown && keyboardFocus && keyboardFocus();
+    escapeWasDown = down;
+    return pressed;
+}
 using ChatClock = std::chrono::steady_clock;
 std::deque<ChatClock::time_point> lineTimes;
 std::deque<std::string> lines, outgoing;
@@ -301,7 +327,10 @@ extern "C" void ap_chat_update() {
 extern "C" void ap_chat_draw(const FhUi *ui) {
     if (!ui || shared)
         return;
-    if (!chatOpen && ui->keyPressed(ui, 'T'))
+    bool escape = escapePressed();
+    if (chatOpen && escape)
+        chatOpen = 0;
+    else if (!chatOpen && !escape && ui->keyPressed(ui, 'T'))
         chatOpen = 1;
     drawChat(ui);
     if (!chatOpen)
@@ -312,6 +341,9 @@ extern "C" void ap_chat_shutdown() {
         shared->detach(owner);
     shared = sharedProvider = nullptr;
     sharedSearched = false;
+    escapeWasDown = keyboardSearched = false;
+    keyboardState = nullptr;
+    keyboardFocus = nullptr;
     chatOpen = 0;
 #ifdef _WIN32
     if (companion) {

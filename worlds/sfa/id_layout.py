@@ -26,7 +26,9 @@ LOCATION_ID_GROUPS = {
                 "KP: Obtain Spirit 6": 1004,
                 "KP: Release Spirit 6": 1005
             },
-            "Other checks and shop": {},
+            "Other checks and shop": {
+                "Intro: Scales galleon gold key below deck": 1100
+            },
             "Fuel Cells": {},
             "Bafomdads": {
                 "KP: Krystal Intro Bafomdad Below": 1300,

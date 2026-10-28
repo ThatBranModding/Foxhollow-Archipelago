@@ -1254,7 +1254,7 @@ static void (*g_orig_dusterUpdate)(GameObject *) = 0;
 static void hook_dusterUpdate(GameObject *obj) {
     appearance_track(obj, AP_APPEARANCE_BAFOMDAD);
     unsigned char *state = active_player_state();
-    int intro_check = g_introCheckEnabled && obj && obj == g_introBafomdad;
+    int intro_check = (g_introCheckEnabled & 1) && obj && obj == g_introBafomdad;
     if (!state || (!intro_check && (!g_upgradePolicyKnown || !ap_player_is_fox()))) {
         g_orig_dusterUpdate(obj);
         return;
@@ -2482,10 +2482,18 @@ static int queue_nav_from_warp(int warpId, int transition, int map, int act, int
 static void process_intro_checks(void) {
     if (!g_introCheckEnabled || !ap_player_is_fox() || !g_getCurUiDll || g_getCurUiDll() != 1 ||
         runtime_map() < 0 || runtime_map() == 0x3F || !nav_is_safe() || navigation_busy() ||
-        !g_orig_mainGetBit || !g_orig_mainSetBits || g_orig_mainGetBit(0x703))
+        !g_orig_mainGetBit || !g_orig_mainSetBits)
         return;
-    ap_chat_push_line("krystal intro finished for star fox adventures, sweeping missed checks");
-    g_orig_mainSetBits(0x703, 1);
+    int swept = 0;
+    static const int bits[] = {0x703, 0x91C};
+    for (int i = 0; i < 2; ++i) {
+        if ((g_introCheckEnabled & (1 << i)) && !g_orig_mainGetBit(bits[i])) {
+            g_orig_mainSetBits(bits[i], 1);
+            swept = 1;
+        }
+    }
+    if (swept)
+        ap_chat_push_line("krystal intro finished for star fox adventures, sweeping missed checks");
 }
 static void process_krystal_intro(void) {
     unsigned char *save = g_gameBitSaveDataPtr ? *g_gameBitSaveDataPtr : 0;
@@ -2495,7 +2503,7 @@ static void process_krystal_intro(void) {
     int map = runtime_map();
     if (map < 0 || map == 0x3F)
         return;
-    static const int intro_bits[] = {0xA7B, 0x91C, 0xADA, 0xA58, 0xA5A, 0xF45, 0x9AB, 0x15A,
+    static const int intro_bits[] = {0xA7B, 0xA4B, 0xADA, 0xA58, 0xA5A, 0xF45, 0x9AB, 0x15A,
                                      0xD06, 0xBF,  0x6E,  0x70,  0x72,  0x3AE, 0x382, 0x899,
                                      0xEAF, 0x18B, 0xEB1, 0x239, 0x34A, 0x36F, 0x166, 0x167,
                                      0x2CF, 0x2DA, 0x2C0, 0x22,  0x1AB};
@@ -3693,7 +3701,7 @@ static int valid_command(const char *line) {
             return 0;
         if (!strcmp(command, "chat_state") && (values[0] < 0 || values[0] > 1))
             return 0;
-        if (!strcmp(command, "sync_intro_checks") && (values[0] < 0 || values[0] > 1))
+        if (!strcmp(command, "sync_intro_checks") && (values[0] < 0 || values[0] > 3))
             return 0;
         if (!strcmp(command, "sync_endgame") && (values[0] < 0 || values[0] > 1))
             return 0;
@@ -4075,7 +4083,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.165\",\"id_layout_version\":2}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.166\",\"id_layout_version\":2}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4772,7 +4780,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.165\",\"id_layout_version\":2}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.166\",\"id_layout_version\":2}");
         }
         return;
     }
@@ -5055,14 +5063,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     dim_pad_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.165 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.166 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.165: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.166: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);

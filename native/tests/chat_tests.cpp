@@ -9,6 +9,15 @@ static std::deque<std::string> sharedInputs;
 static std::vector<std::string> sharedLines;
 static std::vector<FhOverlayControl> sharedControls;
 static bool mpPresent;
+static bool keyboardKeys[512];
+static void *focusedWindow = reinterpret_cast<void *>(1);
+static const bool *testKeyboardState(int *count) {
+    *count = 512;
+    return keyboardKeys;
+}
+static void *testKeyboardFocus() {
+    return focusedWindow;
+}
 static int roomSends, searches;
 static void check(bool value) {
     if (!value)
@@ -77,6 +86,36 @@ int main() {
     uiMock.keys.insert('T');
     frame();
     check(chatOpen && drawn("chat"));
+    keyboardSearched = true;
+    keyboardState = testKeyboardState;
+    keyboardFocus = testKeyboardFocus;
+    draft = "unsent draft";
+    keyboardKeys[41] = true;
+    frame();
+    check(!chatOpen && !drawn("chat") && draft == "unsent draft");
+    keyboardKeys[41] = false;
+    frame();
+    uiMock.keys.insert('T');
+    frame();
+    check(chatOpen);
+    focusedWindow = nullptr;
+    keyboardKeys[41] = true;
+    frame();
+    check(chatOpen);
+    focusedWindow = reinterpret_cast<void *>(1);
+    frame();
+    check(chatOpen);
+    keyboardKeys[41] = false;
+    frame();
+    keyboardKeys[41] = true;
+    frame();
+    check(!chatOpen);
+    keyboardKeys[41] = false;
+    frame();
+    uiMock.keys.insert('T');
+    frame();
+    check(chatOpen);
+    draft.clear();
     auto chat = uiWindow("chat");
     check((chat->window.flags & FH_UI_WINDOW_MODAL) &&
           (chat->window.flags & FH_UI_WINDOW_RELATIVE));

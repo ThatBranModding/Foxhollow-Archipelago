@@ -1,6 +1,6 @@
 # ID layout audit
 
-Updated against main: native 0.0.164, APWorld 0.3.1, ID layout 2.
+Updated against main: native 0.0.166, APWorld 0.3.2, ID layout 2.
 
 This intentionally changes all network item and location IDs. Generate a new seed and use the matching client/native mod. Existing seeds require their older release. YAML option names remain compatible with main.
 
@@ -12,7 +12,7 @@ All empty slots remain reserved. Adding a new check must use an unused explicit 
 
 | Area | Range | Current checks |
 |---|---:|---:|
-| Krazoa Palace | 1000-1999 | 8 |
+| Krazoa Palace | 1000-1999 | 9 |
 | ThornTail Hollow | 2000-2999 | 61 |
 | SnowHorn Wastes | 3000-3999 | 29 |
 | Ice Mountain | 4000-4999 | 4 |
@@ -649,3 +649,5 @@ Reserved; no current item types.
 - [Explicit grouped layout](worlds/sfa/id_layout.py)
 
 The client requires ID layout 2 and native 0.0.163 or newer. APWorld 0.2.x seeds remain incompatible with this branch. Main gameplay changes, native Foxhollow UI, check rules, food-room purchases and nearby PDA identification are retained.
+
+The galleon intro gold-key check uses unused ID 1100 in the intro/Krazoa Palace block. Every existing item and location ID is retained.

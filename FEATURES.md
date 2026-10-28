@@ -154,3 +154,5 @@ Native 0.0.162 / APWorld 0.2.29 uses standard numeric choice definitions through
 Native 0.0.164 / APWorld 0.3.1 limits automatic reward identification to enabled shop stock using the native Buy interaction range. PDA descriptions replace the separate help-text definition requested by the minimap renderer, including the item name and recipient. The general nearby-item scanner is removed, so normal world pickups retain their original PDA behavior.
 
 Native 0.0.165 keeps the sixteen regional inventory icon textures resident across areas. The native inventory, equipped-item HUD, item popups and randomized world/shop displays share the same texture-loading override. Icon data is read from the running game's own files, without loading a different map or replacing its active texture banks.
+
+The intro galleon gold key below deck is a location check, not an item. The below-deck doors and Krazoa Palace gold-key door are opened independently. Collecting the key sends the check, and starting Fox sweeps it if missed. Escape closes Archipelago chat even when its input is not focused.
