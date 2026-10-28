@@ -156,3 +156,5 @@ Native 0.0.164 / APWorld 0.3.1 limits automatic reward identification to enabled
 Native 0.0.165 keeps the sixteen regional inventory icon textures resident across areas. The native inventory, equipped-item HUD, item popups and randomized world/shop displays share the same texture-loading override. Icon data is read from the running game's own files, without loading a different map or replacing its active texture banks.
 
 The intro galleon gold key below deck is a location check, not an item. The below-deck doors and Krazoa Palace gold-key door are opened independently. Collecting the key sends the check, and starting Fox sweeps it if missed. Escape closes Archipelago chat even when its input is not focused.
+
+Purchase logic uses the starting 10-scarab wallet without a bag upgrade, then the 50, 100 and 200-scarab capacities. Cheap shop checks therefore appear as reachable in Universal Tracker once Thorntail Hollow is accessible.

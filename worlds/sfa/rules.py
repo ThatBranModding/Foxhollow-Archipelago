@@ -139,14 +139,13 @@ class CanBuy(Rule["SFAWorld"], game="Star Fox Adventures"):
         @override
         def _evaluate(self, state: CollectionState) -> bool:
             if self.price <= 10:
-
-                return state.has("Scarab Bag (Progressive)", self.player, 1)
+                return True
             if self.price <= 50:
                 return state.has("Scarab Bag (Progressive)", self.player, 1)
             if self.price <= 100:
                 return state.has("Scarab Bag (Progressive)", self.player, 2)
 
-            return state.has("Scarab Bag (Progressive)", self.player, 3)
+            return self.price <= 200 and state.has("Scarab Bag (Progressive)", self.player, 3)
 
         @override
         def item_dependencies(self) -> dict[str, set[int]]:
