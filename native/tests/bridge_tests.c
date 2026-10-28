@@ -3410,7 +3410,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.167"));
+    CHECK(strstr(response, "0.0.168"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -3824,6 +3824,21 @@ static void appearance_fake_shop_update(GameObject *obj) {
     memcpy(&definition, (unsigned char *)obj + 0x52, 2);
     appearance_shop_definition = definition;
 }
+static int appearance_particle_calls;
+static int appearance_fake_particle(GameObject *obj, int effect, void *params, unsigned flags,
+                                    unsigned char model, void *extra) {
+    (void)obj; (void)effect; (void)params; (void)flags; (void)model; (void)extra;
+    ++appearance_particle_calls;
+    return 73;
+}
+static int appearance_fake_shop_seq(GameObject *obj, int unused, void *state) {
+    uint16_t definition;
+    memcpy(&definition, (unsigned char *)obj + 0x52, 2);
+    CHECK(definition == 0x467 && unused == 7 && state == obj);
+    CHECK(hook_appearanceFireflyEffect(obj, 0x19F, 0, 1, 255, 0) == 0);
+    CHECK(hook_appearanceFireflyEffect(obj, 0x1A0, 0, 1, 255, 0) == 0);
+    return 29;
+}
 static int appearance_fuel_renders;
 static int appearance_fake_fuel_size(void) {
     return sizeof(ApFuelCellState);
@@ -4113,6 +4128,20 @@ static void test_item_appearances(void) {
     appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
     appearance_shop_update(obj);
     CHECK(appearance_shop_definition == 0x464);
+    CHECK(!memcmp(obj + 0x52, &fireflyDefinition, 2));
+    obj[0xF7] = 1;
+    appearance_shop_update(obj);
+    CHECK(appearance_shop_definition == 0x467);
+    CHECK(!memcmp(obj + 0x52, &fireflyDefinition, 2));
+    obj[0xF7] = 0;
+    g_orig_appearanceShopSeq = appearance_fake_shop_seq;
+    g_orig_appearanceFireflyEffect = appearance_fake_particle;
+    int particleCalls = appearance_particle_calls;
+    CHECK(hook_appearanceShopSeq(obj, 7, obj) == 29);
+    CHECK(appearance_particle_calls == particleCalls);
+    CHECK(hook_appearanceFireflyEffect(obj, 0x19E, 0, 1, 255, 0) == 73);
+    CHECK(hook_appearanceFireflyEffect(0, 0x19F, 0, 1, 255, 0) == 73);
+    CHECK(appearance_particle_calls == particleCalls + 2);
     CHECK(!memcmp(obj + 0x52, &fireflyDefinition, 2));
     uint64_t shopDraws = g_appearanceForeignDraws;
     hook_appearanceShopRender(obj, 2, 3, 4, 5, 1);

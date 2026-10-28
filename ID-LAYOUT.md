@@ -1,6 +1,6 @@
 # ID layout audit
 
-Updated against main: native 0.0.166, APWorld 0.3.2, ID layout 2.
+Updated against main: native 0.0.168, APWorld 0.3.3, ID layout 2.
 
 This intentionally changes all network item and location IDs. Generate a new seed and use the matching client/native mod. Existing seeds require their older release. YAML option names remain compatible with main.
 

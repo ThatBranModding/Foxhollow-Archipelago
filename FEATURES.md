@@ -158,3 +158,5 @@ Native 0.0.165 keeps the sixteen regional inventory icon textures resident acros
 The intro galleon gold key below deck is a location check, not an item. The below-deck doors and Krazoa Palace gold-key door are opened independently. Collecting the key sends the check, and starting Fox sweeps it if missed. Escape closes Archipelago chat even when its input is not focused.
 
 Purchase logic uses the starting 10-scarab wallet without a bag upgrade, then the 50, 100 and 200-scarab capacities. Cheap shop checks therefore appear as reachable in Universal Tracker once Thorntail Hollow is accessible.
+
+Randomized shop FireFly purchases keep their original interaction identity and native purchase sequence while showing the randomized reward icon without FireFly particles. This prevents the purchase from placing Fox below the shop floor.

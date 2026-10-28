@@ -59,6 +59,7 @@ static ApTrackedObject g_appearanceObjects[AP_TRACKED_OBJECTS];
 static ApTextureEntry g_appearanceTextures[AP_TEXTURE_CACHE];
 static unsigned g_appearanceCount;
 static uint64_t g_appearanceLocalDraws, g_appearanceForeignDraws, g_appearanceDrawFailures;
+static uint64_t g_appearanceFireflyParticlesSuppressed;
 static int g_appearanceLastLocation;
 static uint64_t g_appearanceFrame;
 static int g_appearanceReady;
@@ -159,6 +160,7 @@ static void appearance_reset(void) {
     g_appearanceCount = 0;
     g_appearanceLocalDraws = g_appearanceForeignDraws = g_appearanceDrawFailures = 0;
     g_appearanceLastLocation = 0;
+    g_appearanceFireflyParticlesSuppressed = 0;
 }
 static int appearance_store(const char *line) {
     ApAppearance parsed = {0};
@@ -403,13 +405,37 @@ static void appearance_shop_update(GameObject *obj) {
     uint16_t definition;
     memcpy(&definition, (unsigned char *)obj + 0x52, sizeof(definition));
     if (definition == 0x467) {
-        uint16_t stationary = 0x464;
-        memcpy((unsigned char *)obj + 0x52, &stationary, sizeof(stationary));
-        g_orig_shopItemUpdate(obj);
-        memcpy((unsigned char *)obj + 0x52, &definition, sizeof(definition));
+        if (((unsigned char *)obj)[0xF7] & 1u) {
+            float position[3];
+            memcpy(position, (unsigned char *)obj + 0x0C, sizeof(position));
+            g_orig_shopItemUpdate(obj);
+            memcpy((unsigned char *)obj + 0x0C, position, sizeof(position));
+        } else {
+            uint16_t stationary = 0x464;
+            memcpy((unsigned char *)obj + 0x52, &stationary, sizeof(stationary));
+            g_orig_shopItemUpdate(obj);
+            memcpy((unsigned char *)obj + 0x52, &definition, sizeof(definition));
+        }
     } else {
         g_orig_shopItemUpdate(obj);
     }
+}
+static int (*g_orig_appearanceFireflyEffect)(GameObject *, int, void *, unsigned, unsigned char, void *);
+static int hook_appearanceFireflyEffect(GameObject *obj, int effect, void *params, unsigned flags,
+                                        unsigned char model, void *extra) {
+    if (g_appearanceReady && (effect == 0x19F || effect == 0x1A0)) {
+        ApAppearance *entry = appearance_for_object(obj);
+        if (entry && entry->location == SFA_AP_LOCATION_TTH_STORE_FIREFLY) {
+            ++g_appearanceFireflyParticlesSuppressed;
+            return 0;
+        }
+    }
+    return g_orig_appearanceFireflyEffect(obj, effect, params, flags, model, extra);
+}
+static int (*g_orig_appearanceShopSeq)(GameObject *, int, void *);
+static int hook_appearanceShopSeq(GameObject *obj, int unused, void *state) {
+    appearance_track(obj, AP_APPEARANCE_SHOP_ITEM);
+    return g_orig_appearanceShopSeq(obj, unused, state);
 }
 static void hook_appearanceShopRender(GameObject *obj, int p2, int p3, int p4, int p5,
                                       signed char visible) {
@@ -630,6 +656,18 @@ static void appearance_install(FhMod *mod, const FhModHost *host) {
     if (!g_orig_appearanceScene) {
         g_appearanceReady = 0;
         logi("Item appearances could not hook renderSceneGeometry.");
+    }
+    install_trace_hook("partfx_spawnObject", (void *)hook_appearanceFireflyEffect,
+                       (void **)&g_orig_appearanceFireflyEffect);
+    if (!g_orig_appearanceFireflyEffect) {
+        g_appearanceReady = 0;
+        logi("Item appearances could not hook partfx_spawnObject.");
+    }
+    install_trace_hook("shopitem_SeqFn", (void *)hook_appearanceShopSeq,
+                       (void **)&g_orig_appearanceShopSeq);
+    if (!g_orig_appearanceShopSeq) {
+        g_appearanceReady = 0;
+        logi("Item appearances could not hook shopitem_SeqFn.");
     }
     install_trace_hook("shopitem_render", (void *)hook_appearanceShopRender,
                        (void **)&g_orig_appearanceShopRender);
