@@ -249,6 +249,72 @@ static void hook_doorUpdate(GameObject *obj) {
     }
     g_orig_doorUpdate(obj);
 }
+static unsigned g_snowhornGateLineMask;
+static void (*g_orig_snowhornHitAnimatorUpdate)(GameObject *);
+typedef struct SfaGateCollisionLine {
+    unsigned char end0, end1, flags, kind;
+    int16_t points[2], adjacent[2], param;
+    unsigned char padding[2];
+} SfaGateCollisionLine;
+_Static_assert(sizeof(SfaGateCollisionLine) == 16, "Gate collision line layout");
+_Static_assert(offsetof(SfaGateCollisionLine, param) == 12, "Gate collision line parameter");
+static SfaGateCollisionLine **g_snowhornLines;
+static int16_t *g_snowhornLineCount;
+static int (*g_snowhornLinesPending)(void);
+static int snowhorn_disable_gate_barriers(int param) {
+    if (!g_snowhornLines || !*g_snowhornLines || !g_snowhornLineCount ||
+        *g_snowhornLineCount < 0 || *g_snowhornLineCount > 1500)
+        return 0;
+    int changed = 0;
+    for (int i = 0; i < *g_snowhornLineCount; ++i) {
+        SfaGateCollisionLine *line = &(*g_snowhornLines)[i];
+        if (line->param == param && (line->kind & 0x3Fu) == 1 && !(line->kind & 0x40u)) {
+            line->kind |= 0x40u;
+            ++changed;
+        }
+    }
+    return changed;
+}
+static int snowhorn_gate_animator_index(GameObject *obj) {
+    unsigned char *placement = 0;
+    uint32_t ident = 0;
+    if (!obj)
+        return -1;
+    memcpy(&placement, (unsigned char *)obj + 0x58, sizeof(placement));
+    if (!placement)
+        return -1;
+    memcpy(&ident, placement + 0x14, sizeof(ident));
+    const uint32_t ids[4] = {0x49C69, 0x4AB61, 0x4B110, 0x4B111};
+    const uint32_t swapped[4] = {0x699C0400, 0x61AB0400, 0x10B10400, 0x11B10400};
+    for (int i = 0; i < 4; ++i)
+        if (ident == ids[i] || ident == swapped[i])
+            return i;
+    return -1;
+}
+static void hook_snowhornHitAnimatorUpdate(GameObject *obj) {
+    int index = snowhorn_gate_animator_index(obj);
+    int map = runtime_map();
+    int bypass = index >= 0 && g_routingEnabled && ap_player_is_fox() &&
+                 (map == 7 || map == 0x0A || map == 0x43);
+    unsigned char *state = 0;
+    if (index >= 0) {
+        memcpy(&state, (unsigned char *)obj + 0x100, sizeof(state));
+        if (!bypass && (g_snowhornGateLineMask & (1u << index)) && state)
+            state[1] |= 2u;
+    }
+    g_orig_snowhornHitAnimatorUpdate(obj);
+    if (index < 0)
+        return;
+    if (bypass && g_snowhornLinesPending && !g_snowhornLinesPending()) {
+        GameObject *parent = 0;
+        const int params[4] = {1, 2, 4, 3};
+        memcpy(&parent, (unsigned char *)obj + 0x30, sizeof(parent));
+        if (!parent && snowhorn_disable_gate_barriers(params[index]))
+            g_snowhornGateLineMask |= 1u << index;
+    } else if (!bypass) {
+        g_snowhornGateLineMask &= ~(1u << index);
+    }
+}
 static void (*g_orig_doorLockInit)(GameObject *, void *);
 static void (*g_orig_doorLockUpdate)(GameObject *);
 static void prepare_fire_return_lock(GameObject *obj, void *placement) {
@@ -4087,7 +4153,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.173\",\"id_layout_version\":2}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.175\",\"id_layout_version\":2}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4784,7 +4850,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.173\",\"id_layout_version\":2}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.175\",\"id_layout_version\":2}");
         }
         return;
     }
@@ -4982,6 +5048,12 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     install_trace_hook("staffactivated_setGameBitMirror", (void *)hook_staffActivatedSet,
                        (void **)&g_orig_staffActivatedSet);
     install_trace_hook("Door_update", (void *)hook_doorUpdate, (void **)&g_orig_doorUpdate);
+    g_snowhornLines = (SfaGateCollisionLine **)host->symbolAddress(mod, "gIntersectLinePool");
+    g_snowhornLineCount = (int16_t *)host->symbolAddress(mod, "gIntersectLineCount");
+    g_snowhornLinesPending = (int (*)(void))host->symbolAddress(mod, "trackIntersectRebuildPending");
+    if (g_snowhornLines && g_snowhornLineCount && g_snowhornLinesPending)
+        install_trace_hook("HitAnimator_update", (void *)hook_snowhornHitAnimatorUpdate,
+                           (void **)&g_orig_snowhornHitAnimatorUpdate);
     install_trace_hook("objInterpretSeq", (void *)hook_interpretTrigger,
                        (void **)&g_orig_interpretTrigger);
     install_trace_hook("DoorLock_init", (void *)hook_doorLockInit, (void **)&g_orig_doorLockInit);
@@ -5067,14 +5139,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     dim_pad_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.173 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.175 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.173: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.175: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
@@ -5209,6 +5281,11 @@ FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
     g_dimEntryPad = 0;
     g_dimEntranceGate = 0;
     g_dimEntrancePlacement = 0;
+    g_snowhornGateLineMask = 0;
+    g_snowhornLines = 0;
+    g_snowhornLineCount = 0;
+    g_snowhornLinesPending = 0;
+    g_orig_snowhornHitAnimatorUpdate = 0;
     g_tthSnowhornLever = 0;
     g_tthLeverInteraction = 0;
     g_currentMap = 0;

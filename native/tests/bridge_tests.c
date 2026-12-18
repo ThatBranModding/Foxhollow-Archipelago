@@ -3447,7 +3447,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.173"));
+    CHECK(strstr(response, "0.0.175"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -4269,6 +4269,7 @@ static void test_item_appearances(void) {
 }
 
 #include "global_icon_tests.inc"
+#include "snowhorn_collision_tests.inc"
 #include "cape_claw_act_tests.inc"
 #include "dim_return_tests.inc"
 #include "forcepoint_act_tests.inc"
@@ -4387,6 +4388,7 @@ int main(void) {
     test_crf_entrance_is_open_without_awarding_race();
     test_tth_snowhorn_passage_preserves_return_access();
     test_snowhorn_current_lever_without_tricky();
+    test_snowhorn_both_gate_collision_directions();
     test_dim_landing_gate_stays_open_after_boss_return();
     test_dim_landing_gate_recovers_without_map_reload();
     test_dim_flute_can_summon_again_on_return();

@@ -179,3 +179,6 @@ The two pressure gates guarding the TTH/SnowHorn water-current lever stay open d
 WC: BafomDad Across Bridge Dig Spot requires Walled City Access, Ground Quake and two Progressive Tricky upgrades through its region route. It does not require Bomb Plant ownership; the check is a Tricky dig spot.
 
 Native 0.0.172 corrects the SnowHorn tunnel pressure-gate signal from 0.0.171. Both request and pose flags read as activated during AP play; the native model sequence raises the gates rather than leaving them down. Current reversal and the separate Fire Blaster gate remain native.
+
+
+Native 0.0.175 narrows the SnowHorn gate collision bypass to the two barrier lines. It preserves the separate ledge and wall-climb lines that share the same controller parameters. The broad collision override from 0.0.174 is replaced.
