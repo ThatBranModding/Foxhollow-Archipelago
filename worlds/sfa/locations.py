@@ -1099,7 +1099,10 @@ LOCATION_DIG_AND_BAFOMDAD: dict[str, SFALocationData] = {
         HasAll("Fire Blaster", "Staff Booster", "CloudRunner Flute") & CanGoDarkRoom(),
     ),
     "WC: BafomDad Near Arwing Dig Spot": SFALocationData(
-        12300, GameBit(0x08F4), SFARegion.WC, CanExplodeBombPlant() & Has("Ground Quake")
+        12300,
+        GameBit(0x08F4),
+        SFARegion.WC,
+        CanExplodeBombPlant() & Has("Ground Quake") & Has("Tricky (Progressive)"),
     ),
     "WC: BafomDad Across Bridge Dig Spot": SFALocationData(
         12301,

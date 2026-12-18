@@ -316,6 +316,10 @@ static void hook_snowhornHitAnimatorUpdate(GameObject *obj) {
     }
 }
 static void (*g_orig_doorLockInit)(GameObject *, void *);
+static int (*g_snowhornMapResident)(int);
+static void (*g_snowhornLoadFiles)(int);
+static void (*g_snowhornLoadTabs)(void);
+static void (*g_snowhornUnload)(int, int);
 static void (*g_orig_doorLockUpdate)(GameObject *);
 static void prepare_fire_return_lock(GameObject *obj, void *placement) {
     if (!placement)
@@ -3293,6 +3297,8 @@ static int read_player_position(float *x, float *y, float *z) {
     g_getPlayerWorldPosition(player, x, y, z);
     return isfinite(*x) && isfinite(*y) && isfinite(*z);
 }
+#include "snowhorn_shortcut.inc"
+
 static int dim_bike_return_ready(void) {
     float x, y, z;
     if (!g_routingEnabled || runtime_map() != 0x13 || !ap_player_is_fox() || !nav_is_safe() ||
@@ -4153,7 +4159,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.175\",\"id_layout_version\":2}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.177\",\"id_layout_version\":2}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4850,7 +4856,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.175\",\"id_layout_version\":2}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.177\",\"id_layout_version\":2}");
         }
         return;
     }
@@ -5048,6 +5054,11 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     install_trace_hook("staffactivated_setGameBitMirror", (void *)hook_staffActivatedSet,
                        (void **)&g_orig_staffActivatedSet);
     install_trace_hook("Door_update", (void *)hook_doorUpdate, (void **)&g_orig_doorUpdate);
+    g_snowhornUnload = (void (*)(int, int))host->symbolAddress(mod, "mapUnload");
+    g_snowhornMapResident = (int (*)(int))host->symbolAddress(mod, "mapCheckCurBlocks");
+    g_snowhornLoadFiles = (void (*)(int))host->symbolAddress(mod, "mapLoadDataFiles");
+    g_snowhornLoadTabs = (void (*)(void))host->symbolAddress(mod, "loadModelAndAnimTabs");
+
     g_snowhornLines = (SfaGateCollisionLine **)host->symbolAddress(mod, "gIntersectLinePool");
     g_snowhornLineCount = (int16_t *)host->symbolAddress(mod, "gIntersectLineCount");
     g_snowhornLinesPending = (int (*)(void))host->symbolAddress(mod, "trackIntersectRebuildPending");
@@ -5139,14 +5150,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     dim_pad_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.175 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.177 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.175: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.177: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
@@ -5184,6 +5195,7 @@ FH_MOD_EXPORT void fh_mod_update(FhMod *mod) {
         restore_tth_cave_group(runtime_map());
     process_forcepoint_acts();
     process_region_routing();
+    process_snowhorn_shortcut();
     process_kp_diagnostic();
     process_group_refreshes();
     process_portal_cave_routing();
@@ -5286,6 +5298,10 @@ FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
     g_snowhornLineCount = 0;
     g_snowhornLinesPending = 0;
     g_orig_snowhornHitAnimatorUpdate = 0;
+    g_snowhornUnload = 0;
+    g_snowhornMapResident = 0;
+    g_snowhornLoadFiles = 0;
+    g_snowhornLoadTabs = 0;
     g_tthSnowhornLever = 0;
     g_tthLeverInteraction = 0;
     g_currentMap = 0;

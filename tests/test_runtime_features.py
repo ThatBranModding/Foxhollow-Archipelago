@@ -212,10 +212,10 @@ class FeatureLogicTests(unittest.TestCase):
                     self.assertEqual(
                         world.get_location(name).can_reach(state), quake and tricky == 2
                     )
-            if quake:
-                self.assertTrue(
-                    world.get_location("WC: BafomDad Near Arwing Dig Spot").can_reach(state)
-                )
+            self.assertEqual(
+                world.get_location("WC: BafomDad Near Arwing Dig Spot").can_reach(state),
+                quake and tricky >= 1,
+            )
 
     def test_walled_city_sun_stone_requires_freeze_blast(self):
         multiworld = build_world(113)

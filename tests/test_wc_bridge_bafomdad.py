@@ -5,6 +5,20 @@ from BaseClasses import CollectionState
 
 
 class WalledCityBridgeBafomdadTests(unittest.TestCase):
+    def test_near_arwing_dig_spot_needs_one_tricky_and_city_access(self):
+        multiworld = build_world(176)
+        world = multiworld.worlds[1]
+        state = multiworld.get_all_state()
+        while state.has("Tricky (Progressive)", 1):
+            state.remove(world.create_item("Tricky (Progressive)"))
+        location = world.get_location("WC: BafomDad Near Arwing Dig Spot")
+        self.assertFalse(location.can_reach(state))
+        state.collect(world.create_item("Tricky (Progressive)"), prevent_sweep=True)
+        self.assertTrue(location.can_reach(state))
+        self.assertFalse(world.get_location("WC: BafomDad Across Bridge Dig Spot").can_reach(state))
+        state.remove(world.create_item("Walled City Access"))
+        self.assertFalse(location.can_reach(state))
+
     def test_dig_spot_needs_city_quake_and_two_tricky_without_bomb_plant(self):
         for shuffled in (False, True):
             with self.subTest(plant_shuffle=shuffled):

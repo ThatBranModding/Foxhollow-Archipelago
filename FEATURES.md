@@ -182,3 +182,7 @@ Native 0.0.172 corrects the SnowHorn tunnel pressure-gate signal from 0.0.171. B
 
 
 Native 0.0.175 narrows the SnowHorn gate collision bypass to the two barrier lines. It preserves the separate ledge and wall-climb lines that share the same controller parameters. The broad collision override from 0.0.174 is replaced.
+
+Native 0.0.176 attempted a loading-plane workaround for the SnowHorn shortcut. It is superseded by 0.0.177 because the actual shortcut bypasses those planes. APWorld 0.3.7 requires at least one Progressive Tricky for WC: BafomDad Near Arwing Dig Spot, in addition to its existing area and local requirements. Item and location IDs are unchanged.
+
+Native 0.0.177 replaces the 0.0.176 loading-plane workaround with a resource handoff at the actual gap between the two opened SnowHorn tunnel gates. Going north preloads Thorntail Hollow; going south preloads SnowHorn Wastes. The normal water-route triggers remain native. The handoff also requests terrain and actor streaming refresh.
