@@ -162,3 +162,20 @@ Purchase logic uses the starting 10-scarab wallet without a bag upgrade, then th
 Randomized shop FireFly purchases keep their original interaction identity and native purchase sequence while showing the randomized reward icon without FireFly particles. This prevents the purchase from placing Fox below the shop floor.
 
 Area-access rewards use the parchment map sprite from the Thorntail shop. Fuel Cell rewards retain the Fuel Cell icon.
+
+
+# Resident reward icons
+
+Native 0.0.170 and APWorld 0.3.5 keep every mapped reward icon resident across map changes and inventory loads. Dungeon access rewards use the shop map sprite. FireFly uses the glowing FireFly sprite, while FireFly Lantern keeps its lantern sprite. MP Upgrade uses a bar assembled at runtime from the game's HUD textures; Magic Refill retains its magic sprite. The client negotiates the new MP icon with the native bridge and uses the previous sprite with older native builds. Missing HUD components also fall back safely.
+
+
+These changes retain ID layout 2 and do not alter item pools, location IDs, progression rules, or seed settings.
+
+
+# SnowHorn return route
+
+The two pressure gates guarding the TTH/SnowHorn water-current lever stay open during Archipelago play, allowing the Staff lever to be reached without Progressive Tricky. The lever still reverses the current normally. The Fire Blaster passage is unchanged. Logic includes the Staff route from TTH to SnowHorn Wastes and its water-spout area without relying on repeat Ice Mountain races. Native 0.0.171 and APWorld 0.3.6 keep the existing item and location IDs.
+
+WC: BafomDad Across Bridge Dig Spot requires Walled City Access, Ground Quake and two Progressive Tricky upgrades through its region route. It does not require Bomb Plant ownership; the check is a Tricky dig spot.
+
+Native 0.0.172 corrects the SnowHorn tunnel pressure-gate signal from 0.0.171. Both request and pose flags read as activated during AP play; the native model sequence raises the gates rather than leaving them down. Current reversal and the separate Fire Blaster gate remain native.

@@ -5,7 +5,7 @@ from .items import ALL_ITEMS_TABLE
 from .locations import LOCATION_TABLE
 
 ITEM_TEXTURES = {
-    "FireFly": 0xC06,
+    "FireFly": 0xBD9,
     "Staff": 0xC7A,
     "Fire Blaster": 0xC7A,
     "Staff Booster": 0xC07,
@@ -62,7 +62,7 @@ ITEM_TEXTURES = {
     "Tricky Ball": 0xC84,
     "BafomDad Holder": 0xC0C,
     "FireFly Lantern": 0xC06,
-    "MP Upgrade": 0xC0E,
+    "MP Upgrade": 0x7FFE,
     "HP Upgrade": 0xBD1,
     "Fuel Cell": 0xC19,
     "Health Refill": 0xBD1,
@@ -92,6 +92,8 @@ def appearance_command(ctx, reward):
     local = concerns_self(reward.player)
     item = ITEMS_BY_ID.get(reward.item) if local else None
     texture = ITEM_TEXTURES[item.name] if item is not None else -1
+    if item is not None and item.name == "MP Upgrade" and not getattr(ctx, "_mp_hud_icon", False):
+        texture = ITEM_TEXTURES["Magic Refill"]
     name = ctx.item_names.lookup_in_slot(reward.item, reward.player)
     recipient = ctx.player_names.get(reward.player, f"Player {reward.player}")
     bit = location.game_bit

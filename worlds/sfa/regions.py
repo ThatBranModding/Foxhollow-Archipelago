@@ -130,6 +130,12 @@ def connect_regions(world: SFAWorld) -> None:
         "SW - Water Spout to Entrance",
         True_(),
     )
+    thorntail_hollow.connect(
+        sw_entrance,
+        "Return to SnowHorn Wastes through Current Tunnel",
+        Has("Staff"),
+    )
+    sw_entrance.connect(sw_water_spout, "SW - Entrance to Water Spout", True_())
     thorntail_hollow.connect(sh_well, "Tunnel to Well", Has("Tricky (Progressive)"))
     sh_well.connect(
         sh_well_bottom,

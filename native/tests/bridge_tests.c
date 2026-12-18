@@ -691,6 +691,43 @@ static void test_tth_snowhorn_passage_preserves_return_access(void) {
     g_routingEnabled = saved_routing;
     save_data[0x20] = saved_character;
 }
+static void test_snowhorn_current_lever_without_tricky(void) {
+    int saved_map = current_map, saved_routing = g_routingEnabled;
+    unsigned char saved_character = save_data[0x20];
+    g_orig_mainGetBit = get_bit;
+    g_orig_mainSetBits = set_bit;
+    g_routingEnabled = 1;
+    save_data[0x20] = 1;
+    bits[0xC68] = bits[0xCDB] = bits[0xC6A] = bits[0xC6B] = 0;
+    bits[0xC65] = bits[0xC66] = bits[0xD2E] = 0;
+    for (int i = 0; i < 3; ++i) {
+        current_map = i == 0 ? 7 : i == 1 ? 0x0A : 0x43;
+        CHECK(hook_mainGetBit(0xC68) == 1 && hook_mainGetBit(0xCDB) == 1);
+        CHECK(hook_mainGetBit(0xC6A) == 1 && hook_mainGetBit(0xC6B) == 1);
+        CHECK(!bits[0xC68] && !bits[0xCDB]);
+        CHECK(!hook_mainGetBit(0xC65) && !hook_mainGetBit(0xC66));
+        CHECK(!hook_mainGetBit(0xD2E));
+        hook_mainSetBits(0xC65, 1);
+        hook_mainSetBits(0xC66, 1);
+        CHECK(hook_mainGetBit(0xC65) && hook_mainGetBit(0xC66));
+        hook_mainSetBits(0xC65, 0);
+        hook_mainSetBits(0xC66, 0);
+        CHECK(!hook_mainGetBit(0xC65) && !hook_mainGetBit(0xC66));
+    }
+    current_map = 0x43;
+    g_routingEnabled = 0;
+    CHECK(!hook_mainGetBit(0xC68) && !hook_mainGetBit(0xCDB));
+    g_routingEnabled = 1;
+    save_data[0x20] = 0;
+    CHECK(!hook_mainGetBit(0xC68) && !hook_mainGetBit(0xCDB));
+    save_data[0x20] = 1;
+    current_map = 0x1D;
+    CHECK(!hook_mainGetBit(0xC68) && !hook_mainGetBit(0xCDB));
+    bits[0xC68] = bits[0xCDB] = bits[0xC6A] = bits[0xC6B] = 0;
+    current_map = saved_map;
+    g_routingEnabled = saved_routing;
+    save_data[0x20] = saved_character;
+}
 static void test_dim_landing_gate_stays_open_after_boss_return(void) {
     int saved_map = current_map, saved_routing = g_routingEnabled;
     unsigned char saved_character = save_data[0x20];
@@ -3410,7 +3447,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.169"));
+    CHECK(strstr(response, "0.0.173"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -4239,6 +4276,7 @@ static void test_item_appearances(void) {
 #include "moon_seed_combat_tests.inc"
 
 #include "world_flight_tests.inc"
+
 int main(void) {
     FhModHost host = {0};
     FhMod *mod = (FhMod *)&host;
@@ -4348,6 +4386,7 @@ int main(void) {
     test_wc_button_presses_do_not_cross_arrivals();
     test_crf_entrance_is_open_without_awarding_race();
     test_tth_snowhorn_passage_preserves_return_access();
+    test_snowhorn_current_lever_without_tricky();
     test_dim_landing_gate_stays_open_after_boss_return();
     test_dim_landing_gate_recovers_without_map_reload();
     test_dim_flute_can_summon_again_on_return();
@@ -4366,6 +4405,7 @@ int main(void) {
     test_shop_update_without_tracked_appearance();
     test_item_appearances();
     test_global_item_icons();
+    test_magic_hud_pixels();
     test_dim_return_geometry_patch_is_bounded_and_scoped();
     test_bafomdad_pickups();
     test_staff_pedestals();

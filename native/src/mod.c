@@ -626,6 +626,9 @@ static uint32_t hook_mainGetBit(int bit) {
                 (SFA_AP_CHEST_PICKUP_COUNT + g_sharedFuelScope)) &
                1u;
     int map = runtime_map();
+    if (g_routingEnabled && ap_player_is_fox() && (map == 7 || map == 0x0A || map == 0x43) &&
+        (bit == 0xC68 || bit == 0xCDB || bit == 0xC6A || bit == 0xC6B))
+        return 1;
     if (g_planetFlightArrivalScope && bit == 0xC85)
         return g_planetFlightArrivalScope > 0;
     if (g_wcControllerScope && bit == 0xCAC)
@@ -4084,7 +4087,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.169\",\"id_layout_version\":2}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.173\",\"id_layout_version\":2}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4138,7 +4141,7 @@ static void handle_line(char *line) {
             "write\":%s,\"live_position\":%s,\"boss_events\":%s,\"routing\":%s,\"save_state\":%s,"
             "\"upgrade_events\":%s,\"chat_overlay\":true,\"shop_count\":26,\"inventory_policy\":%s,\"trial_events\":%"
             "s,\"staff_inventory\":%s,\"pickup_count\":%d,\"cave_assets_ready\":%s,\"spirit_"
-            "choice\":%s,\"item_appearance\":%s}",
+            "choice\":%s,\"item_appearance\":%s,\"mp_hud_icon\":true}",
             g_Obj_GetPlayerObject ? "true" : "false", g_playerGetCurMagic ? "true" : "false",
             g_playerGetMaxMagic ? "true" : "false", g_playerAddRemoveMagic ? "true" : "false",
             g_playerAddMaxMagic ? "true" : "false", g_playerGetCurHealth ? "true" : "false",
@@ -4781,7 +4784,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.169\",\"id_layout_version\":2}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.173\",\"id_layout_version\":2}");
         }
         return;
     }
@@ -5064,14 +5067,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     dim_pad_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.169 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.173 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.169: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.173: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);

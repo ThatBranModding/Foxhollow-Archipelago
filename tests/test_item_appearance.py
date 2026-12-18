@@ -22,15 +22,16 @@ class ItemAppearanceTests(unittest.IsolatedAsyncioTestCase):
             item_names=SimpleNamespace(lookup_in_slot=Mock(return_value="Sun Stone")),
             player_names={1: "Local Fox", 2: "Other Fox"},
             _native_policy_ready=True,
+            _mp_hud_icon=True,
             send_msgs=AsyncMock(),
         )
 
-    def test_all_regional_reward_and_inventory_icons_have_resident_sources(self):
+    def test_all_reward_and_inventory_icons_have_resident_sources(self):
         source = (Path(__file__).resolve().parents[1] / "native/src/global_item_icons.inc").read_text()
         entries = source.split("g_globalIcons[] = {", 1)[1].split("};", 1)[0]
         resident = {int(value, 16) for value in re.findall(r"\{(0x[0-9A-F]+), 0\}", entries)}
-        expected = {asset for asset in appearance.ITEM_TEXTURES.values() if asset < 0xBB8}
-        self.assertEqual(resident, expected | {0x181, 0x182})
+        expected = set(appearance.ITEM_TEXTURES.values())
+        self.assertEqual(resident, expected | {0x181, 0x182, 0xBC6, 0xBD3, 0xBD5, 0xBD7})
 
     def test_every_local_item_has_a_native_icon(self):
         self.assertEqual(
@@ -38,6 +39,10 @@ class ItemAppearanceTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertTrue(all(texture > 0 for texture in appearance.ITEM_TEXTURES.values()))
         self.assertEqual(appearance.ITEM_TEXTURES["Sun Stone"], 0x3A8)
+        self.assertEqual(appearance.ITEM_TEXTURES["MP Upgrade"], 0x7FFE)
+        self.assertEqual(appearance.ITEM_TEXTURES["FireFly"], 0xBD9)
+        self.assertNotEqual(appearance.ITEM_TEXTURES["FireFly"], appearance.ITEM_TEXTURES["FireFly Lantern"])
+        self.assertNotEqual(appearance.ITEM_TEXTURES["MP Upgrade"], appearance.ITEM_TEXTURES["Magic Refill"])
         self.assertEqual(appearance.ITEM_TEXTURES["Tricky (Progressive)"], 0xBDB)
         self.assertEqual(
             len(
@@ -56,6 +61,16 @@ class ItemAppearanceTests(unittest.IsolatedAsyncioTestCase):
                      "Walled City Access", "Dragon Rock Access", "Fuel Cell"):
             command = appearance.appearance_command(ctx, NetworkItem(ALL_ITEMS_TABLE[name].id, location, 1))
             self.assertEqual(int(command.split()[5]), 0xC19 if name == "Fuel Cell" else 0xC72, name)
+
+    def test_magic_hud_icon_is_negotiated_with_the_native_bridge(self):
+        ctx = self.context()
+        location = LOCATION_TABLE["TTH: Queen Cave Fuel Cell"].id
+        reward = NetworkItem(ALL_ITEMS_TABLE["MP Upgrade"].id, location, 1)
+        for supported, texture in ((False, 0xC0E), (True, 0x7FFE)):
+            ctx._mp_hud_icon = supported
+            self.assertEqual(int(appearance.appearance_command(ctx, reward).split()[5]), texture)
+        del ctx._mp_hud_icon
+        self.assertEqual(int(appearance.appearance_command(ctx, reward).split()[5]), 0xC0E)
 
     def test_recipient_controls_foreign_icons_even_for_other_sfa_players(self):
         ctx = self.context()

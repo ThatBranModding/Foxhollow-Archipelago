@@ -225,6 +225,7 @@ class SFAContext(SuperContext):
         self.awaiting_bridge = False
         self.foxhollow_status: str = FOXHOLLOW_INITIAL_STATUS
         self.foxhollow_version: str | None = None
+        self._mp_hud_icon = False
         self.foxhollow_state: dict = {}
         self.foxhollow_sync_task: asyncio.Task[None] | None = None
         self.awaiting_rom: bool = False
@@ -1521,6 +1522,7 @@ async def foxhollow_sync_task(ctx: SFAContext) -> None:
             if not cap_raw:
                 raise ConnectionError("Bridge disconnected during capabilities read")
             cap = json.loads(cap_raw)
+            ctx._mp_hud_icon = cap.get("mp_hud_icon") is True
             required = (
                 "chat_overlay",
                 "item_appearance",

@@ -332,7 +332,7 @@ static ApTexture *appearance_texture(int asset) {
     entry->frame = g_appearanceFrame;
     entry->texture = global_icon_acquire(asset);
     if (!entry->texture)
-        entry->texture = g_appearanceTextureLoad(asset);
+        entry->texture = g_appearanceTextureLoad(asset == 0x7FFE ? 0xC0E : asset);
     return entry->texture;
 }
 static int appearance_draw(GameObject *obj, ApAppearance *entry) {

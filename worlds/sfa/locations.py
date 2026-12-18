@@ -1105,7 +1105,7 @@ LOCATION_DIG_AND_BAFOMDAD: dict[str, SFALocationData] = {
         12301,
         GameBit(0x08F5),
         SFARegion.WC_ACROSS_BRIDGE,
-        CanExplodeBombPlant() & Has("Ground Quake"),
+        Has("Ground Quake"),
     ),
     "WC: BafomDad Behind Sun Temple Cave": SFALocationData(
         12302,

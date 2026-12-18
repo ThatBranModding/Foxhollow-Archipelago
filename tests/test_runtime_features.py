@@ -420,6 +420,8 @@ class FeatureLogicTests(unittest.TestCase):
         self.assertTrue(handin.can_reach(state))
         self.assertFalse(state.has("Tricky (Progressive)", 1))
         state.remove(world.create_item("Rock Candy"))
+        self.assertTrue(handin.can_reach(state))
+        state.remove(world.create_item("Staff"))
         self.assertFalse(handin.can_reach(state))
         state.collect(world.create_item("Rock Candy"), prevent_sweep=True)
         self.assertTrue(handin.can_reach(state))
@@ -436,6 +438,7 @@ class FeatureLogicTests(unittest.TestCase):
         multiworld = build_world(115)
         world = multiworld.worlds[1]
         state = CollectionState(multiworld)
+        state.remove(world.create_item("Staff"))
         state.collect(world.create_item("Dinosaur Planet Access"), prevent_sweep=True)
         entrance = world.get_region("SnowHorn Wastes - Entrance")
         handin = world.get_location("SHW: Give SnowHorn Golden Alpine Root")
