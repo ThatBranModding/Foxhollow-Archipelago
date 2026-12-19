@@ -1129,7 +1129,7 @@ LOCATION_DIG_AND_BAFOMDAD: dict[str, SFALocationData] = {
         13301,
         GameBit(0x086D),
         SFARegion.DR,
-        HasAll("Fire Blaster", "Freeze Blast", "Staff Booster") & Has("Tricky (Progressive)", 2),
+        HasAll("Fire Blaster", "Freeze Blast", "Staff Booster") & Has("Tricky (Progressive)"),
     ),
 }
 

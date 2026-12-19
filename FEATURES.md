@@ -186,3 +186,5 @@ Native 0.0.175 narrows the SnowHorn gate collision bypass to the two barrier lin
 Native 0.0.176 attempted a loading-plane workaround for the SnowHorn shortcut. It is superseded by 0.0.177 because the actual shortcut bypasses those planes. APWorld 0.3.7 requires at least one Progressive Tricky for WC: BafomDad Near Arwing Dig Spot, in addition to its existing area and local requirements. Item and location IDs are unchanged.
 
 Native 0.0.177 replaces the 0.0.176 loading-plane workaround with a resource handoff at the actual gap between the two opened SnowHorn tunnel gates. Going north preloads Thorntail Hollow; going south preloads SnowHorn Wastes. The normal water-route triggers remain native. The handoff also requests terrain and actor streaming refresh.
+
+APWorld 0.3.8 and the bundled client in native 0.0.178 require one Progressive Tricky for DR: BafomDad Near CloudRunner Cage. Dragon Rock Access, Fire Blaster, Freeze Blast and Staff Booster remain required. Item and location IDs are unchanged.
