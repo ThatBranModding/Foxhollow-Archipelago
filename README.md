@@ -19,7 +19,7 @@ The APWorld registers the game for generation and [Universal Tracker](https://gi
 ## Help Section
 
 
-Support for the Foxhollow archipelago mod can be found directly in the [Foxhollow discord](https://discord.gg/d8tTREg56j) 
+Support for the Foxhollow archipelago mod can be found directly in the [Foxhollow discord](https://discord.gg/d8tTREg56j) in the Archipelago channel.
 
 An archipelago launcher specific setup guide can be found [here](https://archipelago.gg/tutorial/)
 
@@ -29,6 +29,26 @@ Some mods that are confirmed compatable with the archipelago mod:
 [Cutscene skip](https://github.com/saulob/Foxhollow-Cutscene-Skip)
 [Play As Krystal](https://github.com/ThatBranModding/Foxhollow-Play-As-Krystal/releases)
 Star Fox Adventures HD Texture Pack  
+
+## Notes/ Changes from the base game
+
+The connecting map between Snowhorn Wastes and Thorntail Hollow has the grates always raised to prevent softlocks, alongside the snowhorn wastes Bribeclaw being pre-bribed to let you pass.
+
+The interior of Darkice Mines has a teleporter nearby to belina te's cage that teleports you back to the start of Darkice Mines to prevent softlocks.
+
+Darkice Mines is never closed off after beating boss Galdon and you can replay through the entire dungeon to collect any missed checks.
+
+Krazoa Spirit 5 can be released early by talking to the warpstone, and choosing to release Krazoa Spirit 5, which will put you ontop of Krazoa palace. Once you release Krazoa spirit 5, you can do the Krazoa Spirit 6 shrine check, and then leave via the Arwing.
+
+Krazoa Spirits can be released in any order by talking to the Warpstone, and choosing the Spirit you want to release from the ones you have owned.
+
+Once you have completed your game's required spellstone and krazoa spirit checks (held or released/placed) and own krazoa spirit 6, flying to Dinosaur Planet will give you the option to fly straight to Krazoa Palace to release the final spirit and begin the Andross boss fight.
+
+When flying to Walled city, you have the option to fly to Walled City first visit, or Walled City second visit as there is some checks that are specific to each versions map.
+
+Force point temples will always let you back in after you place the first spellstone of each.
+
+
 
 ## License
 Licensed under MIT License see [License](LICENSE). 
