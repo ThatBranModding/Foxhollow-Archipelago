@@ -23,6 +23,13 @@ Support for the Foxhollow archipelago mod can be found directly in the [Foxhollo
 
 An archipelago launcher specific setup guide can be found [here](https://archipelago.gg/tutorial/)
 
+## Compatable mods
+
+Some mods that are confirmed compatable with the archipelago mod:
+[Cutscene skip](https://github.com/saulob/Foxhollow-Cutscene-Skip)
+[Play As Krystal](https://github.com/ThatBranModding/Foxhollow-Play-As-Krystal/releases)
+Star Fox Adventures HD Texture Pack  
+
 ## License
 Licensed under MIT License see [License](LICENSE). 
 
