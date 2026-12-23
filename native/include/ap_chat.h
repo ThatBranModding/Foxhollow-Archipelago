@@ -7,6 +7,7 @@ extern "C" {
 #endif
 void ap_chat_start_client(const char *directory);
 void ap_chat_update(void);
+void ap_chat_main_menu(int active);
 void ap_chat_draw(const FhUi *ui);
 void ap_chat_shutdown(void);
 void ap_chat_set_connected(int connected);

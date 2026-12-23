@@ -392,7 +392,7 @@ static void test_fire_door_exterior_restores_from_either_group_state(void) {
                 CHECK(fire_exterior_groups == ((1u << 9) | 0x400006));
                 position_x = 90;
                 hook_interpretTrigger(object, 0, (signed char)-leg, 77);
-                CHECK(fire_exterior_groups == ((1u << 9) | 8));
+                CHECK(fire_exterior_groups == ((1u << 9) | 12));
                 CHECK(!memcmp(record, original, sizeof(record)));
             }
         }
@@ -424,7 +424,7 @@ static void test_fire_door_exterior_restores_from_either_group_state(void) {
         position_x = 90;
         for (int pass = 0; pass < 3; ++pass) {
             hook_interpretTrigger(object, 0, 1, 77);
-            CHECK(fire_exterior_groups == ((1u << 9) | 8));
+            CHECK(fire_exterior_groups == ((1u << 9) | 12));
         }
     }
     g_SaveGame_mapGetObjGroups = savedGetGroups;
@@ -484,7 +484,7 @@ static void test_fire_exterior_repairs_without_doorway_callback(void) {
     }
     fire_exterior_groups = 0xC;
     check_fire_door_exterior_groups(90, 20, 40);
-    CHECK(fire_exterior_groups == 8);
+    CHECK(fire_exterior_groups == 12);
     fire_exterior_groups = 0xC;
     check_fire_door_exterior_groups(110, 201, 40);
     CHECK(fire_exterior_groups == 0xC);

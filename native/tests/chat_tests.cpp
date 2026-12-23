@@ -197,5 +197,30 @@ int main() {
     ap_chat_update();
     check(searches == 2 && !shared);
     ap_chat_shutdown();
+    mpPresent = false;
+    unsigned roomMessages = roomSends;
+    ap_chat_main_menu(0);
+    check(lines.empty());
+    ap_chat_main_menu(1);
+    check(lines.size() == 1 && lines.back() == "Press T to open chat" && !chatOpen);
+    for (unsigned i = 0; i < 120; ++i)
+        ap_chat_main_menu(1);
+    check(lines.size() == 1 && !ap_chat_poll(text, sizeof(text)) && roomSends == roomMessages);
+    frame();
+    check(uiWindow("recent") && uiMock.texts["recent"].back() == "Press T to open chat");
+    size_t beforeAttach = sharedLines.size();
+    mpPresent = true;
+    ap_chat_set_connected(1);
+    ap_chat_update();
+    check(shared && sharedLines.size() == beforeAttach + 2);
+    check(sharedLines.back() == "[AP] Press T to open chat");
+    ap_chat_main_menu(1);
+    ap_chat_update();
+    check(sharedLines.size() == beforeAttach + 2 && lines.size() == 1);
+    ap_chat_main_menu(0);
+    ap_chat_main_menu(1);
+    check(lines.size() == 2 && sharedLines.size() == beforeAttach + 3);
+    check(!ap_chat_poll(text, sizeof(text)) && roomSends == roomMessages);
+    ap_chat_shutdown();
     std::cout << "Standalone chat, shared chat, commands, room routing and fallback passed.\n";
 }

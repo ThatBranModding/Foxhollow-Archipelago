@@ -3447,7 +3447,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.178"));
+    CHECK(strstr(response, "0.0.181"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -4275,6 +4275,7 @@ static void test_item_appearances(void) {
 #include "dim_return_tests.inc"
 #include "forcepoint_act_tests.inc"
 #include "forcepoint_gate_tests.inc"
+#include "forcepoint_audio_tests.inc"
 #include "moon_seed_combat_tests.inc"
 
 #include "world_flight_tests.inc"
@@ -4351,6 +4352,7 @@ int main(void) {
     test_fire_center_requires_local_second_visit_presentation();
     test_fire_return_prompt_matches_a_button();
     test_fire_door_exterior_restores_from_either_group_state();
+    test_vfp_return_fanfare_uses_native_entry_stream_only_on_failure();
     test_fire_exterior_repairs_without_doorway_callback();
     test_forcepoint_acts();
     test_forcepoint_save_load_without_entry_hook();

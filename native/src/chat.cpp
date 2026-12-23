@@ -13,9 +13,9 @@
 #include <string>
 #include <vector>
 #ifndef _WIN32
+#include <dlfcn.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#include <dlfcn.h>
 #endif
 
 namespace {
@@ -31,14 +31,16 @@ void *keyboardSymbol(const char *name) {
 #ifdef _WIN32
     HMODULE library = GetModuleHandleW(L"SDL3.dll");
     void *symbol = library ? reinterpret_cast<void *>(GetProcAddress(library, name)) : nullptr;
-    return symbol ? symbol : reinterpret_cast<void *>(GetProcAddress(GetModuleHandleW(nullptr), name));
+    return symbol ? symbol
+                  : reinterpret_cast<void *>(GetProcAddress(GetModuleHandleW(nullptr), name));
 #else
     return dlsym(RTLD_DEFAULT, name);
 #endif
 }
 bool escapePressed() {
     if (!keyboardSearched) {
-        keyboardState = reinterpret_cast<const bool *(*)(int *)>(keyboardSymbol("SDL_GetKeyboardState"));
+        keyboardState =
+            reinterpret_cast<const bool *(*)(int *)>(keyboardSymbol("SDL_GetKeyboardState"));
         keyboardFocus = reinterpret_cast<void *(*)()>(keyboardSymbol("SDL_GetKeyboardFocus"));
         keyboardSearched = true;
     }
@@ -54,6 +56,7 @@ std::deque<ChatClock::time_point> lineTimes;
 std::deque<std::string> lines, outgoing;
 unsigned attempts;
 bool connected;
+bool mainMenuActive, mainMenuHintShown, mainMenuHintShared;
 #ifdef _WIN32
 HANDLE companion;
 #endif
@@ -270,6 +273,7 @@ extern "C" void ap_chat_set_connected(int value) {
         if (shared) {
             shared->detach(owner);
             shared = nullptr;
+            mainMenuHintShared = false;
         }
     }
 }
@@ -284,6 +288,18 @@ extern "C" void ap_chat_push_line(const char *text) {
     if (text)
         push(text);
 }
+extern "C" void ap_chat_main_menu(int active) {
+    mainMenuActive = active != 0;
+    if (!mainMenuActive) {
+        mainMenuHintShown = mainMenuHintShared = false;
+        return;
+    }
+    if (!mainMenuHintShown) {
+        push("Press T to open chat");
+        mainMenuHintShown = true;
+        mainMenuHintShared = shared != nullptr;
+    }
+}
 extern "C" int ap_chat_poll(char *text, uint32_t capacity) {
     if (!text || outgoing.empty() || capacity <= outgoing.front().size())
         return 0;
@@ -293,8 +309,10 @@ extern "C" int ap_chat_poll(char *text, uint32_t capacity) {
 }
 extern "C" void ap_chat_update() {
     if (attempts++ % 60 == 0) {
-        if (shared && !shared->attach(owner))
+        if (shared && !shared->attach(owner)) {
             shared = nullptr;
+            mainMenuHintShared = false;
+        }
         if (connected && !shared) {
             if (!sharedSearched) {
                 sharedProvider = findShared();
@@ -306,6 +324,8 @@ extern "C" void ap_chat_update() {
                 shared->append(
                     owner,
                     "[AP] Archipelago chat attached. /help: client commands | /mp: room chat");
+                if (mainMenuActive && mainMenuHintShown && !mainMenuHintShared)
+                    mainMenuHintShared = shared->append(owner, "[AP] Press T to open chat") != 0;
             }
         }
     }
@@ -341,6 +361,7 @@ extern "C" void ap_chat_shutdown() {
         shared->detach(owner);
     shared = sharedProvider = nullptr;
     sharedSearched = false;
+    mainMenuActive = mainMenuHintShown = mainMenuHintShared = false;
     escapeWasDown = keyboardSearched = false;
     keyboardState = nullptr;
     keyboardFocus = nullptr;

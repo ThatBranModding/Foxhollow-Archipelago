@@ -188,3 +188,9 @@ Native 0.0.176 attempted a loading-plane workaround for the SnowHorn shortcut. I
 Native 0.0.177 replaces the 0.0.176 loading-plane workaround with a resource handoff at the actual gap between the two opened SnowHorn tunnel gates. Going north preloads Thorntail Hollow; going south preloads SnowHorn Wastes. The normal water-route triggers remain native. The handoff also requests terrain and actor streaming refresh.
 
 APWorld 0.3.8 and the bundled client in native 0.0.178 require one Progressive Tricky for DR: BafomDad Near CloudRunner Cage. Dragon Rock Access, Fire Blaster, Freeze Blast and Staff Booster remain required. Item and location IDs are unchanged.
+
+Native 0.0.179 keeps VFP entrance-door object group 2 enabled on the interior side while retaining interior group 3. Exterior groups 1 and 22 still follow the doorway side. The return-door sequence retains its door actors instead of targeting an unloaded doorway.
+
+Native 0.0.180 adds a local-only "Press T to open chat" message on each main-menu entry. It appears in the existing chat notification display, is retained when the internal shared chat attaches later, and never enters either outgoing chat queue. It includes the VFP return-door fix from 0.0.179.
+
+Native 0.0.181 restores the VFP return-door fanfare when the native exit stream1481 is unavailable, using the working VFP entry stream1409. The fallback runs only inside an accepted return-door update after a Fire SpellStone placement; successful native playback and other audio requests remain untouched. Cutscene Skip continues to suppress the fanfare; no cue is queued after a skipped sequence.

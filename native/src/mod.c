@@ -321,6 +321,17 @@ static void (*g_snowhornLoadFiles)(int);
 static void (*g_snowhornLoadTabs)(void);
 static void (*g_snowhornUnload)(int, int);
 static void (*g_orig_doorLockUpdate)(GameObject *);
+enum { SFA_VFP_RETURN_AUDIO_STREAM = 1481, SFA_VFP_DOOR_AUDIO_STREAM = 1409 };
+static int g_vfpDoorAudioScope;
+static int (*g_orig_audioStreamPlay)(int, void (*)(void));
+static int hook_audioStreamPlay(int id, void (*callback)(void)) {
+    int result = g_orig_audioStreamPlay(id, callback);
+    if (!result && id == SFA_VFP_RETURN_AUDIO_STREAM && g_vfpDoorAudioScope && g_routingEnabled &&
+        ap_player_is_fox() && runtime_map() == 4)
+        return g_orig_audioStreamPlay(SFA_VFP_DOOR_AUDIO_STREAM, callback);
+    return result;
+}
+
 static void prepare_fire_return_lock(GameObject *obj, void *placement) {
     if (!placement)
         return;
@@ -381,10 +392,16 @@ static void hook_doorLockUpdate(GameObject *obj) {
     if (placement)
         memcpy(&ident, (unsigned char *)placement + 0x14, sizeof(ident));
     int previousScope = g_vfpCenterPresentationScope;
+    int previousAudioScope = g_vfpDoorAudioScope;
+    if ((ident == 0x4B2B2 || ident == 0x4C0A1) && g_routingEnabled && ap_player_is_fox() &&
+        runtime_map() == 4 && g_orig_mainGetBit &&
+        (g_orig_mainGetBit(0x4E9) || g_orig_mainGetBit(0x63C)))
+        ++g_vfpDoorAudioScope;
     if (ident == 0x417CD && vfp_center_presentation_allowed(obj))
         g_vfpCenterPresentationScope = 1;
     g_orig_doorLockUpdate(obj);
     g_vfpCenterPresentationScope = previousScope;
+    g_vfpDoorAudioScope = previousAudioScope;
 }
 static GameObject *g_tthSnowhornLever;
 static int g_tthLeverInteraction;
@@ -3438,7 +3455,7 @@ static void restore_fire_door_groups(int outside) {
     if (!g_SaveGame_gplaySetObjGroupStatus)
         return;
     const uint32_t mask = (1u << 1) | (1u << 2) | (1u << 3) | (1u << 22);
-    const uint32_t desired = outside ? (1u << 1) | (1u << 2) | (1u << 22) : 1u << 3;
+    const uint32_t desired = outside ? (1u << 1) | (1u << 2) | (1u << 22) : (1u << 2) | (1u << 3);
     uint32_t current = g_SaveGame_mapGetObjGroups ? g_SaveGame_mapGetObjGroups(4) : 0;
     uint32_t saved = current;
     if (g_SaveGame_getMapObjGroupBit && g_orig_mainGetBit) {
@@ -3451,7 +3468,8 @@ static void restore_fire_door_groups(int outside) {
     const int groups[] = {1, 2, 3, 22};
     for (int index = 0; index < 4; ++index)
         g_SaveGame_gplaySetObjGroupStatus(4, groups[index],
-                                            outside ? groups[index] != 3 : groups[index] == 3);
+                                          groups[index] == 2 ||
+                                              (outside ? groups[index] != 3 : groups[index] == 3));
     if (g_SaveGame_mapUpdateObjGroups)
         g_SaveGame_mapUpdateObjGroups(4);
     request_map_streaming_refresh();
@@ -4159,7 +4177,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.178\",\"id_layout_version\":2}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.181\",\"id_layout_version\":2}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4856,7 +4874,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.178\",\"id_layout_version\":2}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.181\",\"id_layout_version\":2}");
         }
         return;
     }
@@ -5070,6 +5088,8 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     install_trace_hook("DoorLock_init", (void *)hook_doorLockInit, (void **)&g_orig_doorLockInit);
     install_trace_hook("DoorLock_update", (void *)hook_doorLockUpdate,
                        (void **)&g_orig_doorLockUpdate);
+    install_trace_hook("AudioStream_Play", (void *)hook_audioStreamPlay,
+                       (void **)&g_orig_audioStreamPlay);
     install_trace_hook("playerHasKrazoaSpirit", (void *)hook_playerHasKrazoaSpirit,
                        (void **)&g_orig_playerHasKrazoaSpirit);
     install_trace_hook("arwarwing_SeqFn", (void *)hook_arwarwingSeq, (void **)&g_orig_arwarwingSeq);
@@ -5150,14 +5170,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     dim_pad_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.178 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.181 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.178: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.181: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
@@ -5173,6 +5193,7 @@ FH_MOD_EXPORT void fh_mod_update(FhMod *mod) {
     appearance_tick();
     ap_chat_update();
     ipc_update();
+    ap_chat_main_menu(g_getCurUiDll && g_getCurUiDll() == 4);
     process_spirit_choice();
     process_world_flight_dialog();
     process_cave_assets();
@@ -5231,6 +5252,8 @@ FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
             g_host->hookRemove(g_mod, g_hook_targets[i]);
     }
     g_hook_count = 0;
+    g_orig_audioStreamPlay = 0;
+    g_vfpDoorAudioScope = 0;
     g_redeyeDefeated = g_drakorDefeated = g_androssDefeated = g_bossScope = 0;
     g_progressEvents = 0;
     g_forcepointExitTemple = g_forcepointExitDestination = -1;
