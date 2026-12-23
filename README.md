@@ -1,27 +1,34 @@
 # Foxhollow Archipelago
 
-Play Star Fox Adventures in an Archipelago multiworld through Foxhollow. Connect from the mod's in-game overlay.
+Play Star Fox Adventures in an Archipelago multiworld either as a solo randomiser, or with friends playing other archipelago supported games through Foxhollow. Connect from the mod's in-game chat overlay by pressing T.
 
 The APWorld registers the game for generation and Universal Tracker support. It does not add a standalone SFA client to Archipelago Launcher as all client communication is handled within the foxhollow mod itself.
 
 ## Install
 
-1.Download, and install the latest stable [Foxhollow release](https://github.com/JackPriceBurns/foxhollow/releases/latest).
+1. Download, and install the latest stable [Foxhollow release](https://foxhollow.dev)
 
-2. Download and extract the latest release zip. Extract the `sfa-archipelago` folder and put it into foxhollow mod directory.
+2. Download, and install the latest version of the [archipelago launcher](https://github.com/ArchipelagoMW/Archipelago/releases)
+
+3. Download the latest version of the archipelago mod from the Foxhollow launcher
    
-3. Put `Archipelago/sfa.apworld` in Archipelago's `custom_worlds` directory and restart Archipelago Launcher or Universal Tracker.
+4. Put `Archipelago/sfa.apworld` in Archipelago's `custom_worlds` directory and restart Archipelago Launcher or Universal Tracker.
    
-4. Generate and host a seed using the SFA world, then connect from the in-game Archipelago overlay.
+5. Generate and host a seed using the SFA world, then connect from the in-game Archipelago overlay.
+
+## Help Section
 
 
+Support for the Foxhollow archipelago mod can be found directly in the [Foxhollow discord](https://discord.gg/d8tTREg56j) 
+
+An archipelago launcher specific setup guide can be found [here](https://archipelago.gg/tutorial/)
 
 ## License
 Licensed under MIT License see [License](LICENSE). 
 
 
 ## Credits
-This project is based on [MichelFenouil's SFA Archipelago world](https://github.com/MichelFenouil/SFA-Archipelago), using the majority of the base implementation from the dolphin emulator version by Michel, up to and including placing spellstone 2. Ported to foxhollow, edited earlier parts of the game and completed by myself. 
+This project is based on [MichelFenouil's SFA Archipelago world](https://github.com/MichelFenouil/SFA-Archipelago), using the majority of the base implementation from the dolphin emulator version by Michel, up to and including placing spellstone 2. Ported to foxhollow, some earlier parts of the game were edited and updated and the remainder of the game was completed by myself. 
 
 ## AI Disclosure
 AI tools were used during the development of this project to assist with code generation, debugging, reverse engineering, and development iteration. All functionality was tested and reviewed by myself before release.
