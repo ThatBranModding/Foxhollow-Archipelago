@@ -2,7 +2,7 @@
 
 Play Star Fox Adventures in an Archipelago multiworld either as a solo randomiser, or with friends playing other archipelago supported games through Foxhollow. Connect from the mod's in-game chat overlay by pressing T.
 
-The APWorld registers the game for generation and Universal Tracker support. It does not add a standalone SFA client to Archipelago Launcher as all client communication is handled within the foxhollow mod itself.
+The APWorld registers the game for generation and [Universal Tracker](https://github.com/FarisTheAncient/Archipelago/releases/) support. It does not add a standalone SFA client to Archipelago Launcher as all client communication is handled within the foxhollow mod itself.
 
 ## Install
 
