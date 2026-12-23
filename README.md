@@ -48,6 +48,8 @@ When flying to Walled city, you have the option to fly to Walled City first visi
 
 Force point temples will always let you back in after you place the first spellstone of each.
 
+The portal device cave is immediately accessible from first reaching Thorntail Hollow
+
 
 
 ## License
