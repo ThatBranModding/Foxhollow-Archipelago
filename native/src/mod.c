@@ -3545,6 +3545,52 @@ static void check_fire_door_exterior_groups(float x, float y, float z) {
             restore_fire_door_groups(0);
     }
 }
+static int g_vfpReturnRoomStage, g_vfpReturnRoomFrames;
+static void (*g_vfpRefreshObjects)(int);
+static void restore_vfp_return_room(void) {
+    if (g_vfpReturnRoomStage != 2 || !g_SaveGame_gplaySetObjGroupStatus)
+        return;
+    g_SaveGame_gplaySetObjGroupStatus(4, 3, 1);
+    if (g_SaveGame_mapUpdateObjGroups)
+        g_SaveGame_mapUpdateObjGroups(4);
+    request_map_streaming_refresh();
+    g_vfpReturnRoomStage = 3;
+}
+static void process_vfp_return_room(void) {
+    if (g_vfpReturnRoomStage == 2) {
+        restore_vfp_return_room();
+        if (runtime_map() == 4 && nav_is_safe() && !navigation_busy() &&
+            (!g_assetInFlight || !*g_assetInFlight) && g_vfpRefreshObjects)
+            g_vfpRefreshObjects(1);
+    }
+    if (runtime_map() != 4 || !g_routingEnabled || !ap_player_is_fox() ||
+        !g_orig_mainGetBit || !g_orig_mainGetBit(0x63C)) {
+        g_vfpReturnRoomStage = g_vfpReturnRoomFrames = 0;
+        return;
+    }
+    if (g_vfpReturnRoomStage == 3)
+        return;
+    float x, y, z;
+    if (!nav_is_safe() || navigation_busy() || (g_assetInFlight && *g_assetInFlight) ||
+        !g_vfpRefreshObjects || !g_SaveGame_gplaySetObjGroupStatus ||
+        !g_SaveGame_mapUpdateObjGroups || !g_getMapAct || g_getMapAct(4) != 2 ||
+        !g_fireDoorAnchorValid || !(g_orig_mainGetBit(0x500) & (1u << 3)) ||
+        !read_player_position(&x, &y, &z) || !isfinite(x) || !isfinite(y) || !isfinite(z) ||
+        x < g_fireDoorAnchorX - 1200.0f || x > g_fireDoorAnchorX - 180.0f ||
+        fabsf(y - g_fireDoorAnchorY) > 12.0f || fabsf(z - g_fireDoorAnchorZ) > 512.0f) {
+        g_vfpReturnRoomFrames = 0;
+        return;
+    }
+    g_vfpReturnRoomStage = 1;
+    if (++g_vfpReturnRoomFrames < 24)
+        return;
+    g_vfpReturnRoomStage = 2;
+    g_SaveGame_gplaySetObjGroupStatus(4, 3, -2);
+    g_SaveGame_mapUpdateObjGroups(4);
+    g_vfpRefreshObjects(1);
+    request_map_streaming_refresh();
+    logi("VFP: rebuilding the return room after the second SpellStone placement.");
+}
 static void process_region_routing(void) {
     float x, y, z;
     int map, act;
@@ -4177,7 +4223,7 @@ static void handle_line(char *line) {
         return;
     }
     if (strcmp(line, "ping") == 0) {
-        send_line("{\"type\":\"hello\",\"version\":\"0.0.181\",\"id_layout_version\":2}");
+        send_line("{\"type\":\"hello\",\"version\":\"0.0.182\",\"id_layout_version\":2}");
         return;
     }
     if (strcmp(line, "state") == 0) {
@@ -4874,7 +4920,7 @@ static void ipc_update(void) {
             }
 #endif
             logi("SFA Client connected to native bridge.");
-            send_line("{\"type\":\"ready\",\"version\":\"0.0.181\",\"id_layout_version\":2}");
+            send_line("{\"type\":\"ready\",\"version\":\"0.0.182\",\"id_layout_version\":2}");
         }
         return;
     }
@@ -5073,6 +5119,7 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
                        (void **)&g_orig_staffActivatedSet);
     install_trace_hook("Door_update", (void *)hook_doorUpdate, (void **)&g_orig_doorUpdate);
     g_snowhornUnload = (void (*)(int, int))host->symbolAddress(mod, "mapUnload");
+    g_vfpRefreshObjects = (void (*)(int))host->symbolAddress(mod, "mapLoadUnloadObjects");
     g_snowhornMapResident = (int (*)(int))host->symbolAddress(mod, "mapCheckCurBlocks");
     g_snowhornLoadFiles = (void (*)(int))host->symbolAddress(mod, "mapLoadDataFiles");
     g_snowhornLoadTabs = (void (*)(void))host->symbolAddress(mod, "loadModelAndAnimTabs");
@@ -5170,14 +5217,14 @@ FH_MOD_EXPORT int fh_mod_initialize(FhMod *mod, const FhModHost *host) {
     dim_pad_install(mod, host);
     if (ipc_start()) {
         char message[128];
-        snprintf(message, sizeof(message), "SFA Archipelago 0.0.181 listening on 127.0.0.1:%d.",
+        snprintf(message, sizeof(message), "SFA Archipelago 0.0.182 listening on 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         ap_chat_start_client(host->modDir ? host->modDir(mod) : 0);
     } else {
         char message[128];
         snprintf(message, sizeof(message),
-                 "SFA Archipelago 0.0.181: native bridge could not bind 127.0.0.1:%d.",
+                 "SFA Archipelago 0.0.182: native bridge could not bind 127.0.0.1:%d.",
                  SFA_AP_LISTEN_PORT);
         logi(message);
         fh_mod_shutdown(mod);
@@ -5216,6 +5263,7 @@ FH_MOD_EXPORT void fh_mod_update(FhMod *mod) {
         restore_tth_cave_group(runtime_map());
     process_forcepoint_acts();
     process_region_routing();
+    process_vfp_return_room();
     process_snowhorn_shortcut();
     process_kp_diagnostic();
     process_group_refreshes();
@@ -5234,6 +5282,9 @@ FH_MOD_EXPORT void fh_mod_draw(FhMod *mod, const FhUi *ui) {
 }
 
 FH_MOD_EXPORT void fh_mod_shutdown(FhMod *mod) {
+    restore_vfp_return_room();
+    g_vfpReturnRoomStage = g_vfpReturnRoomFrames = 0;
+    g_vfpRefreshObjects = 0;
     world_flight_reset();
     g_wcVisitAct = g_dpShortcutRequested = 0;
     restore_cape_claw_local_act();

@@ -194,3 +194,5 @@ Native 0.0.179 keeps VFP entrance-door object group 2 enabled on the interior si
 Native 0.0.180 adds a local-only "Press T to open chat" message on each main-menu entry. It appears in the existing chat notification display, is retained when the internal shared chat attaches later, and never enters either outgoing chat queue. It includes the VFP return-door fix from 0.0.179.
 
 Native 0.0.181 restores the VFP return-door fanfare when the native exit stream1481 is unavailable, using the working VFP entry stream1409. The fallback runs only inside an accepted return-door update after a Fire SpellStone placement; successful native playback and other audio requests remain untouched. Cutscene Skip continues to suppress the fanfare; no cue is queued after a skipped sequence.
+
+VFP return visits after placing Fire SpellStone 2 rebuild the first-room object group once, after loading settles and while the player is on the entrance floor. This refreshes both upper moving platforms without changing placement, puzzle or collected-check flags.

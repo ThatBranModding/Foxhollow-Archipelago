@@ -3447,7 +3447,7 @@ static void test_socket(void) {
     CHECK(strstr(response, "\"type\":\"ready\""));
     CHECK(strstr(response, "\"type\":\"hello\""));
     CHECK(strstr(response, "\"type\":\"state\""));
-    CHECK(strstr(response, "0.0.181"));
+    CHECK(strstr(response, "0.0.182"));
     CHECK(strstr(response, "\"character\":0"));
     CHECK(strstr(response, "\"gameplay_ready\":false"));
     CHECK(g_tx_len == 0);
@@ -4276,6 +4276,7 @@ static void test_item_appearances(void) {
 #include "forcepoint_act_tests.inc"
 #include "forcepoint_gate_tests.inc"
 #include "forcepoint_audio_tests.inc"
+#include "forcepoint_room_tests.inc"
 #include "moon_seed_combat_tests.inc"
 
 #include "world_flight_tests.inc"
@@ -4419,6 +4420,7 @@ int main(void) {
     test_gameplay_progress_is_separate_from_ap_checks();
     test_moon_seed_planting_and_flame_during_combat();
     test_dim_return_requires_confirmation_and_safe_proximity();
+    test_vfp_return_room_rebuild_waits_for_a_safe_completed_return();
     fh_mod_shutdown(mod);
     CHECK(removed == 1 && g_listen == INVALID_SOCKET && !g_host && !g_routingEnabled);
     CHECK(fh_mod_initialize(mod, &host) == FH_MOD_OK);
