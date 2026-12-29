@@ -257,7 +257,7 @@ class FeatureLogicTests(unittest.TestCase):
         self.assertTrue(moon.can_reach(state))
         self.assertFalse(world.get_region("Walled City - Central Temple").can_reach(state))
         self.assertFalse(world.get_location("WC2: Collect Sun Stone").can_reach(state))
-        self.assertTrue(world.get_location("WC2: Place Moon Stone").can_reach(state))
+        self.assertFalse(world.get_location("WC2: Place Moon Stone").can_reach(state))
         while state.has("Krazoa Spirit 6", 1):
             state.remove(world.create_item("Krazoa Spirit 6"))
         self.assertTrue(moon.can_reach(state))
@@ -316,12 +316,13 @@ class FeatureLogicTests(unittest.TestCase):
         for name in expected:
             self.assertTrue(world.get_location(name).can_reach(state))
 
-    def test_krazoa_five_requires_all_six_prerequisites_without_endgame(self):
+    def test_krazoa_five_requires_all_seven_prerequisites_without_endgame(self):
         multiworld = build_world(117)
         world = multiworld.worlds[1]
         state = CollectionState(multiworld)
         requirements = {
             "Walled City Access": 1,
+            "Ground Quake": 1,
             "Sun Stone": 1,
             "Moon Stone": 1,
             "Tricky (Progressive)": 2,
@@ -420,7 +421,7 @@ class FeatureLogicTests(unittest.TestCase):
         self.assertTrue(handin.can_reach(state))
         self.assertFalse(state.has("Tricky (Progressive)", 1))
         state.remove(world.create_item("Rock Candy"))
-        self.assertTrue(handin.can_reach(state))
+        self.assertFalse(handin.can_reach(state))
         state.remove(world.create_item("Staff"))
         self.assertFalse(handin.can_reach(state))
         state.collect(world.create_item("Rock Candy"), prevent_sweep=True)

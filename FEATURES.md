@@ -196,3 +196,7 @@ Native 0.0.180 adds a local-only "Press T to open chat" message on each main-men
 Native 0.0.181 restores the VFP return-door fanfare when the native exit stream1481 is unavailable, using the working VFP entry stream1409. The fallback runs only inside an accepted return-door update after a Fire SpellStone placement; successful native playback and other audio requests remain untouched. Cutscene Skip continues to suppress the fanfare; no cue is queued after a skipped sequence.
 
 VFP return visits after placing Fire SpellStone 2 rebuild the first-room object group once, after loading settles and while the player is on the entrance floor. This refreshes both upper moving platforms without changing placement, puzzle or collected-check flags.
+
+SnowHorn Wastes first-visit logic now requires Rock Candy for access through the Thorntail Hollow current tunnel, alongside Staff. This accounts for the tunnel entrance gate remaining closed until the initial Ice Mountain and SnowHorn visit. Dig checks continue to require one Progressive Tricky.
+
+Walled City Act 2 underground entry requires Ground Quake and two Progressive Tricky upgrades. Both stone-placement checks and the route onward to Krazoa Shrine 5 inherit this entry rule. Each placement still requires only its own stone, and collecting the stones retains its separate palace rules.

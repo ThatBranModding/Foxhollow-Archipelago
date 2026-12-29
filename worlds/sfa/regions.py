@@ -133,7 +133,7 @@ def connect_regions(world: SFAWorld) -> None:
     thorntail_hollow.connect(
         sw_entrance,
         "Return to SnowHorn Wastes through Current Tunnel",
-        Has("Staff"),
+        Has("Staff") & Has("Rock Candy"),
     )
     sw_entrance.connect(sw_water_spout, "SW - Entrance to Water Spout", True_())
     thorntail_hollow.connect(sh_well, "Tunnel to Well", Has("Tricky (Progressive)"))
@@ -289,7 +289,7 @@ def connect_regions(world: SFAWorld) -> None:
     walled_city.connect(
         wc_second_temple,
         "Enter Walled City Act 2 Central Temple",
-        True_(),
+        Has("Ground Quake") & Has("Tricky (Progressive)", 2),
     )
     walled_city.connect(
         wc_palaces,
