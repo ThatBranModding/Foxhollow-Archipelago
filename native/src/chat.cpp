@@ -227,10 +227,23 @@ void drawRecent(const FhUi *ui) {
     ui->end(ui);
 }
 } // namespace
+static std::filesystem::path client_directory(const std::filesystem::path &directory,
+                                              const char *platform) {
+    auto base = directory / "client";
+    auto selected = base / platform;
+    return std::filesystem::is_directory(selected) ? selected : base;
+}
 extern "C" void ap_chat_start_client(const char *directory) {
     if (!directory || !*directory)
         return;
-    auto base = std::filesystem::u8path(directory) / "client";
+#if defined(_WIN32)
+    const char *platform = "windows-amd64";
+#elif defined(__APPLE__)
+    const char *platform = "macos-arm64";
+#else
+    const char *platform = "linux-amd64";
+#endif
+    auto base = client_directory(std::filesystem::u8path(directory), platform);
 #ifdef _WIN32
     auto executable = base / "sfa-client.exe";
     if (!std::filesystem::exists(executable)) {

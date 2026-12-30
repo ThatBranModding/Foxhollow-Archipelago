@@ -201,4 +201,6 @@ SnowHorn Wastes first-visit logic now requires Rock Candy for access through the
 
 Walled City Act 2 underground entry requires Ground Quake and two Progressive Tricky upgrades. Both stone-placement checks and the route onward to Krazoa Shrine 5 inherit this entry rule. Each placement still requires only its own stone, and collecting the stones retains its separate palace rules.
 
-Distribution downloads are separate: each platform mod ZIP contains the installable sfa-archipelago folder, while sfa.apworld is supplied independently. CI uploads both files directly without another ZIP wrapper. Publishing a GitHub release runs the tested builds and attaches the three platform mod ZIPs and one standalone APWorld.
+Distribution downloads are separate: one shared mod ZIP contains the installable sfa-archipelago folder with all three platforms, while sfa.apworld is supplied independently. CI uploads both files directly without another ZIP wrapper. Publishing a GitHub release runs the tested builds and attaches one shared mod ZIP and one standalone APWorld.
+
+Mod version 1.0.0 packages Windows, Linux and macOS in one shared archive. Platform-specific client folders prevent Linux and macOS executables from overwriting each other. The client launcher also accepts the previous single-client layout for existing local installations.

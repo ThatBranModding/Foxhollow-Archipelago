@@ -65,33 +65,82 @@ jobs:
         run: |
           python tools/test_client_bundle.py
       - run: python tools/package.py --platform '${{ matrix.platform }}'
-      - name: Upload mod ZIP directly
+      - name: Upload platform build input
         uses: actions/upload-artifact@v7
         with:
-          path: dist/foxhollow-archipelago-*-${{ matrix.platform }}.zip
+          path: build/parts/${{ matrix.platform }}.zip
+          archive: false
+          if-no-files-found: error
+
+  bundle:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Download platform build inputs
+        uses: actions/download-artifact@v8
+        with:
+          pattern: '*-*.zip'
+          path: build/parts
+          merge-multiple: true
+      - name: Assemble shared mod
+        run: python tools/package.py --assemble
+      - name: Upload shared mod ZIP directly
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/foxhollow-archipelago-*.zip
           archive: false
           if-no-files-found: error
       - name: Upload standalone APWorld
-        if: matrix.platform == 'windows-amd64'
         uses: actions/upload-artifact@v7
         with:
           path: dist/sfa.apworld
           archive: false
           if-no-files-found: error
+      - name: Remove temporary platform build inputs
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const names = new Set(['windows-amd64.zip', 'linux-amd64.zip', 'macos-arm64.zip']);
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              ...context.repo,
+              run_id: context.runId
+            });
+            for (const artifact of artifacts) {
+              if (names.has(artifact.name)) {
+                await github.rest.actions.deleteArtifact({
+                  ...context.repo,
+                  artifact_id: artifact.id
+                });
+              }
+            }
 
   release:
     if: github.event_name == 'release' && github.event.action == 'published'
-    needs: build
+    needs: bundle
     runs-on: ubuntu-24.04
     permissions:
       actions: read
       contents: write
     steps:
-      - name: Download release files
+      - name: Download shared mod
         uses: actions/download-artifact@v8
         with:
+          pattern: foxhollow-archipelago-*.zip
           path: dist
           merge-multiple: true
+      - name: Download standalone APWorld
+        uses: actions/download-artifact@v8
+        with:
+          name: sfa.apworld
+          path: dist
       - name: Attach separate mod and APWorld downloads
         env:
           GH_TOKEN: ${{ github.token }}

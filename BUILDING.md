@@ -54,7 +54,7 @@ python tools/test_client_bundle.py
 python tools/package.py --platform windows-amd64
 ```
 
-Use `linux-amd64` or `macos-arm64` on those hosts. PyInstaller builds a native executable, so each package must be compiled on its target platform. Output goes to `dist`. Each platform ZIP contains the AP mod, its companion and licenses. The separate `dist/sfa.apworld` download belongs in Archipelago's `custom_worlds` folder. Install the optional multiplayer mod separately.
+Use `linux-amd64` or `macos-arm64` on those hosts. PyInstaller builds a native executable, so each platform must be compiled on its target operating system. The platform packaging command writes an intermediate `build/parts/<platform>.zip`. Collect all three intermediate ZIPs in `build/parts`, then run `python tools/package.py --assemble`. The final downloads are `dist/foxhollow-archipelago-1.0.0.zip` and `dist/sfa.apworld`. The shared mod ZIP contains all three native libraries, platform-specific companions and licenses. The separate `dist/sfa.apworld` download belongs in Archipelago's `custom_worlds` folder. Install the optional multiplayer mod separately.
 
 To build only the APWorld:
 
@@ -87,4 +87,6 @@ An existing Archipelago checkout can supply the runtime:
 python tools/build_client.py --archipelago-source /path/to/Archipelago
 ```
 
-GitHub Actions uploads each mod ZIP and `sfa.apworld` directly, without an additional archive wrapper. Publishing a GitHub release triggers the tested platform builds and attaches the three mod ZIPs and one standalone APWorld as separate release assets.
+GitHub Actions uploads each mod ZIP and `sfa.apworld` directly, without an additional archive wrapper. Publishing a GitHub release triggers the tested platform builds and attaches one shared mod ZIP and one standalone APWorld as separate release assets.
+
+The shared mod keeps native libraries in `lib/windows-amd64`, `lib/linux-amd64` and `lib/macos-arm64`. Bundled clients and their dependencies live under `client/<platform>`; the mod chooses the current platform automatically. CI removes its temporary platform-input artifacts after the shared downloads have uploaded successfully.

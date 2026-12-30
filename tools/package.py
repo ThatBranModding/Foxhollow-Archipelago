@@ -1,7 +1,7 @@
 import argparse
 import importlib.metadata
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import shutil
 import sys
 import zipfile
@@ -13,6 +13,9 @@ PLATFORMS = ("windows-amd64", "linux-amd64", "macos-arm64")
 
 def validate_package_members(names):
     for name in names:
+        path = PurePosixPath(name)
+        if path.is_absolute() or ".." in path.parts or "\\" in name or ":" in name:
+            raise ValueError(f"Unsafe package member: {name}")
         if name.endswith(".apworld"):
             raise ValueError("APWorld files must be distributed separately from the mod ZIP")
         if Path(name).name in {"AGENTS.md", "CONTRIBUTING.md"} or name.endswith(
@@ -75,10 +78,64 @@ def build_apworld(output):
             archive.write(path, "sfa/" + path.relative_to(ROOT / "worlds/sfa").as_posix())
 
 
+def assemble_packages(parts, output, version):
+    members = {}
+    manifest = None
+    for platform in PLATFORMS:
+        source = parts / f"{platform}.zip"
+        with zipfile.ZipFile(source) as archive:
+            if archive.testzip() is not None:
+                raise ValueError(f"Invalid build input: {source}")
+            names = archive.namelist()
+            validate_package_members(names)
+            suffix = "dll" if platform == "windows-amd64" else "so"
+            executable = "sfa-client.exe" if platform == "windows-amd64" else "sfa-client"
+            for required in (
+                "sfa-archipelago/mod.json",
+                f"sfa-archipelago/lib/{platform}/mod.{suffix}",
+                f"sfa-archipelago/client/{platform}/{executable}",
+            ):
+                if required not in names:
+                    raise ValueError(f"Missing {required} in {source}")
+            current = json.loads(archive.read("sfa-archipelago/mod.json"))
+            if current.get("id") != "sfa-archipelago" or current.get("version") != version:
+                raise ValueError(f"Build input version mismatch: {source}")
+            if manifest is not None and current != manifest:
+                raise ValueError(f"Build input manifests differ: {source}")
+            manifest = current
+            for member in archive.infolist():
+                if member.is_dir():
+                    continue
+                name = member.filename
+                if not name.startswith("sfa-archipelago/"):
+                    raise ValueError(f"Unexpected package root: {name}")
+                for directory in ("lib", "client", "licenses"):
+                    prefix = f"sfa-archipelago/{directory}/"
+                    if name.startswith(prefix) and not name.startswith(prefix + platform + "/"):
+                        raise ValueError(f"Wrong platform content in {source}: {name}")
+                data = archive.read(member)
+                if name in members and members[name][1] != data:
+                    raise ValueError(f"Conflicting shared file: {name}")
+                members[name] = (member, data)
+    output.mkdir(parents=True, exist_ok=True)
+    destination = output / f"foxhollow-archipelago-{version}.zip"
+    with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name in sorted(members):
+            member, data = members[name]
+            archive.writestr(member, data)
+    with zipfile.ZipFile(destination) as archive:
+        if archive.testzip() is not None:
+            raise ValueError("Universal package integrity check failed")
+    print(destination)
+    return destination
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--platform", choices=PLATFORMS)
     parser.add_argument("--apworld-only", action="store_true")
+    parser.add_argument("--assemble", action="store_true")
+    parser.add_argument("--parts-directory", type=Path)
     parser.add_argument("--local-test-min")
     args = parser.parse_args()
     policy = read_json(ROOT / "foxhollow-compatibility.json")
@@ -86,6 +143,14 @@ def main():
     versions = read_json(ROOT / "versions.json")
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
+    if sum((bool(args.platform), args.apworld_only, args.assemble)) != 1:
+        parser.error("Select exactly one of --platform, --apworld-only or --assemble")
+    if args.assemble:
+        if args.local_test_min:
+            parser.error("Universal release assembly requires the public compatibility minimum")
+        assemble_packages(args.parts_directory or ROOT / "build/parts", dist, versions["native"])
+        build_apworld(dist / "sfa.apworld")
+        return
     if args.apworld_only:
         apworld = dist / "sfa.apworld"
         build_apworld(apworld)
@@ -106,7 +171,7 @@ def main():
     if args.local_test_min:
         manifest["compatibility"]["port"]["min"] = args.local_test_min
     (stage / "sfa-archipelago/mod.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    shutil.copytree(ROOT / "build/client-dist/sfa-client", stage / "sfa-archipelago/client")
+    shutil.copytree(ROOT / "build/client-dist/sfa-client", stage / "sfa-archipelago/client" / args.platform)
     assets = stage / "sfa-archipelago/assets"
     assets.mkdir()
     shutil.copy2(ROOT / "native/assets/ap-color.rgba8", assets / "ap-color.rgba8")
@@ -114,13 +179,14 @@ def main():
     executable = (
         stage
         / "sfa-archipelago/client"
+        / args.platform
         / ("sfa-client.exe" if extension == "dll" else "sfa-client")
     )
     if not executable.is_file():
         raise ValueError("The bundled client executable is missing")
     build_apworld(dist / "sfa.apworld")
-    licenses = stage / "sfa-archipelago/licenses"
-    licenses.mkdir()
+    licenses = stage / "sfa-archipelago/licenses" / args.platform
+    licenses.mkdir(parents=True)
     for name in ("LICENSE", "THIRD-PARTY-NOTICES.md"):
         shutil.copy2(ROOT / name, licenses / name)
     shutil.copy2(ROOT / "client/runtime/LICENSE", licenses / "Archipelago-LICENSE")
@@ -133,7 +199,9 @@ def main():
             shutil.copy2(python_license, licenses / "Python-LICENSE.txt")
             break
     prefix = "local-test-" if args.local_test_min else ""
-    output = dist / f"{prefix}foxhollow-archipelago-{versions['native']}-{args.platform}.zip"
+    parts = ROOT / "build/parts"
+    parts.mkdir(parents=True, exist_ok=True)
+    output = parts / f"{prefix}{args.platform}.zip"
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(stage.rglob("*")):
             if path.is_file():

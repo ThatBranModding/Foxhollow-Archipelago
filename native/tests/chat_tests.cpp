@@ -1,6 +1,7 @@
 #include "../src/chat.cpp"
 #include "ui_mock.h"
 #include <cstdlib>
+#include <chrono>
 #include <iostream>
 #include <vector>
 
@@ -74,6 +75,19 @@ static bool drawn(const char *id) {
     return window && window->open;
 }
 int main() {
+    auto pathTest = std::filesystem::temp_directory_path() /
+                    ("sfa-client-path-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    check(std::filesystem::create_directory(pathTest));
+    std::filesystem::create_directory(pathTest / "client");
+    for (const char *platform : {"windows-amd64", "linux-amd64", "macos-arm64"}) {
+        check(client_directory(pathTest, platform) == pathTest / "client");
+        std::filesystem::create_directory(pathTest / "client" / platform);
+        check(client_directory(pathTest, platform) == pathTest / "client" / platform);
+        std::filesystem::remove(pathTest / "client" / platform);
+    }
+    std::filesystem::remove(pathTest / "client");
+    std::filesystem::remove(pathTest);
+
     auto colorRows = wrapChatMessage(std::string("\x1b#AF99EF;") + std::string(110, 'x'));
     check(colorRows.size() == 3);
     for (const auto &row : colorRows)
