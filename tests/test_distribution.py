@@ -108,6 +108,8 @@ sys.exit(not result.wasSuccessful())
         )
         with self.assertRaises(ValueError):
             validate_package_members(["sfa-archipelago/lib/macos-arm64/mod.dylib"])
+        with self.assertRaises(ValueError):
+            validate_package_members(["lib/macos-arm64/mod.dylib"])
 
     def test_private_files_are_rejected_on_every_platform(self):
         for name in ("AGENTS.md", "CONTRIBUTING.md", "game.iso", "progress.apsave"):
@@ -139,7 +141,7 @@ sys.exit(not result.wasSuccessful())
                 files = {
                     "foxhollow-compatibility.json": "{}",
                     "versions.json": '{"native":"1.2.3","apworld":"4.5.6"}',
-                    "native/mod.json": '{"id":"sfa-archipelago","version":"1.2.3","compatibility":{"port":{"min":"1.0.22"}}}',
+                    "native/mod.json": '{"id":"com.thatbran.sfa-archipelago","version":"1.2.3","compatibility":{"port":{"min":"1.0.22"}}}',
                     f"build/native/sfa-archipelago/lib/{platform}/mod.{suffix}": "native fixture",
                     f"build/client-dist/sfa-client/{executable}": "client fixture",
                     "worlds/sfa/__init__.py": "",
@@ -225,7 +227,7 @@ sys.exit(not result.wasSuccessful())
         upload = next(step for step in bundle["steps"] if step.get("uses", "").startswith("actions/upload-artifact@"))
         self.assertEqual(upload["with"]["archive"], "false")
         bundle_uploads = [step for step in bundle["steps"] if step.get("uses", "").startswith("actions/upload-artifact@")]
-        self.assertEqual({step["with"]["path"] for step in bundle_uploads}, {"dist/foxhollow-archipelago-*.zip", "dist/sfa.apworld"})
+        self.assertEqual({step["with"]["path"] for step in bundle_uploads}, {"dist/foxhollow-archipelago-*.fox", "dist/foxhollow-archipelago-*.zip", "dist/sfa.apworld"})
         self.assertTrue(all(step["with"]["archive"] == "false" for step in bundle_uploads))
         self.assertEqual(bundle["permissions"]["actions"], "write")
         cleanup = next(step for step in bundle["steps"] if step.get("uses", "").startswith("actions/github-script@"))
@@ -238,6 +240,7 @@ sys.exit(not result.wasSuccessful())
         command = next(step["run"] for step in release["steps"] if "run" in step)
         arguments = shlex.split(command)
         self.assertEqual(arguments[:3], ["gh", "release", "upload"])
+        self.assertIn("dist/foxhollow-archipelago-*.fox", arguments)
         self.assertIn("dist/foxhollow-archipelago-*.zip", arguments)
         self.assertIn("dist/sfa.apworld", arguments)
 
@@ -264,7 +267,7 @@ sys.exit(not result.wasSuccessful())
             suffix = "dll" if platform == "windows-amd64" else "so"
             executable = "sfa-client.exe" if platform == "windows-amd64" else "sfa-client"
             files = {
-                "sfa-archipelago/mod.json": json.dumps({"id": "sfa-archipelago", "version": "1.0.0"}).encode(),
+                "sfa-archipelago/mod.json": json.dumps({"id": "com.thatbran.sfa-archipelago", "version": "1.0.0"}).encode(),
                 "sfa-archipelago/assets/shared.bin": b"shared asset",
                 f"sfa-archipelago/lib/{platform}/mod.{suffix}": platform.encode(),
                 f"sfa-archipelago/client/{platform}/{executable}": platform.encode(),
@@ -282,18 +285,29 @@ sys.exit(not result.wasSuccessful())
             root = Path(temporary)
             parts = self.make_universal_inputs(root)
             output = package.assemble_packages(parts, root / "dist", "1.0.0")
-            self.assertEqual(output.name, "foxhollow-archipelago-1.0.0.zip")
+            self.assertEqual(output.name, "foxhollow-archipelago-1.0.0.fox")
             with zipfile.ZipFile(output) as archive:
-                self.assertEqual({name.split("/")[0] for name in archive.namelist()}, {"sfa-archipelago"})
-                self.assertEqual(archive.namelist().count("sfa-archipelago/mod.json"), 1)
+                self.assertEqual({name.split("/")[0] for name in archive.namelist()}, {"mod.json", "lib", "client", "licenses", "assets"})
+                self.assertEqual(archive.namelist().count("mod.json"), 1)
+                manifest = json.loads(archive.read("mod.json"))
+                self.assertEqual(manifest["id"], "com.thatbran.sfa-archipelago")
                 self.assertFalse(any(name.endswith(".apworld") for name in archive.namelist()))
                 for platform in package.PLATFORMS:
                     suffix = "dll" if platform == "windows-amd64" else "so"
                     executable = "sfa-client.exe" if platform == "windows-amd64" else "sfa-client"
-                    self.assertIn(f"sfa-archipelago/lib/{platform}/mod.{suffix}", archive.namelist())
-                    name = f"sfa-archipelago/client/{platform}/{executable}"
+                    self.assertIn(f"lib/{platform}/mod.{suffix}", archive.namelist())
+                    name = f"client/{platform}/{executable}"
                     self.assertEqual(archive.read(name), platform.encode())
                     self.assertEqual((archive.getinfo(name).external_attr >> 16) & 0o777, 0o755)
+            with zipfile.ZipFile(output) as fox, zipfile.ZipFile(output.with_suffix(".zip")) as archive:
+                self.assertIsNone(archive.testzip())
+                self.assertEqual({name.split("/")[0] for name in archive.namelist()}, {"sfa-archipelago"})
+                self.assertEqual(set(archive.namelist()), {f"sfa-archipelago/{name}" for name in fox.namelist()})
+                for name in fox.namelist():
+                    target = f"sfa-archipelago/{name}"
+                    self.assertEqual(archive.read(target), fox.read(name))
+                    self.assertEqual(archive.getinfo(target).external_attr, fox.getinfo(name).external_attr)
+                self.assertFalse(any(name.endswith(".apworld") for name in archive.namelist()))
 
     def test_universal_mod_accepts_equivalent_manifest_formatting(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -316,11 +330,11 @@ sys.exit(not result.wasSuccessful())
                         archive.writestr(member, data)
             output = package.assemble_packages(parts, root / "dist", "1.0.0")
             with zipfile.ZipFile(output) as archive:
-                data = archive.read("sfa-archipelago/mod.json")
+                data = archive.read("mod.json")
                 self.assertNotIn(b"\r", data)
-                self.assertEqual(json.loads(data), {"id": "sfa-archipelago", "version": "1.0.0"})
+                self.assertEqual(json.loads(data), {"id": "com.thatbran.sfa-archipelago", "version": "1.0.0"})
                 for platform in ("linux-amd64", "macos-arm64"):
-                    info = archive.getinfo(f"sfa-archipelago/client/{platform}/sfa-client")
+                    info = archive.getinfo(f"client/{platform}/sfa-client")
                     self.assertEqual((info.external_attr >> 16) & 0o777, 0o755)
 
     def test_universal_mod_rejects_missing_mismatched_or_conflicting_inputs(self):
@@ -337,9 +351,9 @@ sys.exit(not result.wasSuccessful())
                 with zipfile.ZipFile(target) as archive:
                     files = {name: archive.read(name) for name in archive.namelist()}
                 if scenario == "version":
-                    files["sfa-archipelago/mod.json"] = b'{"id":"sfa-archipelago","version":"0.9.0"}'
+                    files["sfa-archipelago/mod.json"] = b'{"id":"com.thatbran.sfa-archipelago","version":"0.9.0"}'
                 elif scenario == "manifest":
-                    files["sfa-archipelago/mod.json"] = b'{"id":"sfa-archipelago","version":"1.0.0","enabled":false}'
+                    files["sfa-archipelago/mod.json"] = b'{"id":"com.thatbran.sfa-archipelago","version":"1.0.0","enabled":false}'
                 elif scenario == "shared":
                     files["sfa-archipelago/assets/shared.bin"] = b"different asset"
                 elif scenario == "traversal":

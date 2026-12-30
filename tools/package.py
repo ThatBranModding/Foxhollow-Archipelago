@@ -1,4 +1,5 @@
 import argparse
+from copy import copy
 import importlib.metadata
 import json
 from pathlib import Path, PurePosixPath
@@ -17,12 +18,12 @@ def validate_package_members(names):
         if path.is_absolute() or ".." in path.parts or "\\" in name or ":" in name:
             raise ValueError(f"Unsafe package member: {name}")
         if name.endswith(".apworld"):
-            raise ValueError("APWorld files must be distributed separately from the mod ZIP")
+            raise ValueError("APWorld files must be distributed separately from the mod package")
         if Path(name).name in {"AGENTS.md", "CONTRIBUTING.md"} or name.endswith(
             (".iso", ".gcm", ".apsave")
         ):
             raise ValueError(f"Unexpected private package member: {name}")
-        if name.startswith("sfa-archipelago/lib/") and name.endswith(".dylib"):
+        if name.startswith(("sfa-archipelago/lib/", "lib/")) and name.endswith(".dylib"):
             raise ValueError("Foxhollow native mods must use mod.so on macOS")
 
 
@@ -98,7 +99,7 @@ def assemble_packages(parts, output, version):
                 if required not in names:
                     raise ValueError(f"Missing {required} in {source}")
             current = json.loads(archive.read("sfa-archipelago/mod.json"))
-            if current.get("id") != "sfa-archipelago" or current.get("version") != version:
+            if current.get("id") != "com.thatbran.sfa-archipelago" or current.get("version") != version:
                 raise ValueError(f"Build input version mismatch: {source}")
             if manifest is not None and current != manifest:
                 raise ValueError(f"Build input manifests differ: {source}")
@@ -120,15 +121,21 @@ def assemble_packages(parts, output, version):
                     raise ValueError(f"Conflicting shared file: {name}")
                 members[name] = (member, data)
     output.mkdir(parents=True, exist_ok=True)
-    destination = output / f"foxhollow-archipelago-{version}.zip"
-    with zipfile.ZipFile(destination, "w", zipfile.ZIP_DEFLATED) as archive:
-        for name in sorted(members):
-            member, data = members[name]
-            archive.writestr(member, data)
-    with zipfile.ZipFile(destination) as archive:
-        if archive.testzip() is not None:
-            raise ValueError("Universal package integrity check failed")
-    print(destination)
+    destination = output / f"foxhollow-archipelago-{version}.fox"
+    for suffix in (".fox", ".zip"):
+        target = destination.with_suffix(suffix)
+        with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+            for name in sorted(members):
+                member, data = members[name]
+                member = copy(member)
+                if suffix == ".fox":
+                    member.filename = PurePosixPath(name).relative_to("sfa-archipelago").as_posix()
+                archive.writestr(member, data)
+        with zipfile.ZipFile(target) as archive:
+            validate_package_members(archive.namelist())
+            if archive.testzip() is not None:
+                raise ValueError(f"Universal package integrity check failed: {target}")
+        print(target)
     return destination
 
 
