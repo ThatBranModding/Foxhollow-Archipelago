@@ -130,7 +130,7 @@ sys.exit(not result.wasSuccessful())
         )
         subprocess.run([sys.executable, "-c", code], env=environment, check=True)
 
-    def test_release_contains_only_installable_folders_and_bundled_licenses(self):
+    def test_release_separates_mod_and_apworld_and_keeps_bundled_licenses(self):
         for platform in package.PLATFORMS:
             with self.subTest(platform=platform), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
@@ -163,16 +163,21 @@ sys.exit(not result.wasSuccessful())
                 ):
                     package.main()
                 outputs = list((root / "dist").iterdir())
-                self.assertEqual(len(outputs), 1)
-                self.assertEqual(outputs[0].suffix, ".zip")
-                with zipfile.ZipFile(outputs[0]) as archive:
+                self.assertEqual({path.suffix for path in outputs}, {".zip", ".apworld"})
+                self.assertEqual(len(outputs), 2)
+                self.assertEqual([path.name for path in outputs if path.suffix == ".apworld"], ["sfa.apworld"])
+                with zipfile.ZipFile(root / "dist/sfa.apworld") as world_archive:
+                    self.assertIn("sfa/__init__.py", world_archive.namelist())
+                    self.assertIn("sfa/LICENSE", world_archive.namelist())
+                mod_zip = next(path for path in outputs if path.suffix == ".zip")
+                with zipfile.ZipFile(mod_zip) as archive:
                     names = archive.namelist()
                     self.assertEqual(
-                        {name.split("/")[0] for name in names}, {"Archipelago", "sfa-archipelago"}
+                        {name.split("/")[0] for name in names}, {"sfa-archipelago"}
                     )
                     self.assertEqual(
                         [name for name in names if name.endswith(".apworld")],
-                        ["Archipelago/sfa.apworld"],
+                        [],
                     )
                     self.assertIn(f"sfa-archipelago/lib/{platform}/mod.{suffix}", names)
                     self.assertEqual(
@@ -186,6 +191,46 @@ sys.exit(not result.wasSuccessful())
                         "Archipelago-artwork-LICENSE.txt",
                     ):
                         self.assertIn(f"sfa-archipelago/licenses/{name}", names)
+
+    def test_mod_archives_reject_embedded_apworld_files(self):
+        with self.assertRaises(ValueError):
+            validate_package_members(["Archipelago/sfa.apworld"])
+
+    def test_workflow_uploads_files_directly_and_releases_them_separately(self):
+        import shlex
+        import yaml
+
+        workflow = yaml.load(
+            (ROOT / ".github/workflows/build.yml").read_text(), Loader=yaml.BaseLoader
+        )
+        build = workflow["jobs"]["build"]
+        self.assertEqual(
+            {entry["platform"] for entry in build["strategy"]["matrix"]["include"]},
+            set(package.PLATFORMS),
+        )
+        uploads = [
+            step for step in build["steps"]
+            if step.get("uses", "").startswith("actions/upload-artifact@")
+        ]
+        self.assertEqual(len(uploads), 2)
+        for step in uploads:
+            self.assertEqual(step["uses"], "actions/upload-artifact@v7")
+            self.assertEqual(step["with"]["archive"], "false")
+            self.assertEqual(step["with"]["if-no-files-found"], "error")
+        world = next(step for step in uploads if step["with"]["path"].endswith(".apworld"))
+        self.assertEqual(world["if"], "matrix.platform == 'windows-amd64'")
+        self.assertEqual(workflow["on"]["release"]["types"], ["published"])
+        release = workflow["jobs"]["release"]
+        self.assertEqual(release["needs"], "build")
+        self.assertEqual(release["permissions"]["contents"], "write")
+        download = next(step for step in release["steps"] if "uses" in step)
+        self.assertEqual(download["uses"], "actions/download-artifact@v8")
+        self.assertEqual(download["with"]["merge-multiple"], "true")
+        command = next(step["run"] for step in release["steps"] if "run" in step)
+        arguments = shlex.split(command)
+        self.assertEqual(arguments[:3], ["gh", "release", "upload"])
+        self.assertIn("dist/foxhollow-archipelago-*.zip", arguments)
+        self.assertIn("dist/sfa.apworld", arguments)
 
     def test_apworld_archive_contains_only_distribution_sources(self):
         with tempfile.TemporaryDirectory() as temporary:

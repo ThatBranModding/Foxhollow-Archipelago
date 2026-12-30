@@ -200,3 +200,5 @@ VFP return visits after placing Fire SpellStone 2 rebuild the first-room object 
 SnowHorn Wastes first-visit logic now requires Rock Candy for access through the Thorntail Hollow current tunnel, alongside Staff. This accounts for the tunnel entrance gate remaining closed until the initial Ice Mountain and SnowHorn visit. Dig checks continue to require one Progressive Tricky.
 
 Walled City Act 2 underground entry requires Ground Quake and two Progressive Tricky upgrades. Both stone-placement checks and the route onward to Krazoa Shrine 5 inherit this entry rule. Each placement still requires only its own stone, and collecting the stones retains its separate palace rules.
+
+Distribution downloads are separate: each platform mod ZIP contains the installable sfa-archipelago folder, while sfa.apworld is supplied independently. CI uploads both files directly without another ZIP wrapper. Publishing a GitHub release runs the tested builds and attaches the three platform mod ZIPs and one standalone APWorld.

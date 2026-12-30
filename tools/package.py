@@ -13,6 +13,8 @@ PLATFORMS = ("windows-amd64", "linux-amd64", "macos-arm64")
 
 def validate_package_members(names):
     for name in names:
+        if name.endswith(".apworld"):
+            raise ValueError("APWorld files must be distributed separately from the mod ZIP")
         if Path(name).name in {"AGENTS.md", "CONTRIBUTING.md"} or name.endswith(
             (".iso", ".gcm", ".apsave")
         ):
@@ -116,8 +118,7 @@ def main():
     )
     if not executable.is_file():
         raise ValueError("The bundled client executable is missing")
-    (stage / "Archipelago").mkdir()
-    build_apworld(stage / "Archipelago/sfa.apworld")
+    build_apworld(dist / "sfa.apworld")
     licenses = stage / "sfa-archipelago/licenses"
     licenses.mkdir()
     for name in ("LICENSE", "THIRD-PARTY-NOTICES.md"):
