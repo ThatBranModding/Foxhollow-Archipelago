@@ -241,6 +241,22 @@ sys.exit(not result.wasSuccessful())
         self.assertIn("dist/foxhollow-archipelago-*.zip", arguments)
         self.assertIn("dist/sfa.apworld", arguments)
 
+    def test_workflow_preserves_uploaded_archives_during_download(self):
+        import yaml
+
+        workflow = yaml.load(
+            (ROOT / ".github/workflows/build.yml").read_text(), Loader=yaml.BaseLoader
+        )
+        for job_name in ("bundle", "release"):
+            downloads = [
+                step for step in workflow["jobs"][job_name]["steps"]
+                if step.get("uses", "").startswith("actions/download-artifact@")
+            ]
+            self.assertTrue(downloads)
+            for step in downloads:
+                with self.subTest(job=job_name, step=step["name"]):
+                    self.assertEqual(step["with"].get("skip-decompress"), "true")
+
     def make_universal_inputs(self, root):
         parts = root / "parts"
         parts.mkdir()

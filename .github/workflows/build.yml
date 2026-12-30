@@ -89,6 +89,7 @@ jobs:
           pattern: '*-*.zip'
           path: build/parts
           merge-multiple: true
+          skip-decompress: true
       - name: Assemble shared mod
         run: python tools/package.py --assemble
       - name: Upload shared mod ZIP directly
@@ -136,11 +137,13 @@ jobs:
           pattern: foxhollow-archipelago-*.zip
           path: dist
           merge-multiple: true
+          skip-decompress: true
       - name: Download standalone APWorld
         uses: actions/download-artifact@v8
         with:
           name: sfa.apworld
           path: dist
+          skip-decompress: true
       - name: Attach separate mod and APWorld downloads
         env:
           GH_TOKEN: ${{ github.token }}
