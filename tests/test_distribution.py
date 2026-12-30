@@ -295,8 +295,36 @@ sys.exit(not result.wasSuccessful())
                     self.assertEqual(archive.read(name), platform.encode())
                     self.assertEqual((archive.getinfo(name).external_attr >> 16) & 0o777, 0o755)
 
+    def test_universal_mod_accepts_equivalent_manifest_formatting(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            parts = self.make_universal_inputs(root)
+            for platform in package.PLATFORMS:
+                target = parts / f"{platform}.zip"
+                with zipfile.ZipFile(target) as archive:
+                    files = [(member, archive.read(member)) for member in archive.infolist()]
+                with zipfile.ZipFile(target, "w") as archive:
+                    for member, data in files:
+                        if member.filename == "sfa-archipelago/mod.json":
+                            manifest = json.loads(data)
+                            if platform == "windows-amd64":
+                                data = (json.dumps(manifest, indent=2).replace("\n", "\r\n") + "\r\n").encode()
+                            elif platform == "linux-amd64":
+                                data = (json.dumps(manifest, indent=2) + "\n").encode()
+                            else:
+                                data = json.dumps(dict(reversed(list(manifest.items())))).encode()
+                        archive.writestr(member, data)
+            output = package.assemble_packages(parts, root / "dist", "1.0.0")
+            with zipfile.ZipFile(output) as archive:
+                data = archive.read("sfa-archipelago/mod.json")
+                self.assertNotIn(b"\r", data)
+                self.assertEqual(json.loads(data), {"id": "sfa-archipelago", "version": "1.0.0"})
+                for platform in ("linux-amd64", "macos-arm64"):
+                    info = archive.getinfo(f"sfa-archipelago/client/{platform}/sfa-client")
+                    self.assertEqual((info.external_attr >> 16) & 0o777, 0o755)
+
     def test_universal_mod_rejects_missing_mismatched_or_conflicting_inputs(self):
-        for scenario in ("missing", "version", "shared", "traversal", "wrong_platform"):
+        for scenario in ("missing", "version", "manifest", "shared", "traversal", "wrong_platform"):
             with self.subTest(scenario=scenario), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 parts = self.make_universal_inputs(root)
@@ -310,6 +338,8 @@ sys.exit(not result.wasSuccessful())
                     files = {name: archive.read(name) for name in archive.namelist()}
                 if scenario == "version":
                     files["sfa-archipelago/mod.json"] = b'{"id":"sfa-archipelago","version":"0.9.0"}'
+                elif scenario == "manifest":
+                    files["sfa-archipelago/mod.json"] = b'{"id":"sfa-archipelago","version":"1.0.0","enabled":false}'
                 elif scenario == "shared":
                     files["sfa-archipelago/assets/shared.bin"] = b"different asset"
                 elif scenario == "traversal":

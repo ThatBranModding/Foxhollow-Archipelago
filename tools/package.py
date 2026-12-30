@@ -114,6 +114,8 @@ def assemble_packages(parts, output, version):
                     if name.startswith(prefix) and not name.startswith(prefix + platform + "/"):
                         raise ValueError(f"Wrong platform content in {source}: {name}")
                 data = archive.read(member)
+                if name == "sfa-archipelago/mod.json":
+                    data = (json.dumps(current, indent=2, sort_keys=True) + "\n").encode("utf-8")
                 if name in members and members[name][1] != data:
                     raise ValueError(f"Conflicting shared file: {name}")
                 members[name] = (member, data)
@@ -170,7 +172,9 @@ def main():
     manifest = read_json(ROOT / "native/mod.json")
     if args.local_test_min:
         manifest["compatibility"]["port"]["min"] = args.local_test_min
-    (stage / "sfa-archipelago/mod.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (stage / "sfa-archipelago/mod.json").write_text(
+        json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
     shutil.copytree(ROOT / "build/client-dist/sfa-client", stage / "sfa-archipelago/client" / args.platform)
     assets = stage / "sfa-archipelago/assets"
     assets.mkdir()
